@@ -26,6 +26,12 @@ public final class HudLayout {
 		for (HudModule h : VisualPvP.modules().hud()) {
 			if (!h.isEnabled() || !h.isAuto() || h.autoColumn == 2) continue;
 			if (!editor && !h.shouldRender()) continue;
+			int[] anchored = h.anchoredPosition(sw, sh);
+			if (anchored != null) {
+				h.autoX = anchored[0];
+				h.autoY = anchored[1];
+				continue;
+			}
 			int w = h.scaledWidth(), hh = h.scaledHeight();
 			int[] col = h.autoColumn == 0 ? left : right;
 			if (col[1] > MARGIN && col[1] + hh > sh - MARGIN) {

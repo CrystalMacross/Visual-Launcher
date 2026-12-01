@@ -44,6 +44,12 @@ public abstract class HudModule extends Module {
 
 	public boolean isAuto() { return !custom && autoColumn >= 0; }
 
+	/**
+	 * Elements tied to a vanilla HUD part (e.g. next to the hotbar) return their own automatic
+	 * position here instead of joining a column. {@code null} = use the column.
+	 */
+	public int[] anchoredPosition(int screenW, int screenH) { return null; }
+
 	public HudModule column(int column) {
 		this.autoColumn = column;
 		return this;

@@ -158,6 +158,10 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 				ctx.waitTicks(i == 2 ? 2 : 12);
 			}
 			ctx.takeScreenshot("09-combat");
+			sp.getServer().runCommand("item replace entity @p armor.head with air");
+			ctx.waitTicks(3);
+			ctx.takeScreenshot("09b-armor-hotbar");
+			sp.getServer().runCommand("item replace entity @p armor.head with diamond_helmet");
 			double reach = ctx.computeOnClient(mc -> CombatTracker.lastReach);
 			int combo = ctx.computeOnClient(mc -> CombatTracker.combo);
 			check(reach > 0 && reach < 6, "reach not tracked: " + reach);
