@@ -1,0 +1,152 @@
+package net.visualpvp.test;
+
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.visualpvp.VisualPvP;
+import net.visualpvp.gui.ClickGuiScreen;
+import net.visualpvp.gui.HudEditorScreen;
+import net.visualpvp.gui.MainMenuScreen;
+import net.visualpvp.hud.HudModule;
+import net.visualpvp.module.Module;
+import net.visualpvp.modules.hud.*;
+import net.visualpvp.modules.pvp.*;
+import net.visualpvp.modules.visual.*;
+import net.visualpvp.util.CombatTracker;
+import org.lwjgl.glfw.GLFW;
+
+public class VisualPvPClientTest implements FabricClientGameTest {
+	private static void check(boolean condition, String message) {
+		if (!condition) throw new AssertionError(message);
+	}
+
+	@Override
+	public void runTest(ClientGameTestContext ctx) {
+		// 1. custom title screen replaces the vanilla one
+		ctx.setScreen(() -> new TitleScreen(false));
+		ctx.waitForScreen(MainMenuScreen.class);
+		ctx.waitTicks(20);
+		ctx.takeScreenshot("01-main-menu");
+
+		ctx.setScreen(() -> new ClickGuiScreen(new MainMenuScreen()));
+		ctx.waitTicks(10);
+		ctx.takeScreenshot("02-clickgui-all");
+
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			sp.getClientWorld().waitForChunksRender();
+			sp.getServer().runCommand("time set day");
+			sp.getServer().runCommand("weather clear");
+			sp.getServer().runCommand("gamerule doDaylightCycle false");
+			sp.getServer().runCommand("item replace entity @p armor.head with diamond_helmet");
+			sp.getServer().runCommand("item replace entity @p armor.chest with netherite_chestplate");
+			sp.getServer().runCommand("item replace entity @p armor.legs with diamond_leggings");
+			sp.getServer().runCommand("item replace entity @p armor.feet with iron_boots");
+			sp.getServer().runCommand("item replace entity @p weapon.mainhand with diamond_sword");
+			sp.getServer().runCommand("give @p totem_of_undying 3");
+			sp.getServer().runCommand("effect give @p speed 300 1");
+			sp.getServer().runCommand("effect give @p strength 120 0");
+			ctx.runOnClient(mc -> {
+				VisualPvP.get(CompassModule.class).setEnabled(true);
+				VisualPvP.get(ClockModule.class).setEnabled(true);
+				VisualPvP.get(TotemModule.class).setEnabled(true);
+				VisualPvP.get(WatermarkModule.class).setEnabled(true);
+			});
+			ctx.waitTicks(40);
+			ctx.getInput().holdKey(mc -> mc.keyUp);
+			ctx.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+			ctx.waitTicks(3);
+			ctx.takeScreenshot("03-hud");
+			ctx.getInput().releaseKey(mc -> mc.keyUp);
+			ctx.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+
+			// 2. menu key opens the click GUI
+			ctx.getInput().pressKey(GLFW.GLFW_KEY_RIGHT_SHIFT);
+			ctx.waitForScreen(ClickGuiScreen.class);
+			ctx.waitTicks(15);
+			ctx.takeScreenshot("04-clickgui-ingame");
+			ctx.runOnClient(mc -> ((ClickGuiScreen) mc.screen).openSettings(VisualPvP.get(KeystrokesModule.class)));
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("05-settings");
+			ctx.getInput().typeChars("zoom");
+			ctx.runOnClient(mc -> mc.setScreen(new ClickGuiScreen(null)));
+			ctx.waitTicks(5);
+			ctx.getInput().typeChars("sprint");
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("06-search");
+
+			// 3. HUD editor
+			ctx.setScreen(() -> new HudEditorScreen(null));
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("07-hud-editor");
+			ctx.setScreen(() -> null);
+			ctx.waitTicks(5);
+
+			// 4. zoom
+			float normalFov = ctx.computeOnClient(mc -> mc.options.fov().get().floatValue());
+			ctx.getInput().holdKey(GLFW.GLFW_KEY_C);
+			ctx.waitTicks(25);
+			ctx.takeScreenshot("08-zoom");
+			ctx.getInput().releaseKey(GLFW.GLFW_KEY_C);
+			check(normalFov > 0, "fov");
+
+			// 5. freelook keeps the player rotation while the camera turns
+			float yawBefore = ctx.computeOnClient(mc -> mc.player.getYRot());
+			ctx.getInput().holdKey(GLFW.GLFW_KEY_LEFT_ALT);
+			ctx.waitTicks(3);
+			ctx.getInput().moveCursor(400, 0);
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("09-freelook");
+			float yawDuring = ctx.computeOnClient(mc -> mc.player.getYRot());
+			boolean active = ctx.computeOnClient(mc -> VisualPvP.get(FreelookModule.class).isActive());
+			ctx.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_ALT);
+			ctx.waitTicks(3);
+			check(active, "freelook did not activate");
+			check(Math.abs(yawBefore - yawDuring) < 0.01f, "player rotated during freelook: " + yawBefore + " -> " + yawDuring);
+
+			// 6. combat: hit colour, crosshair, reach + combo
+			ctx.runOnClient(mc -> {
+				VisualPvP.get(HitColorModule.class).setEnabled(true);
+				VisualPvP.get(CrosshairModule.class).setEnabled(true);
+				VisualPvP.get(BlockOutlineModule.class).setEnabled(true);
+				VisualPvP.get(HitParticlesModule.class).setEnabled(true);
+			});
+			sp.getServer().runCommand("tp @p 0 ~ 0 0 0");
+			sp.getServer().runCommand("summon zombie 0 ~ 2.5 {NoAI:1b,Health:200f,Attributes:[{id:\"minecraft:max_health\",base:200}]}");
+			ctx.waitTicks(10);
+			ctx.runOnClient(mc -> { mc.player.setYRot(0); mc.player.setXRot(10); });
+			ctx.waitTicks(3);
+			for (int i = 0; i < 3; i++) {
+				ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+				ctx.waitTicks(i == 2 ? 2 : 12);
+			}
+			ctx.takeScreenshot("10-combat");
+			double reach = ctx.computeOnClient(mc -> CombatTracker.lastReach);
+			int combo = ctx.computeOnClient(mc -> CombatTracker.combo);
+			check(reach > 0 && reach < 6, "reach not tracked: " + reach);
+			check(combo >= 2, "combo not tracked: " + combo);
+
+			// 7. visuals: fullbright at night
+			ctx.runOnClient(mc -> {
+				VisualPvP.get(FullbrightModule.class).setEnabled(true);
+				VisualPvP.get(TimeChangerModule.class).setEnabled(true);
+			});
+			ctx.runOnClient(mc -> {
+				var preset = VisualPvP.get(TimeChangerModule.class).getSettings().get(0);
+				((net.visualpvp.setting.ModeSetting) preset).set("Night");
+			});
+			ctx.waitTicks(20);
+			ctx.takeScreenshot("11-fullbright-night");
+			long dayTime = ctx.computeOnClient(mc -> mc.level.getDayTime());
+			check(dayTime == 18000, "time changer not applied: " + dayTime);
+
+			// every module must survive being toggled and ticked
+			ctx.runOnClient(mc -> {
+				for (Module m : VisualPvP.modules().all()) { m.toggle(); m.onTick(); m.toggle(); }
+				for (HudModule h : VisualPvP.modules().hud()) check(h.width > 0 && h.height > 0, h.name);
+			});
+			ctx.waitTicks(5);
+		}
+		ctx.waitForScreen(MainMenuScreen.class);
+	}
+}

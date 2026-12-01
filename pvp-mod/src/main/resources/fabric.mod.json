@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "visualpvp",
+  "version": "${version}",
+  "name": "Visual PvP",
+  "description": "A lightweight PvP client mod: 30+ HUD and PvP mods, custom menu, HUD editor, zoom, freelook and more.",
+  "authors": ["Visual PvP"],
+  "license": "MIT",
+  "icon": "assets/visualpvp/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["net.visualpvp.VisualPvP"]
+  },
+  "mixins": ["visualpvp.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

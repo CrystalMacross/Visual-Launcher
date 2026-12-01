@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "visualpvp-gametest",
+  "version": "1.0.0",
+  "name": "Visual PvP Game Tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["net.visualpvp.test.VisualPvPClientTest"]
+  },
+  "depends": { "visualpvp": "*" }
+}
