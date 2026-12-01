@@ -248,16 +248,27 @@ def build_logo(geist):
         out = Image.alpha_composite(out, textl)
         return out.resize((size, size), Image.LANCZOS)
 
-    # in-game mark: white, tinted at draw time, sits on the accent tile drawn by Widgets.logo
-    m = mark(16 * DENSITY)
-    sprite = Image.new("RGBA", m.size, (255, 255, 255, 0))
-    sprite.putalpha(m)
-    save(sprite, "brand/mark", {"type": "stretch"})
-    tile(128).save(os.path.join(ROOT, "icon.png"))
     brand = os.path.join(os.path.dirname(__file__), "..", "branding")
     os.makedirs(brand, exist_ok=True)
-    tile(512).save(os.path.join(brand, "3434-client-logo.png"))
-    tile(1024).save(os.path.join(brand, "3434-client-logo-1024.png"))
+    source = os.path.join(brand, "3434-client-logo-source.png")
+    if os.path.exists(source):
+        # the official logo artwork: rounded corners, used everywhere the client shows its logo
+        art = Image.open(source).convert("RGBA")
+        def rounded(size):
+            ss = 4
+            img = art.resize((size * ss, size * ss), Image.LANCZOS)
+            mask = Image.new("L", img.size, 0)
+            ImageDraw.Draw(mask).rounded_rectangle([0, 0, img.width - 1, img.height - 1], radius=img.width * 0.22, fill=255)
+            img.putalpha(mask)
+            return img.resize((size, size), Image.LANCZOS)
+        save(rounded(24 * DENSITY), "brand/logo", {"type": "stretch"})
+        rounded(128).save(os.path.join(ROOT, "icon.png"))
+        rounded(512).save(os.path.join(brand, "3434-client-logo.png"))
+        rounded(1024).save(os.path.join(brand, "3434-client-logo-1024.png"))
+    else:
+        tile(128).save(os.path.join(ROOT, "icon.png"))
+        tile(512).save(os.path.join(brand, "3434-client-logo.png"))
+        tile(1024).save(os.path.join(brand, "3434-client-logo-1024.png"))
 
 
 if __name__ == "__main__":

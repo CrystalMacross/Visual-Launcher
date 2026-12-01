@@ -17,7 +17,7 @@ public final class Draw {
 	private static final Identifier[] STROKE = new Identifier[RADII.length];
 	private static final Identifier SHADOW_SM = id("shadow/shadow_sm"), SHADOW_LG = id("shadow/shadow_lg");
 	private static final Identifier FADE_H = id("fx/fade_h"), FADE_V = id("fx/fade_v"), GLOW = id("fx/glow");
-	private static final Identifier MARK = id("brand/mark");
+	private static final Identifier LOGO = id("brand/logo");
 	private static final Identifier HUE = id("fx/hue"), CHECKER = id("fx/checker"), DOTS = id("fx/dots");
 
 	static {
@@ -109,8 +109,8 @@ public final class Draw {
 		sprite(g, GLOW, cx - radius, cy - radius, radius * 2, radius * 2, color);
 	}
 
-	/** The "34" brand mark (white, tinted with {@code color}). */
-	public static void mark(GuiGraphics g, int x, int y, int size, int color) { sprite(g, MARK, x, y, size, size, color); }
+	/** The 3434 Client logo artwork (rounded square). */
+	public static void logo(GuiGraphics g, int x, int y, int size) { sprite(g, LOGO, x, y, size, size, 0xFFFFFFFF); }
 
 	public static void hue(GuiGraphics g, int x, int y, int w, int h) { sprite(g, HUE, x, y, w, h, 0xFFFFFFFF); }
 

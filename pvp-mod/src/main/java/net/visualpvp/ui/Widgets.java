@@ -250,12 +250,7 @@ public final class Widgets {
 	/** Brand mark: accent tile with a lightning bolt. */
 	public static void logo(GuiGraphics g, int x, int y, int size) {
 		Draw.shadow(g, x, y, size, size, false, 0.45f);
-		Draw.round(g, x, y, size, size, Math.max(4, size / 4), Theme.accent());
-		// diagonal accent -> accent 2 blend, soft light from the top, hairline rim, "34" mark
-		Draw.round(g, x + size / 3, y + size / 3, size * 2 / 3, size * 2 / 3, Math.max(3, size / 4), Colors.withAlpha(Theme.accent2(), 0x80));
-		Draw.fadeDown(g, x + 1, y + 1, size - 2, size / 2, 0x22FFFFFF);
-		Draw.border(g, x, y, size, size, Math.max(4, size / 4), 0x30FFFFFF);
-		Draw.mark(g, x, y, size, 0xFFFFFFFF);
+		Draw.logo(g, x, y, size);
 	}
 
 	public static void sectionLabel(GuiGraphics g, int x, int y, String text) {
