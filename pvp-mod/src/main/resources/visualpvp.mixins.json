@@ -16,6 +16,8 @@
     "MinecraftMixin",
     "MouseHandlerMixin",
     "MultiPlayerGameModeMixin",
+    "NightVisionLightMixin",
+    "NightVisionScaleMixin",
     "OverlayTextureMixin",
     "RespawnAnchorBlockMixin",
     "ScreenEffectRendererMixin"

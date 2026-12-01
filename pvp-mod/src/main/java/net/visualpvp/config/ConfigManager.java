@@ -25,6 +25,7 @@ public final class ConfigManager {
 			for (Module m : VisualPvP.modules().all()) {
 				JsonObject o = mods.getAsJsonObject(m.name);
 				if (o == null) continue;
+				if (o.has("key")) m.keybind = o.get("key").getAsInt();
 				if (o.has("enabled")) {
 					m.setEnabled(o.get("enabled").getAsBoolean());
 					m.toggleAnim = m.isEnabled() ? 1f : 0f;
@@ -56,6 +57,7 @@ public final class ConfigManager {
 		for (Module m : VisualPvP.modules().all()) {
 			JsonObject o = new JsonObject();
 			o.addProperty("enabled", m.isEnabled());
+			o.addProperty("key", m.keybind);
 			JsonObject s = new JsonObject();
 			for (Setting<?> setting : m.getSettings()) s.add(setting.name, setting.save());
 			o.add("settings", s);

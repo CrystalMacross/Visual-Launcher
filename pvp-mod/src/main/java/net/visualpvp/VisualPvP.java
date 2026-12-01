@@ -40,6 +40,8 @@ public class VisualPvP implements ClientModInitializer {
 	public static KeyMapping menuKey;
 	public static KeyMapping zoomKey;
 	public static KeyMapping freelookKey;
+	public static KeyMapping quickSwapA;
+	public static KeyMapping quickSwapB;
 
 	@Override
 	public void onInitializeClient() {
@@ -52,12 +54,16 @@ public class VisualPvP implements ClientModInitializer {
 		menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.visualpvp.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, cat));
 		zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.visualpvp.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, cat));
 		freelookKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.visualpvp.freelook", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, cat));
+		quickSwapA = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.visualpvp.quickswap_a", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
+		quickSwapB = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.visualpvp.quickswap_b", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
 
 		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(c -> config.save());
 
 		Identifier hudId = Identifier.fromNamespaceAndPath(MOD_ID, "hud");
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, hudId, (g, delta) -> HudRenderer.render(g));
+		HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(MOD_ID, "hurt_vignette"),
+			(g, delta) -> modules.get(net.visualpvp.modules.visual.HurtVignetteModule.class).render(g));
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (g, delta) -> {
 			CrosshairModule c = modules.get(CrosshairModule.class);
 			if (c.isEnabled()) c.render(g); else vanilla.render(g, delta);
@@ -88,6 +94,10 @@ public class VisualPvP implements ClientModInitializer {
 			if (mc.screen == null) mc.setScreen(new ClickGuiScreen(null));
 		}
 		CombatTracker.tick();
+		pollModuleKeys(mc);
+		net.visualpvp.modules.pvp.QuickSwapModule qs = modules.get(net.visualpvp.modules.pvp.QuickSwapModule.class);
+		while (quickSwapA.consumeClick()) if (qs.isEnabled()) qs.swap(false);
+		while (quickSwapB.consumeClick()) if (qs.isEnabled()) qs.swap(true);
 		for (Module m : modules.all()) {
 			if (!m.isEnabled()) continue;
 			try {
@@ -95,6 +105,20 @@ public class VisualPvP implements ClientModInitializer {
 			} catch (RuntimeException e) {
 				LOGGER.error("Module {} failed", m.name, e);
 			}
+		}
+	}
+
+	/** Per-module toggle keys: only while playing (no screen open), on the press edge. */
+	private void pollModuleKeys(Minecraft mc) {
+		boolean playing = mc.screen == null && mc.player != null;
+		for (Module m : modules.all()) {
+			if (m.keybind < 0) { m.keyWasDown = false; continue; }
+			boolean down = playing && InputConstants.isKeyDown(mc.getWindow(), m.keybind);
+			if (down && !m.keyWasDown) {
+				m.toggle();
+				mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.literal(m.name + ": " + (m.isEnabled() ? "On" : "Off")), false);
+			}
+			m.keyWasDown = down;
 		}
 	}
 

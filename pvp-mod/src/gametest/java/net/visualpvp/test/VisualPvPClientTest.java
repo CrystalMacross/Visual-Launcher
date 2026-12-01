@@ -110,6 +110,15 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 			});
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("05c-dropdown");
+			ctx.runOnClient(mc -> {
+				ClickGuiScreen s = (ClickGuiScreen) mc.screen;
+				setField(s, "openSelect", null);
+				VisualPvP.get(FpsModule.class).keybind = GLFW.GLFW_KEY_F;
+				setField(s, "detailScrollTarget", 999f);
+			});
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("05d-keybind");
+			ctx.runOnClient(mc -> VisualPvP.get(FpsModule.class).keybind = -1);
 			ctx.getInput().typeChars("zoom");
 			ctx.runOnClient(mc -> mc.setScreen(new ClickGuiScreen(null)));
 			ctx.waitTicks(5);
@@ -236,6 +245,21 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 			float divisor = ctx.computeOnClient(mc -> VisualPvP.get(ZoomModule.class).divisor());
 			ctx.getInput().releaseKey(GLFW.GLFW_KEY_C);
 			check(divisor > 3.5f, "zoom not applied: " + divisor);
+
+			// per-module toggle key
+			ctx.runOnClient(mc -> VisualPvP.get(NightVisionModule.class).keybind = GLFW.GLFW_KEY_K);
+			boolean nvBefore = ctx.computeOnClient(mc -> VisualPvP.get(NightVisionModule.class).isEnabled());
+			ctx.getInput().holdKeyFor(GLFW.GLFW_KEY_K, 3);
+			ctx.waitTicks(2);
+			boolean nvAfter = ctx.computeOnClient(mc -> VisualPvP.get(NightVisionModule.class).isEnabled());
+			check(nvBefore != nvAfter, "toggle key did not toggle the module");
+			ctx.runOnClient(mc -> VisualPvP.get(HurtVignetteModule.class).setEnabled(true));
+			sp.getServer().runCommand("time set midnight");
+			sp.getServer().runCommand("effect clear @p resistance");
+			sp.getServer().runCommand("damage @p 2");
+			ctx.waitTicks(2);
+			ctx.takeScreenshot("12-night-vision-vignette");
+			ctx.runOnClient(mc -> VisualPvP.get(NightVisionModule.class).keybind = -1);
 
 			// every module must survive being toggled and ticked
 			ctx.runOnClient(mc -> {

@@ -13,10 +13,25 @@ import net.visualpvp.ui.Colors;
 import net.visualpvp.ui.Draw;
 
 public class CrosshairModule extends Module {
-	private final ModeSetting style = mode("Style", "Cross", "Cross", "Cross + Dot", "Dot", "Square", "T-Shape");
-	private final SliderSetting size = slider("Size", 5, 1, 15, 1);
-	private final SliderSetting gap = slider("Gap", 2, 0, 10, 1);
-	private final SliderSetting thickness = slider("Thickness", 1, 1, 4, 1);
+	private final ModeSetting preset = mode("Preset", "Custom", "Custom", "Classic", "Small", "Precise Dot", "Wide", "T-Shape");
+	private final ModeSetting style = mode("Style", "Cross", "Cross", "Cross + Dot", "Dot", "Square", "T-Shape").visibleWhen(this::custom);
+	private final SliderSetting size = slider("Size", 5, 1, 15, 1).visibleWhen(this::custom);
+	private final SliderSetting gap = slider("Gap", 2, 0, 10, 1).visibleWhen(this::custom);
+	private final SliderSetting thickness = slider("Thickness", 1, 1, 4, 1).visibleWhen(this::custom);
+
+	private boolean custom() { return preset.is("Custom"); }
+
+	/** {style, size, gap, thickness} of the active preset (or the custom sliders). */
+	private Object[] params() {
+		return switch (preset.get()) {
+			case "Classic" -> new Object[]{"Cross", 5, 1, 1};
+			case "Small" -> new Object[]{"Cross + Dot", 3, 2, 1};
+			case "Precise Dot" -> new Object[]{"Dot", 1, 0, 2};
+			case "Wide" -> new Object[]{"Cross", 7, 4, 2};
+			case "T-Shape" -> new Object[]{"T-Shape", 5, 2, 1};
+			default -> new Object[]{style.get(), size.i(), gap.i(), thickness.i()};
+		};
+	}
 	private final ColorSetting color = color("Color", 0xFFFFFFFF);
 	private final BoolSetting outline = bool("Outline", true);
 	private final BoolSetting targetColor = bool("Color On Target", true);
@@ -33,9 +48,11 @@ public class CrosshairModule extends Module {
 			Entity e = ehr.getEntity();
 			if (e != null && e.isAlive()) col = target.color();
 		}
-		int s = size.i(), gp = gap.i(), t = thickness.i();
+		Object[] p = params();
+		String st = (String) p[0];
+		int s = (int) p[1], gp = (int) p[2], t = (int) p[3];
 		int half = t / 2;
-		switch (style.get()) {
+		switch (st) {
 			case "Dot" -> box(g, cx - half, cy - half, t + 1, t + 1, col);
 			case "Square" -> {
 				box(g, cx - s, cy - s, s * 2 + 1, t, col);
@@ -44,12 +61,12 @@ public class CrosshairModule extends Module {
 				box(g, cx + s - t + 1, cy - s, t, s * 2 + 1, col);
 			}
 			default -> {
-				boolean tShape = style.is("T-Shape");
+				boolean tShape = st.equals("T-Shape");
 				box(g, cx - gp - s, cy - half, s, t, col);
 				box(g, cx + gp + 1, cy - half, s, t, col);
 				if (!tShape) box(g, cx - half, cy - gp - s, t, s, col);
 				box(g, cx - half, cy + gp + 1, t, s, col);
-				if (style.is("Cross + Dot")) box(g, cx - half, cy - half, t, t, col);
+				if (st.equals("Cross + Dot")) box(g, cx - half, cy - half, t, t, col);
 			}
 		}
 	}

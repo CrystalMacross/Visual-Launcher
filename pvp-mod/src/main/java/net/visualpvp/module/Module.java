@@ -14,6 +14,10 @@ public abstract class Module {
 	public final Category category;
 	private final List<Setting<?>> settings = new ArrayList<>();
 	private boolean enabled;
+	/** GLFW key that toggles this module, -1 = none. */
+	public int keybind = -1;
+	/** Edge detection for the keybind (handled in VisualPvP's tick). */
+	public boolean keyWasDown;
 	/** Smoothed 0..1 value used by the GUI toggle animation. */
 	public float toggleAnim;
 

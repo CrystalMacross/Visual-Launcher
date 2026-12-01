@@ -1,6 +1,8 @@
 {
   "key.category.visualpvp.main": "3434 Client",
   "key.visualpvp.menu": "Open Client Menu",
+  "key.visualpvp.quickswap_a": "Quick Swap A",
+  "key.visualpvp.quickswap_b": "Quick Swap B",
   "key.visualpvp.zoom": "Zoom",
   "key.visualpvp.freelook": "Freelook"
 }

@@ -50,11 +50,14 @@ public final class ModuleManager {
 		add(new BlockOutlineModule());
 		add(new PredictionModule());
 		add(new HitboxModule());
+		add(new QuickSwapModule());
 		// Visual
 		add(new ZoomModule());
 		add(new FreelookModule());
 		add(new MotionBlurModule());
 		add(new FullbrightModule());
+		add(new NightVisionModule());
+		add(new HurtVignetteModule());
 		add(new TimeChangerModule());
 		add(new ClearWeatherModule());
 		add(new NoPumpkinModule());

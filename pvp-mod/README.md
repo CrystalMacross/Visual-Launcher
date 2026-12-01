@@ -22,6 +22,10 @@ Alle Tasten lassen sich unter *Optionen → Steuerung → Tastenbelegung → 343
 * **Client-Menü:** Links die Navigation (*Alle Mods*, *Aktiv*, Kategorien mit Zählern). Der Schalter auf einer Karte
   schaltet den Mod an/aus, ein Klick auf die Karte öffnet die Einstellungen (gruppiert in *Allgemein*, *Darstellung*, *Layout*).
   Einfach lostippen, `/` oder `Strg+F` startet die Suche. `Esc` geht schrittweise zurück (Popover → Einstellungen → Menü).
+* **Tasten pro Modul:** In den Einstellungen jedes Moduls unter *Keybind* eine Taste festlegen (klicken, Taste drücken;
+  `Esc` bricht ab, `Backspace` entfernt sie). Im Spiel schaltet die Taste das Modul an/aus, mit kurzer Meldung.
+* **Quick Swap:** Unter *Optionen → Steuerung → 3434 Client* die Tasten „Quick Swap A/B“ belegen; sie springen zum
+  Hotbar-Slot mit dem im Modul gewählten Item (Crystal, Obsidian, Anchor, Glowstone, Pearl, Totem, Gapple, Sword, Axe).
 * **Farben:** Klick auf eine Farbzeile öffnet den Farbwähler (Sättigung/Helligkeit, Farbton, Deckkraft, HEX-Eingabe,
   Chroma und Vorlagen).
 * **HUD-Editor:** Elemente ziehen (rasten an Rändern, Mitte und anderen Elementen ein, `Shift` = frei), Mausrad skaliert,
@@ -36,13 +40,13 @@ Fonts und Sprites erzeugt `tools/gen_ui_assets.py` (Lizenzen: Geist – SIL OFL 
 
 Einstellungen werden in `config/visual-pvp.json` gespeichert.
 
-## Mods (44)
+## Mods (47)
 **HUD:** Armor Warning, Hotbar Numbers, Item Counter (Crystal/Anchor/Pearl/Totem/Gapple), Potion Bars, Pearl Cooldown, FPS, CPS, Ping, Keystrokes (mit CPS), Armor Status, Potion Effects, Coordinates (Richtung, Biom),
 Direction HUD (Kompass), Reach Display, Combo Counter, Clock, Speed, Server Address, Memory, Totem Counter, Watermark
 
-**PvP:** Toggle Sprint/Sneak, Custom Crosshair, Hit Color, No Hurt Cam, Low Fire, Hit Particles, Block Outline, Prediction (Crystals & Anchors wie mit 0 Ping), Hitboxes (eigene Farben, Farbwechsel in Reichweite)
+**PvP:** Toggle Sprint/Sneak, Custom Crosshair, Hit Color, No Hurt Cam, Low Fire, Hit Particles, Block Outline, Prediction (Crystals & Anchors wie mit 0 Ping), Hitboxes (eigene Farben, Farbwechsel in Reichweite), Quick Swap (Tasten für Hotbar-Items)
 
-**Visual:** Particle Trail, Zoom, Freelook, Motion Blur, Fullbright, Time Changer, Clear Weather, No Pumpkin Overlay, Custom Main Menu
+**Visual:** Night Vision, Hurt Vignette, Particle Trail, Zoom, Freelook, Motion Blur, Fullbright, Time Changer, Clear Weather, No Pumpkin Overlay, Custom Main Menu
 
 **Utility:** Client Theme (Akzentfarben, Blur, Animationen), Auto GG, Chat Timestamps, Auto Respawn, Auto Reconnect
 

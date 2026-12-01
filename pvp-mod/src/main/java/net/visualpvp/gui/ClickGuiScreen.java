@@ -37,6 +37,8 @@ public class ClickGuiScreen extends UiScreen {
 	private long lastScroll;
 	/** The '/' that focused the search field must not be typed into it. */
 	private boolean swallowSlash;
+	/** Module whose toggle key is being recorded. */
+	private @Nullable Module binding;
 
 	// window geometry (computed each frame)
 	private int wx, wy, ww, wh, sideW;
@@ -65,6 +67,7 @@ public class ClickGuiScreen extends UiScreen {
 	}
 
 	private void closeSettings() {
+		binding = null;
 		detail = null;
 		expandedColor = null;
 		openSelect = null;
@@ -277,7 +280,9 @@ public class ClickGuiScreen extends UiScreen {
 		int textW = w - 46 - 44;
 		Type.LABEL.draw(g, Type.LABEL.ellipsize(m.name, textW), x + 46, cy + 15, Theme.TEXT);
 		String meta = m.category.title + (m.getSettings().isEmpty() ? "" : "  ·  " + m.getSettings().size() + " options");
-		Type.CAPTION.draw(g, Type.CAPTION.ellipsize(meta, textW), x + 46, cy + 27, Theme.TEXT_3);
+		String shownMeta = Type.CAPTION.ellipsize(meta, textW - (m.keybind >= 0 ? 24 : 0));
+		Type.CAPTION.draw(g, shownMeta, x + 46, cy + 27, Theme.TEXT_3);
+		if (m.keybind >= 0) Widgets.kbd(g, x + 46 + Type.CAPTION.width(shownMeta) + 5, cy + 24, keyName(m.keybind), false);
 		Type.BODY.draw(g, Type.BODY.ellipsize(m.description, w - 24 - (h > 0.5f ? 14 : 0)), x + 12, cy + 49, Theme.TEXT_2);
 		if (h > 0.01f && !m.getSettings().isEmpty()) {
 			Icon.CHEVRON_RIGHT.draw(g, x + w - 20, cy + 47, 10, Colors.fade(Theme.TEXT_3, h));
@@ -339,6 +344,7 @@ public class ClickGuiScreen extends UiScreen {
 		if (!general.isEmpty()) y = section(ui, "General", general, cx, y, cw);
 		if (!colors.isEmpty()) y = section(ui, "Appearance", colors, cx, y, cw);
 		if (m instanceof HudModule h) y = layoutSection(ui, h, cx, y, cw);
+		y = keybindSection(ui, m, cx, y, cw);
 		if (m.getSettings().isEmpty()) {
 			Draw.card(g, cx, y, cw, 44, Theme.R_LG, Theme.SURFACE, Theme.BORDER);
 			Icon.INFO.draw(g, cx + 12, y + 17, 10, Theme.TEXT_3);
@@ -444,6 +450,36 @@ public class ClickGuiScreen extends UiScreen {
 		return y + ROW_H * 2 + P;
 	}
 
+	private static String keyName(int key) {
+		return com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString();
+	}
+
+	private int keybindSection(Ui ui, Module m, int x, int y, int w) {
+		GuiGraphics g = ui.g;
+		Widgets.sectionLabel(g, x + 2, y, "Keybind");
+		y += 11;
+		Draw.card(g, x, y, w, ROW_H, Theme.R_LG, Theme.SURFACE, Theme.BORDER);
+		Type.BODY.middle(g, "Toggle key", x + 12, y, ROW_H, Theme.TEXT);
+		int right = x + w - 12;
+		boolean recording = binding == m;
+		String label = recording ? "Press a key…" : m.keybind < 0 ? "None" : keyName(m.keybind);
+		int bw = Math.max(70, Math.round(Type.LABEL.width(label)) + 20), bh = 20;
+		int bx = right - bw, by = y + (ROW_H - bh) / 2;
+		if (m.keybind >= 0 && !recording) {
+			Widgets.button(ui, "key-clear", bx - 24, by, 20, 20, Icon.X, "", Widgets.Variant.GHOST, () -> m.keybind = -1);
+			Widgets.tooltip(ui, "key-clear", ui.hover(bx - 24, by, 20, 20), "Remove key");
+		}
+		boolean hov = ui.clickable("key-bind", bx, by, bw, bh, (b, mx, my) -> binding = recording ? null : m);
+		float t = ui.anim.of("key-bind-h", hov || recording, 20f);
+		if (recording) Draw.stroke(g, bx - 2, by - 2, bw + 4, bh + 4, Theme.R_MD + 2, Theme.accent(0x40));
+		Draw.card(g, bx, by, bw, bh, Theme.R_MD, Colors.lerp(Theme.FIELD, Theme.SURFACE_HOVER, t * 0.6f),
+			recording ? Theme.accent(0xC0) : Colors.lerp(Theme.BORDER, Theme.BORDER_STRONG, t));
+		Type.LABEL.middle(g, label, bx + (bw - Type.LABEL.width(label)) / 2f, by, bh, recording ? Theme.accent() : m.keybind < 0 ? Theme.TEXT_3 : Theme.TEXT);
+		y += ROW_H;
+		Type.CAPTION.draw(g, "Esc cancels  ·  Backspace removes the key", x + 2, y + 6, Theme.TEXT_4);
+		return y + 14 + P;
+	}
+
 	private void reset(Module m) {
 		for (Setting<?> s : m.getSettings()) s.reset();
 		if (m instanceof HudModule h) h.resetPosition();
@@ -457,6 +493,16 @@ public class ClickGuiScreen extends UiScreen {
 
 	@Override
 	public boolean keyPressed(KeyEvent e) {
+		if (binding != null) {
+			int k = e.key();
+			if (k == GLFW.GLFW_KEY_BACKSPACE || k == GLFW.GLFW_KEY_DELETE) binding.keybind = -1;
+			else if (k != GLFW.GLFW_KEY_ESCAPE && k != GLFW.GLFW_KEY_UNKNOWN) {
+				binding.keybind = k;
+				Toasts.show(Icon.KEYBOARD, binding.name + " → " + keyName(k));
+			}
+			binding = null;
+			return true;
+		}
 		if (ui.keyPressed(e)) return true;
 		if (e.key() == GLFW.GLFW_KEY_ESCAPE) {
 			if (ui.hasOverlay()) { ui.dismissOverlay(); return true; }
