@@ -13,7 +13,9 @@
     "LightTextureMixin",
     "MinecraftMixin",
     "MouseHandlerMixin",
+    "MultiPlayerGameModeMixin",
     "OverlayTextureMixin",
+    "RespawnAnchorBlockMixin",
     "ScreenEffectRendererMixin"
   ],
   "injectors": {

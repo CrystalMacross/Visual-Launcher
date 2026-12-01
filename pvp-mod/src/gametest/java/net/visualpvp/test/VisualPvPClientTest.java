@@ -181,6 +181,36 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 			long dayTime = ctx.computeOnClient(mc -> mc.level.getDayTime());
 			check(dayTime == 18000, "time changer not applied: " + dayTime);
 
+			// prediction: crystals vanish on hit, charged anchors clear instantly outside the nether
+			ctx.runOnClient(mc -> VisualPvP.get(PredictionModule.class).setEnabled(true));
+			sp.getServer().runCommand("kill @e[type=zombie]");
+			sp.getServer().runCommand("setblock 0 -61 3 obsidian");
+			sp.getServer().runCommand("summon end_crystal 0.5 -60 3.5 {ShowBottom:0b}");
+			ctx.waitTicks(10);
+			ctx.runOnClient(mc -> { mc.player.setYRot(0); mc.player.setXRot(20); });
+			ctx.waitTicks(3);
+			boolean crystalGone = ctx.computeOnClient(mc -> {
+				var crystal = mc.level.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class,
+					mc.player.getBoundingBox().inflate(6)).stream().findFirst().orElseThrow(() -> new AssertionError("no crystal"));
+				mc.gameMode.attack(mc.player, crystal);
+				return crystal.isRemoved();
+			});
+			check(crystalGone, "crystal was not removed instantly");
+			sp.getServer().runCommand("gamerule mobGriefing false");
+			sp.getServer().runCommand("effect give @p resistance 60 255");
+			sp.getServer().runCommand("setblock 0 -60 3 respawn_anchor[charges=4]");
+			ctx.waitTicks(10);
+			boolean anchorGone = ctx.computeOnClient(mc -> {
+				var pos = new net.minecraft.core.BlockPos(0, -60, 3);
+				var hit = new net.minecraft.world.phys.BlockHitResult(pos.getCenter(), net.minecraft.core.Direction.UP, pos, false);
+				mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+				mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+				return mc.level.getBlockState(pos).isAir();
+			});
+			check(anchorGone, "anchor explosion was not predicted");
+			ctx.waitTicks(20);
+			sp.getServer().runCommand("item replace entity @p weapon.mainhand with diamond_sword");
+
 			// motion blur while turning
 			ctx.runOnClient(mc -> VisualPvP.get(MotionBlurModule.class).setEnabled(true));
 			for (int i = 0; i < 6; i++) {

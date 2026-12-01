@@ -40,6 +40,7 @@ public final class ModuleManager {
 		add(new LowFireModule());
 		add(new HitParticlesModule());
 		add(new BlockOutlineModule());
+		add(new PredictionModule());
 		// Visual
 		add(new ZoomModule());
 		add(new FreelookModule());
