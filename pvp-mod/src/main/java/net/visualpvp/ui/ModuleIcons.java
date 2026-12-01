@@ -5,6 +5,9 @@ import net.visualpvp.module.Module;
 import net.visualpvp.modules.hud.*;
 import net.visualpvp.modules.pvp.*;
 import net.visualpvp.modules.utility.AutoGGModule;
+import net.visualpvp.modules.utility.AutoReconnectModule;
+import net.visualpvp.modules.utility.AutoRespawnModule;
+import net.visualpvp.modules.utility.ChatTimestampsModule;
 import net.visualpvp.modules.utility.ThemeModule;
 import net.visualpvp.modules.visual.*;
 
@@ -49,7 +52,16 @@ public final class ModuleIcons {
 		Map.entry(NoPumpkinModule.class, Icon.EYE_OFF),
 		Map.entry(MainMenuModule.class, Icon.PANEL_TOP),
 		Map.entry(ThemeModule.class, Icon.PALETTE),
-		Map.entry(AutoGGModule.class, Icon.MESSAGE)
+		Map.entry(AutoGGModule.class, Icon.MESSAGE),
+		Map.entry(ArmorWarningModule.class, Icon.SHIELD),
+		Map.entry(HotbarNumbersModule.class, Icon.LAYERS),
+		Map.entry(ItemCounterModule.class, Icon.BOXES),
+		Map.entry(PotionBarsModule.class, Icon.FLASK),
+		Map.entry(PearlCooldownModule.class, Icon.CLOCK),
+		Map.entry(ChatTimestampsModule.class, Icon.MESSAGE),
+		Map.entry(AutoRespawnModule.class, Icon.HEART_PULSE),
+		Map.entry(AutoReconnectModule.class, Icon.WIFI),
+		Map.entry(ParticleTrailModule.class, Icon.SPARKLES)
 	);
 
 	public static Icon of(Module m) { return ICONS.getOrDefault(m.getClass(), Icon.BOX); }

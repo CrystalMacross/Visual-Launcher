@@ -4,6 +4,9 @@ import net.visualpvp.hud.HudModule;
 import net.visualpvp.modules.hud.*;
 import net.visualpvp.modules.pvp.*;
 import net.visualpvp.modules.utility.AutoGGModule;
+import net.visualpvp.modules.utility.AutoReconnectModule;
+import net.visualpvp.modules.utility.AutoRespawnModule;
+import net.visualpvp.modules.utility.ChatTimestampsModule;
 import net.visualpvp.modules.utility.ThemeModule;
 import net.visualpvp.modules.visual.*;
 
@@ -30,6 +33,11 @@ public final class ModuleManager {
 		add(new TotemModule().column(0));
 		add(new PotionEffectsModule().column(0));
 		add(new WatermarkModule().column(1));
+		add(new ArmorWarningModule().column(1));
+		add(new ItemCounterModule().column(0));
+		add(new PearlCooldownModule().column(0));
+		add(new PotionBarsModule().column(1));
+		add(new HotbarNumbersModule());
 		add(new ArmorStatusModule().column(1));
 		add(new KeystrokesModule().column(1));
 		add(new CompassModule().column(2));
@@ -54,6 +62,10 @@ public final class ModuleManager {
 		// Utility
 		add(new ThemeModule());
 		add(new AutoGGModule());
+		add(new ChatTimestampsModule());
+		add(new AutoRespawnModule());
+		add(new AutoReconnectModule());
+		add(new ParticleTrailModule());
 	}
 
 	private void add(Module m) { modules.add(m); }
