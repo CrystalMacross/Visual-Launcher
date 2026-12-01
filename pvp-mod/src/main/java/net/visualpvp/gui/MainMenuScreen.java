@@ -59,6 +59,16 @@ public class MainMenuScreen extends Screen {
 	@Override
 	public boolean shouldCloseOnEsc() { return false; }
 
+	private boolean compact() { return height < 300; }
+	private int buttonH() { return compact() ? 18 : 22; }
+	private int buttonGap() { return compact() ? 3 : 5; }
+
+	/** Vertically centre logo + buttons, keeping clear of the footer. */
+	private int logoY() {
+		int total = 44 + buttons.size() * (buttonH() + buttonGap()) + 16;
+		return Math.max(20, (height - total) / 2 + 12);
+	}
+
 	@Override
 	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
 		renderPanorama(g, delta);
@@ -83,7 +93,7 @@ public class MainMenuScreen extends Screen {
 		}
 
 		// logo
-		int cy = height / 2 - 70;
+		int cy = logoY();
 		var pose = g.pose();
 		pose.pushMatrix();
 		pose.translate(width / 2f, cy);
@@ -96,8 +106,8 @@ public class MainMenuScreen extends Screen {
 		Render2D.centered(g, "P V P   C L I E N T", width / 2, cy + 28, Render2D.alpha(0xFFD0D0E0, fade), true);
 
 		// buttons
-		int bw = 170, bh = 22, gap = 5;
-		int by = cy + 50;
+		int bw = 170, bh = buttonH(), gap = buttonGap();
+		int by = cy + 44;
 		for (int i = 0; i < buttons.size(); i++) {
 			Btn b = buttons.get(i);
 			int bx = width / 2 - bw / 2, y = by + i * (bh + gap);
@@ -107,8 +117,8 @@ public class MainMenuScreen extends Screen {
 			Render2D.rounded(g, bx, y, bw, bh, 6, Render2D.alpha(bg, fade));
 			Render2D.roundedOutline(g, bx, y, bw, bh, 6, Render2D.alpha(0x30FFFFFF, fade));
 			int shift = Math.round(hover[i] * 4);
-			Render2D.text(g, b.icon(), bx + 10 + shift, y + 7, Render2D.alpha(Render2D.lerpColor(VisualPvP.accent(), 0xFFFFFFFF, hover[i]), fade), false);
-			Render2D.text(g, b.label(), bx + 26 + shift, y + 7, Render2D.alpha(0xFFFFFFFF, fade), false);
+			Render2D.text(g, b.icon(), bx + 10 + shift, y + (bh - 8) / 2, Render2D.alpha(Render2D.lerpColor(VisualPvP.accent(), 0xFFFFFFFF, hover[i]), fade), false);
+			Render2D.text(g, b.label(), bx + 26 + shift, y + (bh - 8) / 2, Render2D.alpha(0xFFFFFFFF, fade), false);
 		}
 
 		Render2D.text(g, "Minecraft " + SharedConstants.getCurrentVersion().name() + " · Fabric · " + VisualPvP.NAME, 4, height - 12, 0xA0FFFFFF, true);
@@ -119,9 +129,9 @@ public class MainMenuScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (event.button() != 0) return false;
-		int cy = height / 2 - 70;
-		int bw = 170, bh = 22, gap = 5;
-		int by = cy + 50;
+		int cy = logoY();
+		int bw = 170, bh = buttonH(), gap = buttonGap();
+		int by = cy + 44;
 		for (int i = 0; i < buttons.size(); i++) {
 			int bx = width / 2 - bw / 2, y = by + i * (bh + gap);
 			if (Render2D.hover(event.x(), event.y(), bx, y, bw, bh)) {

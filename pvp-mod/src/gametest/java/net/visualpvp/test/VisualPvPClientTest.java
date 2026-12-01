@@ -82,21 +82,13 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 			ctx.setScreen(() -> null);
 			ctx.waitTicks(5);
 
-			// 4. zoom
-			float normalFov = ctx.computeOnClient(mc -> mc.options.fov().get().floatValue());
-			ctx.getInput().holdKey(GLFW.GLFW_KEY_C);
-			ctx.waitTicks(25);
-			ctx.takeScreenshot("08-zoom");
-			ctx.getInput().releaseKey(GLFW.GLFW_KEY_C);
-			check(normalFov > 0, "fov");
-
 			// 5. freelook keeps the player rotation while the camera turns
 			float yawBefore = ctx.computeOnClient(mc -> mc.player.getYRot());
 			ctx.getInput().holdKey(GLFW.GLFW_KEY_LEFT_ALT);
 			ctx.waitTicks(3);
 			ctx.getInput().moveCursor(400, 0);
 			ctx.waitTicks(5);
-			ctx.takeScreenshot("09-freelook");
+			ctx.takeScreenshot("08-freelook");
 			float yawDuring = ctx.computeOnClient(mc -> mc.player.getYRot());
 			boolean active = ctx.computeOnClient(mc -> VisualPvP.get(FreelookModule.class).isActive());
 			ctx.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_ALT);
@@ -120,7 +112,7 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 				ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 				ctx.waitTicks(i == 2 ? 2 : 12);
 			}
-			ctx.takeScreenshot("10-combat");
+			ctx.takeScreenshot("09-combat");
 			double reach = ctx.computeOnClient(mc -> CombatTracker.lastReach);
 			int combo = ctx.computeOnClient(mc -> CombatTracker.combo);
 			check(reach > 0 && reach < 6, "reach not tracked: " + reach);
@@ -136,9 +128,17 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 				((net.visualpvp.setting.ModeSetting) preset).set("Night");
 			});
 			ctx.waitTicks(20);
-			ctx.takeScreenshot("11-fullbright-night");
+			ctx.takeScreenshot("10-fullbright-night");
 			long dayTime = ctx.computeOnClient(mc -> mc.level.getDayTime());
 			check(dayTime == 18000, "time changer not applied: " + dayTime);
+
+			// zoom onto the zombie
+			ctx.getInput().holdKey(GLFW.GLFW_KEY_C);
+			ctx.waitTicks(25);
+			ctx.takeScreenshot("11-zoom");
+			float divisor = ctx.computeOnClient(mc -> VisualPvP.get(ZoomModule.class).divisor());
+			ctx.getInput().releaseKey(GLFW.GLFW_KEY_C);
+			check(divisor > 3.5f, "zoom not applied: " + divisor);
 
 			// every module must survive being toggled and ticked
 			ctx.runOnClient(mc -> {
@@ -146,7 +146,9 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 				for (HudModule h : VisualPvP.modules().hud()) check(h.width > 0 && h.height > 0, h.name);
 			});
 			ctx.waitTicks(5);
+			// the test framework expects to end on the vanilla title screen
+			MainMenuScreen.showVanilla = true;
 		}
-		ctx.waitForScreen(MainMenuScreen.class);
+		ctx.waitForScreen(TitleScreen.class);
 	}
 }

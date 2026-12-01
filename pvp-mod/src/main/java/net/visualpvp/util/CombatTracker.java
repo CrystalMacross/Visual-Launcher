@@ -17,6 +17,7 @@ public final class CombatTracker {
 	public static long lastComboTime;
 
 	private static int targetId = -1;
+	private static int targetHurt;
 	private static long lastAttack;
 	private static int lastSelfHurt;
 
@@ -36,6 +37,7 @@ public final class CombatTracker {
 		lastReach = dist;
 		lastReachTime = System.currentTimeMillis();
 		targetId = target.getId();
+		targetHurt = target instanceof LivingEntity le ? le.hurtTime : 0;
 		lastAttack = System.currentTimeMillis();
 	}
 
@@ -48,13 +50,17 @@ public final class CombatTracker {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || mc.level == null) { combo = 0; return; }
 		long now = System.currentTimeMillis();
-		// A hit "lands" when the entity we just attacked enters its hurt animation.
-		if (targetId != -1 && now - lastAttack < 600) {
+		// A hit "lands" when the entity we just attacked (re)starts its hurt animation.
+		if (targetId != -1) {
 			Entity e = mc.level.getEntity(targetId);
-			if (e instanceof LivingEntity le && le.hurtTime == le.hurtDuration && le.hurtDuration > 0) {
+			if (!(e instanceof LivingEntity le) || now - lastAttack > 1000) {
+				targetId = -1;
+			} else if (le.hurtTime > targetHurt) {
 				combo++;
 				lastComboTime = now;
 				targetId = -1;
+			} else {
+				targetHurt = le.hurtTime;
 			}
 		}
 		int selfHurt = mc.player.hurtTime;

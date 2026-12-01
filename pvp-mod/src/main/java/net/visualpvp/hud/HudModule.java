@@ -12,6 +12,12 @@ import net.visualpvp.setting.SliderSetting;
 public abstract class HudModule extends Module {
 	public double relX, relY;
 	public final double defX, defY;
+	/** Auto-stack column used until the user moves the element: 0 = left, 1 = right, -1 = fixed default. */
+	public int autoColumn = -1;
+	/** True once the user placed the element in the HUD editor. */
+	public boolean custom;
+	/** Position computed by {@link HudLayout} for auto-stacked elements. */
+	public int autoX, autoY;
 	public final SliderSetting scale;
 	/** Size of the last rendered frame in unscaled GUI pixels. */
 	public int width = 40, height = 12;
@@ -36,12 +42,21 @@ public abstract class HudModule extends Module {
 	/** Whether the element has something to show right now (editor always shows it). */
 	public boolean shouldRender() { return true; }
 
+	public boolean isAuto() { return !custom && autoColumn >= 0; }
+
+	public HudModule column(int column) {
+		this.autoColumn = column;
+		return this;
+	}
+
 	public int screenX(int screenW) {
+		if (isAuto()) return autoX;
 		int w = scaledWidth();
 		return (int) Math.round(Math.max(0, Math.min(screenW - w, relX * screenW)));
 	}
 
 	public int screenY(int screenH) {
+		if (isAuto()) return autoY;
 		int h = scaledHeight();
 		return (int) Math.round(Math.max(0, Math.min(screenH - h, relY * screenH)));
 	}
@@ -50,6 +65,7 @@ public abstract class HudModule extends Module {
 	public int scaledHeight() { return (int) Math.ceil(height * scale.get()); }
 
 	public void setScreenPos(int x, int y, int screenW, int screenH) {
+		custom = true;
 		relX = screenW <= 0 ? 0 : x / (double) screenW;
 		relY = screenH <= 0 ? 0 : y / (double) screenH;
 	}
@@ -57,6 +73,7 @@ public abstract class HudModule extends Module {
 	public void resetPosition() {
 		relX = defX;
 		relY = defY;
+		custom = false;
 		scale.reset();
 	}
 }

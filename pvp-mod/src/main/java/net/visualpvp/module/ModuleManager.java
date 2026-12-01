@@ -15,25 +15,25 @@ public final class ModuleManager {
 	private final List<Module> modules = new ArrayList<>();
 
 	public ModuleManager() {
-		// HUD
-		add(new FpsModule());
-		add(new CpsModule());
-		add(new PingModule());
-		add(new KeystrokesModule());
-		add(new ArmorStatusModule());
-		add(new PotionEffectsModule());
-		add(new CoordinatesModule());
+		// HUD (column 0 = auto-stacked on the left, 1 = right, in this order)
+		add(new FpsModule().column(0));
+		add(new CpsModule().column(0));
+		add(new PingModule().column(0));
+		add(new ToggleSprintModule().column(0));
+		add(new ReachModule().column(0));
+		add(new ComboModule().column(0));
+		add(new ClockModule().column(0));
+		add(new SpeedModule().column(0));
+		add(new ServerModule().column(0));
+		add(new MemoryModule().column(0));
+		add(new CoordinatesModule().column(0));
+		add(new TotemModule().column(0));
+		add(new PotionEffectsModule().column(0));
+		add(new WatermarkModule().column(1));
+		add(new ArmorStatusModule().column(1));
+		add(new KeystrokesModule().column(1));
 		add(new CompassModule());
-		add(new ReachModule());
-		add(new ComboModule());
-		add(new ClockModule());
-		add(new SpeedModule());
-		add(new ServerModule());
-		add(new MemoryModule());
-		add(new TotemModule());
-		add(new WatermarkModule());
 		// PvP
-		add(new ToggleSprintModule());
 		add(new CrosshairModule());
 		add(new HitColorModule());
 		add(new NoHurtCamModule());

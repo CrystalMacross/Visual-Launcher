@@ -55,6 +55,7 @@ public class HudEditorScreen extends Screen {
 		if (guideX >= 0) Render2D.rect(g, guideX, 0, 1, height, VisualPvP.accent());
 		if (guideY >= 0) Render2D.rect(g, 0, guideY, width, 1, VisualPvP.accent());
 
+		net.visualpvp.hud.HudLayout.apply(width, height, true);
 		HudModule hovered = hovered(mouseX, mouseY);
 		for (HudModule h : enabled()) {
 			HudRenderer.draw(g, h, width, height, true);

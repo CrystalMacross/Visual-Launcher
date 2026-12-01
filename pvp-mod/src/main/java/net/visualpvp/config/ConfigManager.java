@@ -41,6 +41,7 @@ public final class ConfigManager {
 				if (m instanceof HudModule h && o.has("x") && o.has("y")) {
 					h.relX = o.get("x").getAsDouble();
 					h.relY = o.get("y").getAsDouble();
+					h.custom = !o.has("custom") || o.get("custom").getAsBoolean();
 				}
 			}
 		} catch (IOException | RuntimeException e) {
@@ -59,6 +60,7 @@ public final class ConfigManager {
 			for (Setting<?> setting : m.getSettings()) s.add(setting.name, setting.save());
 			o.add("settings", s);
 			if (m instanceof HudModule h) {
+				o.addProperty("custom", h.custom);
 				o.addProperty("x", h.relX);
 				o.addProperty("y", h.relY);
 			}

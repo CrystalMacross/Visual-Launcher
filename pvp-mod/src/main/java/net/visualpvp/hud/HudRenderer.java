@@ -13,6 +13,7 @@ public final class HudRenderer {
 		if (mc.player == null || mc.screen instanceof HudEditorScreen) return;
 		if (mc.debugEntries.isOverlayVisible()) return;
 		int sw = g.guiWidth(), sh = g.guiHeight();
+		HudLayout.apply(sw, sh, false);
 		for (HudModule h : VisualPvP.modules().hud()) {
 			if (!h.isEnabled() || !h.shouldRender()) continue;
 			draw(g, h, sw, sh, false);
