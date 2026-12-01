@@ -121,7 +121,7 @@ public class ClickGuiScreen extends UiScreen {
 		} else {
 			Widgets.logo(g, x + 2, y, 20);
 			Type.LABEL.draw(g, VisualPvP.NAME, x + 30, y + 3, Theme.TEXT);
-			Type.CAPTION.draw(g, "Client · v1.0", x + 30, y + 13, Theme.TEXT_3);
+			Type.CAPTION.draw(g, "PvP · v1.0", x + 30, y + 13, Theme.TEXT_3);
 		}
 		y += 36;
 

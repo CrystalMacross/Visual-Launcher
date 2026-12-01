@@ -30,7 +30,7 @@ import org.slf4j.LoggerFactory;
 
 public class VisualPvP implements ClientModInitializer {
 	public static final String MOD_ID = "visualpvp";
-	public static final String NAME = "Visual PvP";
+	public static final String NAME = "3434 Client";
 	public static final Logger LOGGER = LoggerFactory.getLogger(NAME);
 
 	private static ModuleManager modules;

@@ -1,4 +1,4 @@
-name: Build Visual PvP mod
+name: Build 3434 Client
 
 on:
   push:
@@ -24,6 +24,6 @@ jobs:
         run: ./gradlew build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: visual-pvp-1.21.11
+          name: 3434-client-1.21.11
           path: pvp-mod/build/libs/*.jar
           if-no-files-found: error
