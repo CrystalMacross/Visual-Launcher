@@ -177,6 +177,15 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 			long dayTime = ctx.computeOnClient(mc -> mc.level.getDayTime());
 			check(dayTime == 18000, "time changer not applied: " + dayTime);
 
+			// motion blur while turning
+			ctx.runOnClient(mc -> VisualPvP.get(MotionBlurModule.class).setEnabled(true));
+			for (int i = 0; i < 6; i++) {
+				ctx.getInput().moveCursor(60, 0);
+				ctx.waitTick();
+			}
+			ctx.takeScreenshot("10b-motion-blur");
+			ctx.runOnClient(mc -> VisualPvP.get(MotionBlurModule.class).setEnabled(false));
+
 			// zoom onto the zombie
 			ctx.getInput().holdKey(GLFW.GLFW_KEY_C);
 			ctx.waitTicks(25);

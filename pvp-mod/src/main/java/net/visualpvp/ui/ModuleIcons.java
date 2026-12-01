@@ -40,6 +40,7 @@ public final class ModuleIcons {
 		Map.entry(BlockOutlineModule.class, Icon.BOX),
 		Map.entry(ZoomModule.class, Icon.ZOOM_IN),
 		Map.entry(FreelookModule.class, Icon.EYE),
+		Map.entry(MotionBlurModule.class, Icon.ACTIVITY),
 		Map.entry(FullbrightModule.class, Icon.SUN),
 		Map.entry(TimeChangerModule.class, Icon.SUN_MOON),
 		Map.entry(ClearWeatherModule.class, Icon.CLOUD_SUN),

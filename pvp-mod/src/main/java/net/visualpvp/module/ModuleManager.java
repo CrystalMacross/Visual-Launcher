@@ -43,6 +43,7 @@ public final class ModuleManager {
 		// Visual
 		add(new ZoomModule());
 		add(new FreelookModule());
+		add(new MotionBlurModule());
 		add(new FullbrightModule());
 		add(new TimeChangerModule());
 		add(new ClearWeatherModule());

@@ -36,13 +36,13 @@ Fonts und Sprites erzeugt `tools/gen_ui_assets.py` (Lizenzen: Geist – SIL OFL 
 
 Einstellungen werden in `config/visual-pvp.json` gespeichert.
 
-## Mods (32)
+## Mods (33)
 **HUD:** FPS, CPS, Ping, Keystrokes (mit CPS), Armor Status, Potion Effects, Coordinates (Richtung, Biom),
 Direction HUD (Kompass), Reach Display, Combo Counter, Clock, Speed, Server Address, Memory, Totem Counter, Watermark
 
 **PvP:** Toggle Sprint/Sneak, Custom Crosshair, Hit Color, No Hurt Cam, Low Fire, Hit Particles, Block Outline
 
-**Visual:** Zoom, Freelook, Fullbright, Time Changer, Clear Weather, No Pumpkin Overlay, Custom Main Menu
+**Visual:** Zoom, Freelook, Motion Blur, Fullbright, Time Changer, Clear Weather, No Pumpkin Overlay, Custom Main Menu
 
 **Utility:** Client Theme (Akzentfarben, Blur, Animationen), Auto GG
 
