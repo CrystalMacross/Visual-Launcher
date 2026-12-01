@@ -193,9 +193,77 @@ def build_sprites():
     save(dots, "fx/dots", {"type": "tile", "width": 16, "height": 16})
 
 
+# --------------------------------------------------------------------------- brand
+def build_logo(geist):
+    """3434 Client logo: "34" monogram. White mark sprite (tinted tile drawn in game),
+    the mod icon and a large standalone PNG."""
+    from PIL import ImageFont
+    bold = os.path.join(geist, "dist/fonts/geist-sans/Geist-Bold.ttf")
+
+    def mark(size, scale=0.5):
+        ss = 4
+        big = Image.new("L", (size * ss, size * ss), 0)
+        d = ImageDraw.Draw(big)
+        font = ImageFont.truetype(bold, round(size * ss * scale))
+        text = "34"
+        l, t, r, b = d.textbbox((0, 0), text, font=font)
+        d.text(((size * ss - (r - l)) / 2 - l, (size * ss - (b - t)) / 2 - t), text, font=font, fill=255)
+        return big.resize((size, size), Image.LANCZOS)
+
+    def tile(size):
+        ss = 4
+        n = size * ss
+        grad = Image.new("RGBA", (n, n))
+        a, b = (0x8B, 0x5C, 0xF6), (0x3B, 0x82, 0xF6)
+        for y in range(n):
+            for x in range(0, n, 2):
+                t = (x + y) / (2 * n)
+                c = tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3)) + (255,)
+                grad.putpixel((x, y), c)
+                if x + 1 < n: grad.putpixel((x + 1, y), c)
+        mask = Image.new("L", (n, n), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, n - 1, n - 1], radius=n * 0.24, fill=255)
+        out = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+        out.paste(grad, (0, 0), mask)
+        # soft light from the top instead of a hard glossy band
+        light = Image.new("L", (n, n), 0)
+        for y in range(n):
+            v = max(0.0, 1 - y / (n * 0.6))
+            ImageDraw.Draw(light).line([(0, y), (n, y)], fill=round(46 * v * v))
+        glow = Image.new("RGBA", (n, n), (255, 255, 255, 0))
+        glow.putalpha(Image.composite(light, Image.new("L", (n, n), 0), mask))
+        out = Image.alpha_composite(out, glow)
+        # hairline inner edge
+        edge = Image.new("L", (n, n), 0)
+        ImageDraw.Draw(edge).rounded_rectangle([0, 0, n - 1, n - 1], radius=n * 0.24, outline=60, width=max(2, n // 128))
+        rim = Image.new("RGBA", (n, n), (255, 255, 255, 0))
+        rim.putalpha(edge)
+        out = Image.alpha_composite(out, rim)
+        m = mark(size).resize((n, n), Image.LANCZOS)
+        shadow = Image.new("RGBA", (n, n), (20, 10, 60, 0))
+        shadow.putalpha(m.filter(ImageFilter.GaussianBlur(n * 0.02)).point(lambda v: v * 0.5))
+        out = Image.alpha_composite(out, shadow.transform((n, n), Image.AFFINE, (1, 0, 0, 0, 1, -n * 0.012)))
+        textl = Image.new("RGBA", (n, n), (255, 255, 255, 0))
+        textl.putalpha(m)
+        out = Image.alpha_composite(out, textl)
+        return out.resize((size, size), Image.LANCZOS)
+
+    # in-game mark: white, tinted at draw time, sits on the accent tile drawn by Widgets.logo
+    m = mark(16 * DENSITY)
+    sprite = Image.new("RGBA", m.size, (255, 255, 255, 0))
+    sprite.putalpha(m)
+    save(sprite, "brand/mark", {"type": "stretch"})
+    tile(128).save(os.path.join(ROOT, "icon.png"))
+    brand = os.path.join(os.path.dirname(__file__), "..", "branding")
+    os.makedirs(brand, exist_ok=True)
+    tile(512).save(os.path.join(brand, "3434-client-logo.png"))
+    tile(1024).save(os.path.join(brand, "3434-client-logo-1024.png"))
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     build_fonts(sys.argv[1], sys.argv[2])
     build_sprites()
+    build_logo(sys.argv[1])
     print("done")

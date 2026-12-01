@@ -21,7 +21,7 @@ import java.util.List;
 public class PotionBarsModule extends HudModule {
 	private static final int BAR_W = 56, ROW = 22;
 	private final ColorSetting bar = color("Bar Color", 0xFF8B5CF6);
-	private final BoolSetting background = bool("Background", true);
+	private final BoolSetting background = bool("Background", false);
 	private final ColorSetting bgColor = color("Background Color", Theme.HUD_BG).visibleWhen(background::on);
 
 	public PotionBarsModule() { super("Potion Bars", "Effects as shrinking bars", false, 0.005, 0.55); }
@@ -54,7 +54,7 @@ public class PotionBarsModule extends HudModule {
 			Draw.round(g, bx, by, BAR_W, 4, 2, 0x26FFFFFF);
 			Draw.round(g, bx, by, Math.max(4, Math.round(BAR_W * f)), 4, 2, Colors.lerp(Theme.DANGER, bar.color(), Math.min(1f, f * 2)));
 			String time = e.isInfiniteDuration() ? "∞" : String.valueOf(e.getDuration() / 20) + "s";
-			Type.MONO.right(g, time, bx + BAR_W + 36, y + (ROW - 4 - Type.MONO.cap()) / 2f, Theme.TEXT_2);
+			Type.MONO.draw(g, time, bx + BAR_W + 36 - Type.MONO.width(time), y + (ROW - 4 - Type.MONO.cap()) / 2f, Theme.TEXT_2, !background.on());
 		}
 	}
 }

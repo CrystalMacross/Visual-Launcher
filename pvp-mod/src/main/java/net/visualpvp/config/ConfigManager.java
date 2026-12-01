@@ -22,6 +22,7 @@ public final class ConfigManager {
 			JsonObject root = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
 			JsonObject mods = root.getAsJsonObject("modules");
 			if (mods == null) return;
+			int version = root.has("version") ? root.get("version").getAsInt() : 1;
 			for (Module m : VisualPvP.modules().all()) {
 				JsonObject o = mods.getAsJsonObject(m.name);
 				if (o == null) continue;
@@ -32,6 +33,8 @@ public final class ConfigManager {
 				JsonObject s = o.getAsJsonObject("settings");
 				if (s != null) {
 					for (Setting<?> setting : m.getSettings()) {
+						// v2: HUD elements became transparent with text shadow by default
+						if (version < 2 && m instanceof HudModule && (setting.name.equals("Background") || setting.name.equals("Text Shadow"))) continue;
 						JsonElement e = s.get(setting.name);
 						if (e != null) {
 							try { setting.load(e); } catch (RuntimeException ignored) {}
@@ -51,7 +54,7 @@ public final class ConfigManager {
 
 	public void save() {
 		JsonObject root = new JsonObject();
-		root.addProperty("version", 1);
+		root.addProperty("version", 2);
 		JsonObject mods = new JsonObject();
 		for (Module m : VisualPvP.modules().all()) {
 			JsonObject o = new JsonObject();

@@ -39,7 +39,7 @@ public class ArmorStatusModule extends HudModule {
 	private final ModeSetting durability = mode("Durability", "Percent", "Percent", "Value", "Hidden");
 	private final BoolSetting mainHand = bool("Show Main Hand", true).visibleWhen(() -> !hotbar());
 	private final BoolSetting colorCode = bool("Color By Durability", true);
-	private final BoolSetting background = bool("Background", true).visibleWhen(() -> !hotbar());
+	private final BoolSetting background = bool("Background", false).visibleWhen(() -> !hotbar());
 	private final ColorSetting bgColor = color("Background Color", Theme.HUD_BG).visibleWhen(() -> !hotbar() && background.on());
 
 	public ArmorStatusModule() { super("Armor Status", "Armor pieces with durability", true, 0.90, 0.40); }
@@ -165,11 +165,11 @@ public class ArmorStatusModule extends HudModule {
 			if (vertical) {
 				int y = pad + i * cellH;
 				g.renderItem(st, pad, y);
-				if (!lbl.isEmpty()) Type.LABEL.draw(g, lbl, pad + 21, y + (16 - Type.LABEL.cap()) / 2f, labelColor(st));
+				if (!lbl.isEmpty()) Type.LABEL.draw(g, lbl, pad + 21, y + (16 - Type.LABEL.cap()) / 2f, labelColor(st), !background.on());
 			} else {
 				int x = pad + i * cellW;
 				g.renderItem(st, x + (cellW - 16) / 2, pad);
-				if (!lbl.isEmpty()) Type.LABEL.centered(g, lbl, x + cellW / 2f, pad + 19, labelColor(st));
+				if (!lbl.isEmpty()) Type.LABEL.centered(g, lbl, x + cellW / 2f, pad + 19, labelColor(st), !background.on());
 			}
 		}
 	}

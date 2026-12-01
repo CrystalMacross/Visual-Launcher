@@ -251,11 +251,11 @@ public final class Widgets {
 	public static void logo(GuiGraphics g, int x, int y, int size) {
 		Draw.shadow(g, x, y, size, size, false, 0.45f);
 		Draw.round(g, x, y, size, size, Math.max(4, size / 4), Theme.accent());
-		Draw.round(g, x + size / 3, y + size / 3, size * 2 / 3, size * 2 / 3, Math.max(3, size / 4), Colors.withAlpha(Theme.accent2(), 0x70));
-		Draw.round(g, x, y, size, size / 2, Math.max(4, size / 4), 0x1CFFFFFF);
-		Draw.border(g, x, y, size, size, Math.max(4, size / 4), 0x33FFFFFF);
-		int is = size >= 22 ? 12 : size >= 16 ? 10 : 8;
-		Icon.ZAP.center(g, x, y, size, size, is, 0xFFFFFFFF);
+		// diagonal accent -> accent 2 blend, soft light from the top, hairline rim, "34" mark
+		Draw.round(g, x + size / 3, y + size / 3, size * 2 / 3, size * 2 / 3, Math.max(3, size / 4), Colors.withAlpha(Theme.accent2(), 0x80));
+		Draw.fadeDown(g, x + 1, y + 1, size - 2, size / 2, 0x22FFFFFF);
+		Draw.border(g, x, y, size, size, Math.max(4, size / 4), 0x30FFFFFF);
+		Draw.mark(g, x, y, size, 0xFFFFFFFF);
 	}
 
 	public static void sectionLabel(GuiGraphics g, int x, int y, String text) {

@@ -21,7 +21,7 @@ import java.util.List;
 
 public class PotionEffectsModule extends HudModule {
 	private final BoolSetting hideVanilla = bool("Hide Vanilla Icons", true);
-	private final BoolSetting background = bool("Background", true);
+	private final BoolSetting background = bool("Background", false);
 	private final ColorSetting bgColor = color("Background Color", Theme.HUD_BG).visibleWhen(background::on);
 	private final BoolSetting blink = bool("Blink When Ending", true);
 
@@ -58,11 +58,10 @@ public class PotionEffectsModule extends HudModule {
 			MobEffectInstance e = list.get(i);
 			int y = i * (rowH + gap);
 			if (background.on()) HudStyle.panel(g, 0, y, width, rowH, bgColor.color());
-			Draw.round(g, 4, y + 3, 18, 18, 4, 0x14FFFFFF);
 			g.blitSprite(RenderPipelines.GUI_TEXTURED, Gui.getMobEffectSprite(e.getEffect()), 4, y + 3, 18, 18);
-			Type.LABEL.draw(g, rows.get(i)[0], 28, y + 5, Theme.TEXT);
+			Type.LABEL.draw(g, rows.get(i)[0], 28, y + 5, Theme.TEXT, !background.on());
 			boolean ending = blink.on() && e.endsWithin(200) && (System.currentTimeMillis() / 400) % 2 == 0;
-			Type.MONO.draw(g, rows.get(i)[1], 28, y + 14, ending ? Theme.DANGER : Theme.TEXT_2);
+			Type.MONO.draw(g, rows.get(i)[1], 28, y + 14, ending ? Theme.DANGER : Theme.TEXT_2, !background.on());
 		}
 	}
 }

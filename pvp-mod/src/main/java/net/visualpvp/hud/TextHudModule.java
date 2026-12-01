@@ -23,11 +23,11 @@ public abstract class TextHudModule extends HudModule {
 
 	protected TextHudModule(String name, String description, Category category, boolean enabled, double x, double y) {
 		super(name, description, category, enabled, x, y);
-		background = bool("Background", true);
+		background = bool("Background", false);
 		bgColor = color("Background Color", Theme.HUD_BG).visibleWhen(background::on);
 		accentBar = bool("Accent Bar", true).visibleWhen(background::on);
 		textColor = color("Text Color", 0xFFEDEEF2);
-		shadow = bool("Text Shadow", false);
+		shadow = bool("Text Shadow", true);
 		brackets = mode("Brackets", "None", "None", "[ ]", "( )", "< >");
 	}
 

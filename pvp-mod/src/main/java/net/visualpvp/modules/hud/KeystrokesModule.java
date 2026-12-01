@@ -18,7 +18,7 @@ public class KeystrokesModule extends HudModule {
 	private final BoolSetting showMouse = bool("Mouse Buttons", true);
 	private final BoolSetting showCps = bool("Show CPS", true).visibleWhen(showMouse::on);
 	private final BoolSetting showSpace = bool("Space Bar", true);
-	private final ColorSetting idle = color("Background", Theme.HUD_BG);
+	private final ColorSetting idle = color("Background", 0x00000000);
 	private final ColorSetting pressed = color("Pressed", 0xF0FFFFFF);
 	private final ColorSetting text = color("Text", 0xFFEDEEF2);
 	private final ColorSetting pressedText = color("Pressed Text", 0xFF0C0D11);
@@ -77,7 +77,8 @@ public class KeystrokesModule extends HudModule {
 		float t = anim[idx];
 		int r = radius.i();
 		Draw.round(g, x, y, w, h, r, Colors.lerp(idle.color(), pressColor(), t));
-		Draw.border(g, x, y, w, h, Math.max(1, r), Colors.lerp(HudStyle.EDGE, 0x30FFFFFF, t));
+		int edge = idle.alpha() < 0x20 ? 0x50FFFFFF : HudStyle.EDGE;
+		Draw.border(g, x, y, w, h, Math.max(1, r), Colors.lerp(edge, 0x30FFFFFF, t));
 		int tc = Colors.lerp(text.color(), pressTextColor(), t);
 		if (label == null) {
 			int bw = Math.min(w - 20, 28);
@@ -86,11 +87,11 @@ public class KeystrokesModule extends HudModule {
 		}
 		boolean withCps = (idx == 4 || idx == 5) && showCps.on();
 		float top = withCps ? y + 5 : y + (h - Type.LABEL.cap()) / 2f;
-		Type.LABEL.centered(g, label, x + w / 2f, top, tc);
+		Type.LABEL.centered(g, label, x + w / 2f, top, tc, t < 0.5f && idle.alpha() < 0x80);
 	}
 
 	private void cps(GuiGraphics g, String s, int x, int y, int w, int h, int idx) {
 		int tc = Colors.lerp(Colors.fade(text.color(), 0.6f), Colors.fade(pressTextColor(), 0.8f), anim[idx]);
-		Type.CAPTION.centered(g, s, x + w / 2f, y + h - 8, tc);
+		Type.CAPTION.centered(g, s, x + w / 2f, y + h - 8, tc, anim[idx] < 0.5f && idle.alpha() < 0x80);
 	}
 }

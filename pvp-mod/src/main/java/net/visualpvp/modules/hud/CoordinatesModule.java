@@ -15,7 +15,7 @@ import java.util.List;
 public class CoordinatesModule extends HudModule {
 	private final BoolSetting showDirection = bool("Show Direction", true);
 	private final BoolSetting showBiome = bool("Show Biome", true);
-	private final BoolSetting background = bool("Background", true);
+	private final BoolSetting background = bool("Background", false);
 	private final ColorSetting bgColor = color("Background Color", Theme.HUD_BG).visibleWhen(background::on);
 	private final ColorSetting labelColor = color("Label Color", 0xFFB48CFF);
 	private final BoolSetting useAccent = bool("Accent Labels", true);
@@ -49,8 +49,8 @@ public class CoordinatesModule extends HudModule {
 		int lc = useAccent.on() ? Theme.accent() : labelColor.color();
 		for (int i = 0; i < lines.size(); i++) {
 			float ty = pad + i * lineH;
-			Type.MONO.draw(g, lines.get(i)[0], pad, ty + 0.5f, lc);
-			Type.LABEL.draw(g, lines.get(i)[1], pad + 12, ty, Theme.TEXT);
+			Type.MONO.draw(g, lines.get(i)[0], pad, ty + 0.5f, lc, !background.on());
+			Type.LABEL.draw(g, lines.get(i)[1], pad + 12, ty, Theme.TEXT, !background.on());
 		}
 	}
 

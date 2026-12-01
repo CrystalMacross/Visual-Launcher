@@ -21,13 +21,12 @@ public class WatermarkModule extends HudModule {
 		float w1 = Type.LABEL.width(name), w2 = fps.isEmpty() ? 0 : Type.MONO.width(fps) + 9;
 		width = Math.round(w1 + w2) + 30;
 		height = 18;
-		HudStyle.panel(g, 0, 0, width, height, 0xD00C0D11);
 		Widgets.logo(g, 4, 4, 10);
-		Type.LABEL.draw(g, name, 19, (height - Type.LABEL.cap()) / 2f, Theme.TEXT);
+		Type.LABEL.draw(g, name, 19, (height - Type.LABEL.cap()) / 2f, Theme.TEXT, true);
 		if (!fps.isEmpty()) {
 			int sx = Math.round(19 + w1 + 4);
 			net.visualpvp.ui.Draw.vline(g, sx, 5, 8, 0x26FFFFFF);
-			Type.MONO.draw(g, fps, sx + 5, (height - Type.MONO.cap()) / 2f, Theme.TEXT_2);
+			Type.MONO.draw(g, fps, sx + 5, (height - Type.MONO.cap()) / 2f, Theme.TEXT_2, true);
 		}
 	}
 }

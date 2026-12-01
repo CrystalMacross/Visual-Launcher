@@ -76,6 +76,10 @@ public enum Type {
 		draw(g, s, cx - width(s) / 2f, top, color);
 	}
 
+	public void centered(GuiGraphics g, String s, float cx, float top, int color, boolean shadow) {
+		draw(g, s, cx - width(s) / 2f, top, color, shadow);
+	}
+
 	public void right(GuiGraphics g, String s, float rightX, float top, int color) {
 		draw(g, s, rightX - width(s), top, color);
 	}
