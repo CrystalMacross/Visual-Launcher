@@ -41,6 +41,7 @@ public final class ModuleManager {
 		add(new HitParticlesModule());
 		add(new BlockOutlineModule());
 		add(new PredictionModule());
+		add(new HitboxModule());
 		// Visual
 		add(new ZoomModule());
 		add(new FreelookModule());

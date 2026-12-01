@@ -20,7 +20,7 @@ public enum Icon {
 	CAMERA_OFF(0xe065), FLAME_KINDLING(0xe53a), BOX(0xe061), ZOOM_IN(0xe1b6), SUN(0xe178), SUN_MOON(0xe2b2),
 	CLOUD_SUN(0xe216), PANEL_TOP(0xe435), MESSAGE(0xe117), PARTY(0xe343), CIRCLE_CHECK(0xe226), PIPETTE(0xe13b),
 	SETTINGS(0xe154), APP_WINDOW(0xe426), TARGET(0xe180), ARROW_RIGHT(0xe049), BOXES(0xe2d0), USER(0xe19f),
-	COMMAND(0xe09a), STAR(0xe176);
+	COMMAND(0xe09a), STAR(0xe176), SCAN(0xe257);
 
 	private static final int[] SIZES = {7, 8, 10, 12, 16};
 	private static final Style[][] STYLES = new Style[SIZES.length][4];

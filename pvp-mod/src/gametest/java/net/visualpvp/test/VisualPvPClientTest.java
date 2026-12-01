@@ -147,6 +147,7 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 				VisualPvP.get(CrosshairModule.class).setEnabled(true);
 				VisualPvP.get(BlockOutlineModule.class).setEnabled(true);
 				VisualPvP.get(HitParticlesModule.class).setEnabled(true);
+				VisualPvP.get(HitboxModule.class).setEnabled(true);
 			});
 			sp.getServer().runCommand("tp @p 0 ~ 0 0 0");
 			sp.getServer().runCommand("summon zombie 0 ~ 2.5 {NoAI:1b,Health:200f,Attributes:[{id:\"minecraft:max_health\",base:200}]}");
@@ -166,6 +167,14 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 			int combo = ctx.computeOnClient(mc -> CombatTracker.combo);
 			check(reach > 0 && reach < 6, "reach not tracked: " + reach);
 			check(combo >= 2, "combo not tracked: " + combo);
+			// hitboxes: one husk inside reach (coloured), one outside (normal colour)
+			sp.getServer().runCommand("kill @e[type=!player]");
+			ctx.waitTicks(40);
+			sp.getServer().runCommand("tp @p 0 ~ 0 0 15");
+			sp.getServer().runCommand("summon husk -0.6 ~ 2.4 {NoAI:1b}");
+			sp.getServer().runCommand("summon husk 1.5 ~ 7 {NoAI:1b}");
+			ctx.waitTicks(20);
+			ctx.takeScreenshot("09a-hitboxes");
 
 			// 7. visuals: fullbright at night
 			ctx.runOnClient(mc -> {

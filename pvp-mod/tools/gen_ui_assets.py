@@ -33,7 +33,7 @@ ICONS = {  # name -> lucide codepoint, mirrored in Icon.java
     "camera-off": 0xe065, "flame-kindling": 0xe53a, "box": 0xe061, "zoom-in": 0xe1b6, "sun": 0xe178,
     "sun-moon": 0xe2b2, "cloud-sun": 0xe216, "panel-top": 0xe435, "message-square": 0xe117,
     "party-popper": 0xe343, "circle-check": 0xe226, "pipette": 0xe13b, "settings": 0xe154, "app-window": 0xe426,
-    "target": 0xe180, "arrow-right": 0xe049, "boxes": 0xe2d0, "user": 0xe19f, "command": 0xe09a, "star": 0xe176,
+    "target": 0xe180, "arrow-right": 0xe049, "boxes": 0xe2d0, "user": 0xe19f, "command": 0xe09a, "star": 0xe176, "scan": 0xe257,
 }
 # style -> (file, size). Sizes are in GUI pixels.
 TEXT_STYLES = {

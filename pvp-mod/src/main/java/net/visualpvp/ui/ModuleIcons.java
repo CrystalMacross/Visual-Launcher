@@ -39,6 +39,7 @@ public final class ModuleIcons {
 		Map.entry(HitParticlesModule.class, Icon.SPARKLES),
 		Map.entry(BlockOutlineModule.class, Icon.BOX),
 		Map.entry(PredictionModule.class, Icon.ZAP),
+		Map.entry(HitboxModule.class, Icon.SCAN),
 		Map.entry(ZoomModule.class, Icon.ZOOM_IN),
 		Map.entry(FreelookModule.class, Icon.EYE),
 		Map.entry(MotionBlurModule.class, Icon.ACTIVITY),
