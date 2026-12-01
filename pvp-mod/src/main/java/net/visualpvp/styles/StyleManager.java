@@ -31,12 +31,17 @@ public final class StyleManager {
 	private static final Pattern REFERENCE = Pattern.compile("\"(?:minecraft:)?((?:item|block|entity)/[a-z0-9_./-]+)\"");
 
 	/** One uploaded pack and how many files it has per category. */
-	public record StylePack(String fileName, String name, Map<StyleCategory, Integer> counts) {
+	public record StylePack(String fileName, String name, Map<StyleCategory, Integer> counts, long addedMs) {
 		public boolean has(StyleCategory c) { return counts.getOrDefault(c, 0) > 0; }
+		/** Added within the last three days. */
+		public boolean isNew() { return System.currentTimeMillis() - addedMs < 3L * 24 * 3600 * 1000; }
 	}
 
 	private static final Map<StyleCategory, String> SELECTION = new EnumMap<>(StyleCategory.class);
 	private static List<StylePack> packs = new ArrayList<>();
+	/** "CATEGORY:file.zip" (or "CATEGORY:Default") entries. */
+	private static final Set<String> FAVORITES = new LinkedHashSet<>();
+	private static final Map<String, Map<StyleCategory, String>> PRESETS = new LinkedHashMap<>();
 
 	private StyleManager() {}
 
@@ -82,7 +87,9 @@ public final class StyleManager {
 			return null;
 		}
 		String file = zip.getFileName().toString();
-		return new StylePack(file, file.substring(0, file.length() - 4), counts);
+		long added;
+		try { added = Files.getLastModifiedTime(zip).toMillis(); } catch (IOException e) { added = 0; }
+		return new StylePack(file, file.substring(0, file.length() - 4), counts, added);
 	}
 
 	/** Copy dropped .zip files into the styles folder. Returns how many were added. */
@@ -121,13 +128,82 @@ public final class StyleManager {
 		saveSelection();
 	}
 
+	public static Map<StyleCategory, String> selection() { return Collections.unmodifiableMap(SELECTION); }
+
+	/** Styles available for a category: "Default" plus every pack that has files for it. */
+	public static List<String> styles(StyleCategory c) {
+		List<String> list = new ArrayList<>();
+		list.add(DEFAULT);
+		for (StylePack p : packs) if (p.has(c)) list.add(p.fileName());
+		return list;
+	}
+
+	public static Optional<StylePack> pack(String file) { return packs.stream().filter(p -> p.fileName().equals(file)).findFirst(); }
+
+	public static String displayName(String style) { return DEFAULT.equals(style) ? "Vanilla" : style.replaceFirst("(?i)\\.zip$", ""); }
+
+	// ------------------------------------------------------------------ favorites & presets
+
+	public static boolean isFavorite(StyleCategory c, String style) { return FAVORITES.contains(c.name() + ":" + style); }
+
+	public static void toggleFavorite(StyleCategory c, String style) {
+		String k = c.name() + ":" + style;
+		if (!FAVORITES.remove(k)) FAVORITES.add(k);
+		saveSelection();
+	}
+
+	public static int favoriteCount(StyleCategory c) {
+		return (int) styles(c).stream().filter(s -> isFavorite(c, s)).count();
+	}
+
+	public static Set<String> presets() { return PRESETS.keySet(); }
+
+	public static String savePreset() {
+		int i = 1;
+		while (PRESETS.containsKey("Preset " + i)) i++;
+		String name = "Preset " + i;
+		PRESETS.put(name, new EnumMap<>(SELECTION.isEmpty() ? new EnumMap<>(StyleCategory.class) : SELECTION));
+		saveSelection();
+		return name;
+	}
+
+	public static void loadPreset(String name) {
+		Map<StyleCategory, String> p = PRESETS.get(name);
+		if (p == null) return;
+		SELECTION.clear();
+		SELECTION.putAll(p);
+		saveSelection();
+	}
+
+	public static void deletePreset(String name) {
+		PRESETS.remove(name);
+		saveSelection();
+	}
+
+	public static void resetAll() {
+		SELECTION.clear();
+		saveSelection();
+	}
+
 	public static void loadSelection() {
 		SELECTION.clear();
+		FAVORITES.clear();
+		PRESETS.clear();
 		try {
 			if (Files.exists(selectionFile())) {
 				JsonObject o = JsonParser.parseString(Files.readString(selectionFile())).getAsJsonObject();
 				for (StyleCategory c : StyleCategory.values()) {
 					if (o.has(c.name())) SELECTION.put(c, o.get(c.name()).getAsString());
+				}
+				if (o.has("favorites")) o.getAsJsonArray("favorites").forEach(e -> FAVORITES.add(e.getAsString()));
+				if (o.has("presets")) {
+					for (Map.Entry<String, JsonElement> pe : o.getAsJsonObject("presets").entrySet()) {
+						Map<StyleCategory, String> sel = new EnumMap<>(StyleCategory.class);
+						for (Map.Entry<String, JsonElement> ce : pe.getValue().getAsJsonObject().entrySet()) {
+							try { sel.put(StyleCategory.valueOf(ce.getKey()), ce.getValue().getAsString()); } catch (IllegalArgumentException ignored) {}
+						}
+						PRESETS.put(pe.getKey(), sel);
+					}
 				}
 			}
 		} catch (IOException | RuntimeException e) {
@@ -139,6 +215,16 @@ public final class StyleManager {
 	private static void saveSelection() {
 		JsonObject o = new JsonObject();
 		SELECTION.forEach((c, f) -> o.addProperty(c.name(), f));
+		JsonArray favs = new JsonArray();
+		FAVORITES.forEach(favs::add);
+		o.add("favorites", favs);
+		JsonObject presets = new JsonObject();
+		PRESETS.forEach((name, sel) -> {
+			JsonObject p = new JsonObject();
+			sel.forEach((c, f) -> p.addProperty(c.name(), f));
+			presets.add(name, p);
+		});
+		o.add("presets", presets);
 		try {
 			Files.createDirectories(selectionFile().getParent());
 			Files.writeString(selectionFile(), GSON.toJson(o));
@@ -256,6 +342,29 @@ public final class StyleManager {
 		mc.options.updateResourcePacks(repo);
 		mc.options.save();
 		mc.reloadResourcePacks();
+	}
+
+	// ------------------------------------------------------------------ preview textures
+
+	/** Raw bytes of the first existing texture (paths relative to assets/minecraft/textures/), or null. */
+	public static byte[] readTexture(String packFile, List<String> candidates) {
+		Path zip = folder().resolve(packFile);
+		if (!Files.exists(zip)) return null;
+		try (ZipFile zf = new ZipFile(zip.toFile())) {
+			Map<String, ZipEntry> byPath = new HashMap<>();
+			for (Enumeration<? extends ZipEntry> en = zf.entries(); en.hasMoreElements(); ) {
+				ZipEntry e = en.nextElement();
+				String rel = relative(e.getName());
+				if (rel != null && !e.isDirectory()) byPath.put(rel, e);
+			}
+			for (String c : candidates) {
+				ZipEntry e = byPath.get("assets/minecraft/textures/" + c);
+				if (e != null) try (InputStream in = zf.getInputStream(e)) { return in.readAllBytes(); }
+			}
+		} catch (IOException e) {
+			VisualPvP.LOGGER.warn("Could not read preview from {}", packFile);
+		}
+		return null;
 	}
 
 	// ------------------------------------------------------------------ paths

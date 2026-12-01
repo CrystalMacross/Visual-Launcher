@@ -49,6 +49,21 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 		}
 	}
 
+	/** Second pack: purple anchor faces and obsidian, pack root at the top level. */
+	private static java.nio.file.Path makeAnchorPack() {
+		try {
+			java.nio.file.Path zip = java.nio.file.Files.createTempDirectory("styles2").resolve("Neon Anchor.zip");
+			try (var out = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(zip))) {
+				write(out, "assets/minecraft/textures/block/respawn_anchor_top.png", 0xFFB45CF6);
+				write(out, "assets/minecraft/textures/block/respawn_anchor_side4.png", 0xFF2A1C48);
+				write(out, "assets/minecraft/textures/block/obsidian.png", 0xFF1A1030);
+			}
+			return zip;
+		} catch (java.io.IOException e) {
+			throw new AssertionError(e);
+		}
+	}
+
 	private static void write(java.util.zip.ZipOutputStream out, String name, int argb) throws java.io.IOException {
 		var img = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB);
 		for (int y = 2; y < 14; y++) for (int x = 3; x < 13; x++) img.setRGB(x, y, argb);
@@ -128,9 +143,17 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 			sp.getServer().runCommand("item replace entity @p hotbar.5 with end_crystal 64");
 			ctx.waitTicks(5);
 			ctx.takeScreenshot("03b-styles-hotbar");
+			java.nio.file.Path zip2 = makeAnchorPack();
+			ctx.runOnClient(mc -> net.visualpvp.styles.StyleManager.importFiles(java.util.List.of(zip2)));
 			ctx.setScreen(() -> new net.visualpvp.gui.StylesScreen(null));
 			ctx.waitTicks(10);
-			ctx.takeScreenshot("03c-styles-editor");
+			ctx.takeScreenshot("03c-styles-sword");
+			ctx.runOnClient(mc -> setField(mc.screen, "category", net.visualpvp.styles.StyleCategory.ANCHOR));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("03d-styles-anchor");
+			ctx.runOnClient(mc -> setField(mc.screen, "category", net.visualpvp.styles.StyleCategory.TOTEM));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("03e-styles-totem");
 			ctx.setScreen(() -> null);
 
 			// 2. menu key opens the click GUI
