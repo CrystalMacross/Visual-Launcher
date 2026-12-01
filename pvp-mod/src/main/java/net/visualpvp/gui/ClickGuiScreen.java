@@ -82,7 +82,7 @@ public class ClickGuiScreen extends UiScreen {
 	@Override
 	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
 		if (VisualPvP.theme().blur.on()) super.renderBackground(g, mouseX, mouseY, delta);
-		Draw.gradientV(g, 0, 0, width, height, 0x99050608, 0xCC050608);
+		Draw.gradientV(g, 0, 0, width, height, Theme.glass(0x99050608), Theme.glass(0xCC050608));
 	}
 
 	// ================================================================== layout
@@ -96,10 +96,10 @@ public class ClickGuiScreen extends UiScreen {
 		wy = (height - wh) / 2;
 		sideW = ww < 460 ? 44 : 150;
 
-		Draw.shadow(g, wx, wy, ww, wh, true, 0.9f);
-		Draw.round(g, wx, wy, ww, wh, Theme.R_XL, Theme.SIDEBAR);
-		Draw.round(g, wx + sideW, wy, ww - sideW, wh, Theme.R_XL, Theme.WINDOW);
-		Draw.rect(g, wx + sideW, wy, Theme.R_XL, wh, Theme.WINDOW);
+		Draw.shadow(g, wx, wy, ww, wh, true, 0.9f * VisualPvP.theme().opacity.f() / 100f);
+		Draw.round(g, wx, wy, ww, wh, Theme.R_XL, Theme.glass(Theme.SIDEBAR));
+		Draw.round(g, wx + sideW, wy, ww - sideW, wh, Theme.R_XL, Theme.glass(Theme.WINDOW));
+		Draw.rect(g, wx + sideW, wy, Theme.R_XL, wh, Theme.glass(Theme.WINDOW));
 		Draw.vline(g, wx + sideW, wy, wh, Theme.DIVIDER);
 		// faint accent glow in the top-right corner of the content area
 		ui.pushClip(wx + sideW, wy, ww - sideW, wh);
@@ -162,7 +162,7 @@ public class ClickGuiScreen extends UiScreen {
 		float t = ui.anim.of(new Key("nav-h", label), hov, 22f);
 		float s = ui.anim.of(new Key("nav-s", label), selected, 18f);
 		if (s > 0.01f) {
-			Draw.round(g, bx, y, bw, h, Theme.R_MD, Colors.fade(Theme.SURFACE_ACTIVE, s));
+			Draw.round(g, bx, y, bw, h, Theme.R_MD, Colors.fade(Theme.glass(Theme.SURFACE_ACTIVE), s));
 			Draw.border(g, bx, y, bw, h, Theme.R_MD, Colors.fade(Theme.BORDER, s));
 		} else if (t > 0.01f) {
 			Draw.round(g, bx, y, bw, h, Theme.R_MD, Colors.withAlpha(0xFFFFFF, Math.round(10 * t)));
@@ -255,7 +255,7 @@ public class ClickGuiScreen extends UiScreen {
 		if (list.isEmpty()) emptyState(ui, cx, top, cw, viewH);
 		ui.popClip();
 		// fade the top edge while scrolled
-		if (gridScroll > 1) Draw.fadeDown(g, wx + sideW + 1, top, ww - sideW - 2, 10, 0xD00C0D11);
+		if (gridScroll > 1) Draw.fadeDown(g, wx + sideW + 1, top, ww - sideW - 2, 10, Theme.glass(0xD00C0D11));
 		Widgets.scrollbar(ui, "grid", wx + ww - 6, top + 4, viewH - 8, gridScroll, content,
 			ui.hover(wx + sideW, top, ww - sideW, viewH) || System.currentTimeMillis() - lastScroll < 800);
 	}
@@ -271,7 +271,7 @@ public class ClickGuiScreen extends UiScreen {
 		int lift = Math.round(h);
 		int cy = y - lift;
 		if (h > 0.01f) Draw.shadow(g, x, cy, w, CARD_H, false, 0.45f * h);
-		Draw.round(g, x, cy, w, CARD_H, Theme.R_LG, Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, h));
+		Draw.round(g, x, cy, w, CARD_H, Theme.R_LG, Colors.lerp(Theme.glass(Theme.SURFACE), Theme.glass(Theme.SURFACE_HOVER), h));
 		if (on > 0.01f) Draw.fadeDown(g, x + 1, cy + 1, w - 2, CARD_H / 2, Theme.accent(Math.round(0x10 * on)));
 		int border = Colors.lerp(Colors.lerp(Theme.BORDER, Theme.BORDER_STRONG, h), Theme.accent(0x55), on * 0.8f);
 		Draw.border(g, x, cy, w, CARD_H, Theme.R_LG, border);
@@ -293,7 +293,7 @@ public class ClickGuiScreen extends UiScreen {
 	private void emptyState(Ui ui, int x, int top, int w, int h) {
 		GuiGraphics g = ui.g;
 		int cy = top + h / 2 - 26;
-		Draw.card(g, x + w / 2 - 16, cy, 32, 32, Theme.R_LG, Theme.SURFACE, Theme.BORDER);
+		Draw.card(g, x + w / 2 - 16, cy, 32, 32, Theme.R_LG, Theme.glass(Theme.SURFACE), Theme.BORDER);
 		Icon.SEARCH.center(g, x + w / 2f - 16, cy, 32, 32, 12, Theme.TEXT_3);
 		Type.LABEL.centered(g, "No mods found", x + w / 2f, cy + 42, Theme.TEXT);
 		String hint = search.text.isEmpty() ? "Nothing in this list yet" : "No results for “" + search.text + "”";
@@ -346,7 +346,7 @@ public class ClickGuiScreen extends UiScreen {
 		if (m instanceof HudModule h) y = layoutSection(ui, h, cx, y, cw);
 		y = keybindSection(ui, m, cx, y, cw);
 		if (m.getSettings().isEmpty()) {
-			Draw.card(g, cx, y, cw, 44, Theme.R_LG, Theme.SURFACE, Theme.BORDER);
+			Draw.card(g, cx, y, cw, 44, Theme.R_LG, Theme.glass(Theme.SURFACE), Theme.BORDER);
 			Icon.INFO.draw(g, cx + 12, y + 17, 10, Theme.TEXT_3);
 			Type.BODY.middle(g, "This mod has no options. Use the switch to turn it on or off.", cx + 28, y, 44, Theme.TEXT_2);
 			y += 44 + P;
@@ -354,7 +354,7 @@ public class ClickGuiScreen extends UiScreen {
 		int content = y - start + P;
 		ui.popClip();
 		detailScrollTarget = clamp(detailScrollTarget, 0, Math.max(0, content - viewH));
-		if (detailScroll > 1) Draw.fadeDown(g, wx + sideW + 1, top, ww - sideW - 2, 10, 0xD00C0D11);
+		if (detailScroll > 1) Draw.fadeDown(g, wx + sideW + 1, top, ww - sideW - 2, 10, Theme.glass(0xD00C0D11));
 		Widgets.scrollbar(ui, "detail", wx + ww - 6, top + 4, viewH - 8, detailScroll, content,
 			ui.hover(wx + sideW, top, ww - sideW, viewH) || System.currentTimeMillis() - lastScroll < 800);
 	}
@@ -365,7 +365,7 @@ public class ClickGuiScreen extends UiScreen {
 		y += 11;
 		int h = 0;
 		for (Setting<?> s : settings) h += rowHeight(s);
-		Draw.card(g, x, y, w, h, Theme.R_LG, Theme.SURFACE, Theme.BORDER);
+		Draw.card(g, x, y, w, h, Theme.R_LG, Theme.glass(Theme.SURFACE), Theme.BORDER);
 		int ry = y;
 		for (int i = 0; i < settings.size(); i++) {
 			Setting<?> s = settings.get(i);
@@ -432,7 +432,7 @@ public class ClickGuiScreen extends UiScreen {
 		GuiGraphics g = ui.g;
 		Widgets.sectionLabel(g, x + 2, y, "Layout");
 		y += 11;
-		Draw.card(g, x, y, w, ROW_H * 2, Theme.R_LG, Theme.SURFACE, Theme.BORDER);
+		Draw.card(g, x, y, w, ROW_H * 2, Theme.R_LG, Theme.glass(Theme.SURFACE), Theme.BORDER);
 		row(ui, h.scale, x, y, w);
 		int ry = y + ROW_H;
 		Draw.hline(g, x + 12, ry, w - 24, Theme.DIVIDER);
@@ -458,7 +458,7 @@ public class ClickGuiScreen extends UiScreen {
 		GuiGraphics g = ui.g;
 		Widgets.sectionLabel(g, x + 2, y, "Keybind");
 		y += 11;
-		Draw.card(g, x, y, w, ROW_H, Theme.R_LG, Theme.SURFACE, Theme.BORDER);
+		Draw.card(g, x, y, w, ROW_H, Theme.R_LG, Theme.glass(Theme.SURFACE), Theme.BORDER);
 		Type.BODY.middle(g, "Toggle key", x + 12, y, ROW_H, Theme.TEXT);
 		int right = x + w - 12;
 		boolean recording = binding == m;
@@ -472,7 +472,7 @@ public class ClickGuiScreen extends UiScreen {
 		boolean hov = ui.clickable("key-bind", bx, by, bw, bh, (b, mx, my) -> binding = recording ? null : m);
 		float t = ui.anim.of("key-bind-h", hov || recording, 20f);
 		if (recording) Draw.stroke(g, bx - 2, by - 2, bw + 4, bh + 4, Theme.R_MD + 2, Theme.accent(0x40));
-		Draw.card(g, bx, by, bw, bh, Theme.R_MD, Colors.lerp(Theme.FIELD, Theme.SURFACE_HOVER, t * 0.6f),
+		Draw.card(g, bx, by, bw, bh, Theme.R_MD, Colors.lerp(Theme.FIELD, Theme.glass(Theme.SURFACE_HOVER), t * 0.6f),
 			recording ? Theme.accent(0xC0) : Colors.lerp(Theme.BORDER, Theme.BORDER_STRONG, t));
 		Type.LABEL.middle(g, label, bx + (bw - Type.LABEL.width(label)) / 2f, by, bh, recording ? Theme.accent() : m.keybind < 0 ? Theme.TEXT_3 : Theme.TEXT);
 		y += ROW_H;

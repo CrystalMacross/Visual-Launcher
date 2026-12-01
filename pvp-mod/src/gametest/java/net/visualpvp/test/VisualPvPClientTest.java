@@ -88,6 +88,10 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 			ctx.waitForScreen(ClickGuiScreen.class);
 			ctx.waitTicks(15);
 			ctx.takeScreenshot("04-clickgui-ingame");
+			ctx.runOnClient(mc -> VisualPvP.theme().opacity.set(45.0));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("04b-transparent");
+			ctx.runOnClient(mc -> VisualPvP.theme().opacity.reset());
 			ctx.runOnClient(mc -> ((ClickGuiScreen) mc.screen).openSettings(VisualPvP.get(KeystrokesModule.class)));
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("05-settings");

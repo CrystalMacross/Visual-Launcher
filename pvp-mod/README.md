@@ -48,7 +48,7 @@ Direction HUD (Kompass), Reach Display, Combo Counter, Clock, Speed, Server Addr
 
 **Visual:** Night Vision, Hurt Vignette, Particle Trail, Zoom, Freelook, Motion Blur, Fullbright, Time Changer, Clear Weather, No Pumpkin Overlay, Custom Main Menu
 
-**Utility:** Client Theme (Akzentfarben, Blur, Animationen), Auto GG, Chat Timestamps, Auto Respawn, Auto Reconnect
+**Utility:** Client Theme (Akzentfarben, Blur, Animationen, Menü-Transparenz), Auto GG, Chat Timestamps, Auto Respawn, Auto Reconnect
 
 Jedes HUD-Element hat Skalierung, Farben (auch Chroma/Regenbogen), Hintergrund und weitere Optionen.
 

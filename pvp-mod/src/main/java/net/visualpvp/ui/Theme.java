@@ -50,5 +50,11 @@ public final class Theme {
 	/** Readable foreground colour on top of an accent fill. */
 	public static int onAccent() { return Colors.luminance(accent()) > 0.72f ? 0xFF0B0B0F : 0xFFFFFFFF; }
 
+	/** Menu background colour with the "Menu Opacity" setting applied (text stays opaque). */
+	public static int glass(int color) {
+		if (VisualPvP.theme() == null) return color;
+		return Colors.fade(color, VisualPvP.theme().opacity.f() / 100f);
+	}
+
 	public static boolean animations() { return VisualPvP.theme() == null || VisualPvP.theme().animations.on(); }
 }
