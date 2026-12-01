@@ -31,6 +31,34 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 		}
 	}
 
+	/** A tiny resource pack: red totem, blue end crystal item, packed inside a top-level folder. */
+	private static java.nio.file.Path makeStylePack() {
+		try {
+			java.nio.file.Path zip = java.nio.file.Files.createTempDirectory("styles").resolve("Test Style.zip");
+			try (var out = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(zip))) {
+				out.putNextEntry(new java.util.zip.ZipEntry("Test Style/pack.mcmeta"));
+				out.write("{\"pack\":{\"description\":\"test\",\"min_format\":75,\"max_format\":75}}".getBytes());
+				out.closeEntry();
+				write(out, "Test Style/assets/minecraft/textures/item/totem_of_undying.png", 0xFFE0303A);
+				write(out, "Test Style/assets/minecraft/textures/item/end_crystal.png", 0xFF3A7BE0);
+				write(out, "Test Style/assets/minecraft/textures/block/stone.png", 0xFF00FF00); // not a style category
+			}
+			return zip;
+		} catch (java.io.IOException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	private static void write(java.util.zip.ZipOutputStream out, String name, int argb) throws java.io.IOException {
+		var img = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		for (int y = 2; y < 14; y++) for (int x = 3; x < 13; x++) img.setRGB(x, y, argb);
+		var bytes = new java.io.ByteArrayOutputStream();
+		javax.imageio.ImageIO.write(img, "png", bytes);
+		out.putNextEntry(new java.util.zip.ZipEntry(name));
+		out.write(bytes.toByteArray());
+		out.closeEntry();
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		// 1. custom title screen replaces the vanilla one
@@ -83,6 +111,27 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 			ctx.takeScreenshot("03-hud");
 			ctx.getInput().releaseKey(mc -> mc.keyUp);
 			ctx.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+
+			// styles: upload a pack zip (root in a sub folder), pick it for totem + crystal, apply
+			java.nio.file.Path zip = makeStylePack();
+			ctx.runOnClient(mc -> {
+				net.visualpvp.styles.StyleManager.importFiles(java.util.List.of(zip));
+				net.visualpvp.styles.StyleManager.select(net.visualpvp.styles.StyleCategory.TOTEM, "Test Style.zip");
+				net.visualpvp.styles.StyleManager.select(net.visualpvp.styles.StyleCategory.CRYSTAL, "Test Style.zip");
+				int files = net.visualpvp.styles.StyleManager.apply(true);
+				check(files == 2, "styles pack should contain 2 files, has " + files);
+			});
+			ctx.waitFor(mc -> mc.getOverlay() == null, 1200);
+			ctx.waitTicks(10);
+			boolean stylesActive = ctx.computeOnClient(mc -> mc.getResourcePackRepository().getSelectedIds().contains(net.visualpvp.styles.StyleManager.PACK_ID));
+			check(stylesActive, "styles pack is not active");
+			sp.getServer().runCommand("item replace entity @p hotbar.5 with end_crystal 64");
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("03b-styles-hotbar");
+			ctx.setScreen(() -> new net.visualpvp.gui.StylesScreen(null));
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("03c-styles-editor");
+			ctx.setScreen(() -> null);
 
 			// 2. menu key opens the click GUI
 			ctx.getInput().pressKey(GLFW.GLFW_KEY_RIGHT_SHIFT);

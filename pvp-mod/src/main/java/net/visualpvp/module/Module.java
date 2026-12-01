@@ -45,6 +45,11 @@ public abstract class Module {
 		toggleAnim = on ? 1f : 0f;
 	}
 
+	/** A module with its own editor screen returns it here (shown as a button in its settings). */
+	public net.minecraft.client.gui.screens.Screen editor(net.minecraft.client.gui.screens.Screen parent) { return null; }
+
+	public boolean hasEditor() { return false; }
+
 	protected void onEnable() {}
 	protected void onDisable() {}
 	public void onTick() {}

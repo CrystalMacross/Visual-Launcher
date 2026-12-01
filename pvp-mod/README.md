@@ -26,6 +26,10 @@ Alle Tasten lassen sich unter *Optionen → Steuerung → Tastenbelegung → 343
   `Esc` bricht ab, `Backspace` entfernt sie). Im Spiel schaltet die Taste das Modul an/aus, mit kurzer Meldung.
 * **Quick Swap:** Unter *Optionen → Steuerung → 3434 Client* die Tasten „Quick Swap A/B“ belegen; sie springen zum
   Hotbar-Slot mit dem im Modul gewählten Item (Crystal, Obsidian, Anchor, Glowstone, Pearl, Totem, Gapple, Sword, Axe).
+* **Styles:** Modul *Styles* öffnen → *Open*. Resource-Pack-`.zip`s auf das Fenster ziehen (oder „Add .zip“ öffnet den
+  Ordner `config/3434-client/styles`). Pro Item (Sword, Crystal, Obsidian, Anchor, Glowstone, Totem, Pearl, Gaps, Shield)
+  einen Pack wählen und *Apply* drücken. Der Client baut daraus den Resource Pack „3434 Styles“ und lädt die Texturen neu,
+  ohne Neustart.
 * **Farben:** Klick auf eine Farbzeile öffnet den Farbwähler (Sättigung/Helligkeit, Farbton, Deckkraft, HEX-Eingabe,
   Chroma und Vorlagen).
 * **HUD-Editor:** Elemente ziehen (rasten an Rändern, Mitte und anderen Elementen ein, `Shift` = frei), Mausrad skaliert,
@@ -40,13 +44,13 @@ Fonts und Sprites erzeugt `tools/gen_ui_assets.py` (Lizenzen: Geist – SIL OFL 
 
 Einstellungen werden in `config/visual-pvp.json` gespeichert.
 
-## Mods (48)
+## Mods (49)
 **HUD:** Armor Warning, Hotbar Numbers, Item Counter (Crystal/Anchor/Pearl/Totem/Gapple), Potion Bars, Pearl Cooldown, FPS, CPS, Ping, Keystrokes (mit CPS), Armor Status, Potion Effects, Coordinates (Richtung, Biom),
 Direction HUD (Kompass), Reach Display, Combo Counter, Clock, Speed, Server Address, Memory, Totem Counter, Watermark
 
 **PvP:** Toggle Sprint/Sneak, Custom Crosshair, Hit Color, No Hurt Cam, Low Fire, Hit Particles, Block Outline, Prediction (Crystal- und Anchor-Optimizer wie Allyly Opti: Client-side Removal/Placement, Instant Explosion, Instant Clicks, Resync), Hitboxes (eigene Farben, Farbwechsel in Reichweite), Quick Swap (Tasten für Hotbar-Items)
 
-**Visual:** Totem Tweaks (Pop-Größe, Pop-Transparenz, keine Equip-Animation), Night Vision, Hurt Vignette, Particle Trail, Zoom, Freelook, Motion Blur, Fullbright, Time Changer, Clear Weather, No Pumpkin Overlay, Custom Main Menu
+**Visual:** Styles (Texturen pro Item aus eigenen Pack-.zips), Totem Tweaks (Pop-Größe, Pop-Transparenz, keine Equip-Animation), Night Vision, Hurt Vignette, Particle Trail, Zoom, Freelook, Motion Blur, Fullbright, Time Changer, Clear Weather, No Pumpkin Overlay, Custom Main Menu
 
 **Utility:** Client Theme (Akzentfarben, Blur, Animationen, Menü-Transparenz), Auto GG, Chat Timestamps, Auto Respawn, Auto Reconnect
 

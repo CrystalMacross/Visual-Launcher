@@ -341,6 +341,7 @@ public class ClickGuiScreen extends UiScreen {
 			if (!s.isVisible() || s == scale) continue;
 			(s instanceof ColorSetting ? colors : general).add(s);
 		}
+		if (m.hasEditor()) y = editorSection(ui, m, cx, y, cw);
 		if (!general.isEmpty()) y = section(ui, "General", general, cx, y, cw);
 		if (!colors.isEmpty()) y = section(ui, "Appearance", colors, cx, y, cw);
 		if (m instanceof HudModule h) y = layoutSection(ui, h, cx, y, cw);
@@ -448,6 +449,17 @@ public class ClickGuiScreen extends UiScreen {
 			Widgets.tooltip(ui, "reset-pos", ui.hover(right - 120, ry + 5, 22, 22), "Reset position");
 		}
 		return y + ROW_H * 2 + P;
+	}
+
+	private int editorSection(Ui ui, Module m, int x, int y, int w) {
+		GuiGraphics g = ui.g;
+		int h = 44;
+		Draw.card(g, x, y, w, h, Theme.R_LG, Theme.glass(Theme.SURFACE), Theme.accent(0x50));
+		Type.LABEL.draw(g, "Editor", x + 12, y + 12, Theme.TEXT);
+		Type.CAPTION.draw(g, Type.CAPTION.ellipsize("Open the " + m.name + " editor", w - 140), x + 12, y + 25, Theme.TEXT_3);
+		Widgets.button(ui, "open-editor-" + m.name, x + w - 12 - 100, y + 11, 100, 22, Icon.ARROW_RIGHT, "Open", Widgets.Variant.PRIMARY,
+			() -> minecraft.setScreen(m.editor(this)));
+		return y + h + P;
 	}
 
 	private static String keyName(int key) {

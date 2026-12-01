@@ -86,6 +86,7 @@ public class VisualPvP implements ClientModInitializer {
 			if (!overlay && gg.isEnabled()) gg.onChat(message.getString());
 		});
 
+		net.visualpvp.styles.StyleManager.loadSelection();
 		LOGGER.info("{} loaded with {} modules", NAME, modules.all().size());
 	}
 
