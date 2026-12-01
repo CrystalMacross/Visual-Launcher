@@ -26,9 +26,8 @@ public final class ConfigManager {
 				JsonObject o = mods.getAsJsonObject(m.name);
 				if (o == null) continue;
 				if (o.has("key")) m.keybind = o.get("key").getAsInt();
-				if (o.has("enabled")) {
-					m.setEnabled(o.get("enabled").getAsBoolean());
-					m.toggleAnim = m.isEnabled() ? 1f : 0f;
+				if (o.has("enabled") && !(m instanceof net.visualpvp.modules.utility.ThemeModule)) {
+					m.restoreEnabled(o.get("enabled").getAsBoolean());
 				}
 				JsonObject s = o.getAsJsonObject("settings");
 				if (s != null) {

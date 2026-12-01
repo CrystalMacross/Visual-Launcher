@@ -39,6 +39,12 @@ public abstract class Module {
 
 	public void toggle() { setEnabled(!enabled); }
 
+	/** Restore the saved state without running onEnable/onDisable (used while loading the config at startup). */
+	public void restoreEnabled(boolean on) {
+		enabled = on;
+		toggleAnim = on ? 1f : 0f;
+	}
+
 	protected void onEnable() {}
 	protected void onDisable() {}
 	public void onTick() {}

@@ -49,6 +49,7 @@ public class ToggleSprintModule extends TextHudModule {
 
 	@Override
 	protected void onDisable() {
+		if (mc.options == null) return;
 		mc.options.keySprint.setDown(false);
 		if (sneakToggled) mc.options.keyShift.setDown(false);
 		sneakToggled = false;

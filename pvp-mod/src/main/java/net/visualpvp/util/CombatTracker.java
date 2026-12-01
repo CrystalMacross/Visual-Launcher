@@ -18,7 +18,10 @@ public final class CombatTracker {
 
 	private static int targetId = -1;
 	private static int targetHurt;
-	private static long lastAttack;
+	/** Client tick counter: hit detection must not depend on frame rate or lag spikes. */
+	private static long tick;
+	private static long lastAttackTick;
+	private static long lastComboTick;
 	private static int lastSelfHurt;
 
 	/** Called when the local player attacks an entity. */
@@ -38,7 +41,7 @@ public final class CombatTracker {
 		lastReachTime = System.currentTimeMillis();
 		targetId = target.getId();
 		targetHurt = target instanceof LivingEntity le ? le.hurtTime : 0;
-		lastAttack = System.currentTimeMillis();
+		lastAttackTick = tick;
 	}
 
 	private static Vec3 clamp(Vec3 p, Entity e) {
@@ -47,17 +50,18 @@ public final class CombatTracker {
 	}
 
 	public static void tick() {
+		tick++;
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null || mc.level == null) { combo = 0; return; }
-		long now = System.currentTimeMillis();
+		if (mc.player == null || mc.level == null) { combo = 0; targetId = -1; return; }
 		// A hit "lands" when the entity we just attacked (re)starts its hurt animation.
 		if (targetId != -1) {
 			Entity e = mc.level.getEntity(targetId);
-			if (!(e instanceof LivingEntity le) || now - lastAttack > 1000) {
+			if (!(e instanceof LivingEntity le) || tick - lastAttackTick > 20) {
 				targetId = -1;
 			} else if (le.hurtTime > targetHurt) {
 				combo++;
-				lastComboTime = now;
+				lastComboTick = tick;
+				lastComboTime = System.currentTimeMillis();
 				targetId = -1;
 			} else {
 				targetHurt = le.hurtTime;
@@ -66,6 +70,6 @@ public final class CombatTracker {
 		int selfHurt = mc.player.hurtTime;
 		if (selfHurt > lastSelfHurt) combo = 0;
 		lastSelfHurt = selfHurt;
-		if (now - lastComboTime > 2500) combo = 0;
+		if (combo > 0 && tick - lastComboTick > 50) combo = 0;
 	}
 }

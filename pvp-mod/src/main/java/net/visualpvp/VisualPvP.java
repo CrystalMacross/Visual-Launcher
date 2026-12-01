@@ -117,6 +117,7 @@ public class VisualPvP implements ClientModInitializer {
 			if (down && !m.keyWasDown) {
 				m.toggle();
 				mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.literal(m.name + ": " + (m.isEnabled() ? "On" : "Off")), false);
+				config.save();
 			}
 			m.keyWasDown = down;
 		}

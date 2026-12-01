@@ -24,7 +24,7 @@ public class PotionBarsModule extends HudModule {
 	private final BoolSetting background = bool("Background", true);
 	private final ColorSetting bgColor = color("Background Color", Theme.HUD_BG).visibleWhen(background::on);
 
-	public PotionBarsModule() { super("Potion Bars", "Effects as shrinking bars", true, 0.005, 0.55); }
+	public PotionBarsModule() { super("Potion Bars", "Effects as shrinking bars", false, 0.005, 0.55); }
 
 	private List<MobEffectInstance> effects(boolean editor) {
 		List<MobEffectInstance> list = new ArrayList<>();
@@ -49,7 +49,6 @@ public class PotionBarsModule extends HudModule {
 			int y = i * ROW;
 			if (background.on()) HudStyle.panel(g, 0, y, width, ROW - 4, bgColor.color());
 			g.blitSprite(RenderPipelines.GUI_TEXTURED, Gui.getMobEffectSprite(e.getEffect()), 4, y + 1, 14, 14);
-			Type.CAPTION.middle(g, Type.CAPTION.ellipsize(e.getEffect().value().getDisplayName().getString(), 0), 0, 0, 0, 0);
 			float f = e.isInfiniteDuration() ? 1f : Math.min(1f, e.getDuration() / 6000f);
 			int bx = 22, by = y + 6;
 			Draw.round(g, bx, by, BAR_W, 4, 2, 0x26FFFFFF);

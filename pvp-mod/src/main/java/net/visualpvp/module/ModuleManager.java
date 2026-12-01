@@ -37,7 +37,7 @@ public final class ModuleManager {
 		add(new ItemCounterModule().column(0));
 		add(new PearlCooldownModule().column(0));
 		add(new PotionBarsModule().column(1));
-		add(new HotbarNumbersModule());
+		add(new HotbarNumbersModule().column(0));
 		add(new ArmorStatusModule().column(1));
 		add(new KeystrokesModule().column(1));
 		add(new CompassModule().column(2));
