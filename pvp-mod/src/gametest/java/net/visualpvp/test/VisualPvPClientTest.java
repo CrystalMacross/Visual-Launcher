@@ -75,6 +75,7 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 				VisualPvP.get(TotemModule.class).setEnabled(true);
 				VisualPvP.get(WatermarkModule.class).setEnabled(true);
 			});
+			sp.getServer().runCommand("xp set @p 25 levels");
 			ctx.waitTicks(40);
 			ctx.getInput().holdKey(mc -> mc.keyUp);
 			ctx.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);

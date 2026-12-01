@@ -30,7 +30,8 @@ public class TotemModule extends HudModule {
 	public int[] anchoredPosition(int sw, int sh) {
 		if (!anchored()) return null;
 		// hearts end at centre-11, food starts at centre+10, both rows start 39 px above the bottom
-		return new int[]{sw / 2 - 8, sh - 39 - 5};
+		// 10 px higher than the heart row so the count stays clear of the XP level number
+		return new int[]{sw / 2 - 8, sh - 39 - 15};
 	}
 
 	private int count() {
