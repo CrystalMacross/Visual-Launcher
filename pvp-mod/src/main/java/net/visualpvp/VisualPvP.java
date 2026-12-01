@@ -94,6 +94,8 @@ public class VisualPvP implements ClientModInitializer {
 			if (mc.screen == null) mc.setScreen(new ClickGuiScreen(null));
 		}
 		CombatTracker.tick();
+		net.visualpvp.prediction.CrystalPrediction.tick(mc);
+		net.visualpvp.prediction.AnchorPrediction.tick(mc);
 		pollModuleKeys(mc);
 		net.visualpvp.modules.pvp.QuickSwapModule qs = modules.get(net.visualpvp.modules.pvp.QuickSwapModule.class);
 		while (quickSwapA.consumeClick()) if (qs.isEnabled()) qs.swap(false);

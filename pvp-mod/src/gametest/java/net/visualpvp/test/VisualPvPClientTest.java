@@ -206,6 +206,7 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 
 			// prediction: crystals vanish on hit, charged anchors clear instantly outside the nether
 			ctx.runOnClient(mc -> VisualPvP.get(PredictionModule.class).setEnabled(true));
+			sp.getServer().runCommand("effect give @p resistance 120 255");
 			sp.getServer().runCommand("kill @e[type=zombie]");
 			sp.getServer().runCommand("setblock 0 -61 3 obsidian");
 			sp.getServer().runCommand("summon end_crystal 0.5 -60 3.5 {ShowBottom:0b}");
@@ -216,9 +217,36 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 				var crystal = mc.level.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class,
 					mc.player.getBoundingBox().inflate(6)).stream().findFirst().orElseThrow(() -> new AssertionError("no crystal"));
 				mc.gameMode.attack(mc.player, crystal);
-				return crystal.isRemoved();
+				// hidden and unpickable at once, removed for real when the server confirms
+				return net.visualpvp.prediction.CrystalPrediction.isPending(crystal) || crystal.isRemoved();
 			});
-			check(crystalGone, "crystal was not removed instantly");
+			check(crystalGone, "crystal was not predicted as broken");
+			ctx.waitTicks(10);
+			// placement prediction: a crystal appears on the obsidian before the server confirms
+						// the first explosion sets the grass on fire; fire on the obsidian would block the placement
+			sp.getServer().runCommand("kill @e[type=end_crystal]");
+			sp.getServer().runCommand("tp @p 0 -60 0 0 20");
+			sp.getServer().runCommand("fill -4 -61 -1 4 -58 7 air replace fire");
+			sp.getServer().runCommand("setblock 0 -60 3 air");
+			sp.getServer().runCommand("item replace entity @p weapon.offhand with end_crystal 8");
+			ctx.waitTicks(10);
+			boolean placed = ctx.computeOnClient(mc -> {
+				var pos = new net.minecraft.core.BlockPos(0, -61, 3);
+				var hit = new net.minecraft.world.phys.BlockHitResult(pos.getCenter(), net.minecraft.core.Direction.UP, pos, false);
+				mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.OFF_HAND, hit);
+				return !mc.level.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class,
+					new net.minecraft.world.phys.AABB(pos.above())).isEmpty();
+			});
+			check(placed, "crystal placement was not predicted");
+			ctx.waitTicks(10);
+			int crystalsAfter = ctx.computeOnClient(mc -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class,
+				mc.player.getBoundingBox().inflate(6)).size());
+			int serverCrystals = ctx.computeOnClient(mc -> mc.getSingleplayerServer().overworld()
+				.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class, new net.minecraft.world.phys.AABB(-8, -64, -8, 8, -50, 12)).size());
+			check(serverCrystals == 1, "server did not place the crystal: " + serverCrystals);
+			check(crystalsAfter == 1, "predicted crystal was not replaced by the server one: " + crystalsAfter);
+			sp.getServer().runCommand("kill @e[type=end_crystal]");
+			sp.getServer().runCommand("item replace entity @p weapon.offhand with air");
 			sp.getServer().runCommand("gamerule mobGriefing false");
 			sp.getServer().runCommand("effect give @p resistance 60 255");
 			sp.getServer().runCommand("setblock 0 -60 3 respawn_anchor[charges=4]");
@@ -228,7 +256,7 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 				var hit = new net.minecraft.world.phys.BlockHitResult(pos.getCenter(), net.minecraft.core.Direction.UP, pos, false);
 				mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
 				mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
-				return mc.level.getBlockState(pos).isAir();
+				return net.visualpvp.prediction.AnchorPrediction.isHidden(pos) || mc.level.getBlockState(pos).isAir();
 			});
 			check(anchorGone, "anchor explosion was not predicted");
 			ctx.waitTicks(20);
@@ -250,6 +278,18 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 			float divisor = ctx.computeOnClient(mc -> VisualPvP.get(ZoomModule.class).divisor());
 			ctx.getInput().releaseKey(GLFW.GLFW_KEY_C);
 			check(divisor > 3.5f, "zoom not applied: " + divisor);
+
+			// totem tweaks: bigger, half transparent pop
+			ctx.runOnClient(mc -> {
+				var t = VisualPvP.get(TotemTweaksModule.class);
+				t.popSize.set(60.0);
+				t.popOpacity.set(40.0);
+				mc.gameRenderer.displayItemActivation(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING));
+			});
+			ctx.waitTicks(8);
+			ctx.takeScreenshot("13-totem-pop-tweaked");
+			ctx.runOnClient(mc -> { var t = VisualPvP.get(TotemTweaksModule.class); t.popSize.reset(); t.popOpacity.reset(); });
+			ctx.waitTicks(40);
 
 			// per-module toggle key
 			ctx.runOnClient(mc -> VisualPvP.get(NightVisionModule.class).keybind = GLFW.GLFW_KEY_K);

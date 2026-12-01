@@ -57,6 +57,7 @@ public final class ModuleManager {
 		add(new MotionBlurModule());
 		add(new FullbrightModule());
 		add(new NightVisionModule());
+		add(new TotemTweaksModule());
 		add(new HurtVignetteModule());
 		add(new TimeChangerModule());
 		add(new ClearWeatherModule());

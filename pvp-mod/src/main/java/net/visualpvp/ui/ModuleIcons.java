@@ -48,6 +48,7 @@ public final class ModuleIcons {
 		Map.entry(MotionBlurModule.class, Icon.ACTIVITY),
 		Map.entry(FullbrightModule.class, Icon.SUN),
 		Map.entry(NightVisionModule.class, Icon.EYE),
+		Map.entry(TotemTweaksModule.class, Icon.HEART_PULSE),
 		Map.entry(HurtVignetteModule.class, Icon.DROPLET),
 		Map.entry(QuickSwapModule.class, Icon.ARROW_RIGHT),
 		Map.entry(TimeChangerModule.class, Icon.SUN_MOON),

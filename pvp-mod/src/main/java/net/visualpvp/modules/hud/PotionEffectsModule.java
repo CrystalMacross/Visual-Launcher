@@ -47,7 +47,9 @@ public class PotionEffectsModule extends HudModule {
 		List<String[]> rows = new ArrayList<>();
 		for (MobEffectInstance e : list) {
 			String name = e.getEffect().value().getDisplayName().getString();
-			if (e.getAmplifier() > 0) name += " " + Component.translatable("enchantment.level." + (e.getAmplifier() + 1)).getString();
+			int level = e.getAmplifier() + 1;
+			// vanilla only has numeral translations up to X
+			if (level > 1) name += " " + (level <= 10 ? Component.translatable("enchantment.level." + level).getString() : String.valueOf(level));
 			String time = e.isInfiniteDuration() ? "∞" : StringUtil.formatTickDuration(e.getDuration(), tickrate);
 			rows.add(new String[]{name, time});
 			maxW = Math.max(maxW, Math.max(Type.LABEL.width(name), Type.MONO.width(time)));

@@ -40,13 +40,13 @@ Fonts und Sprites erzeugt `tools/gen_ui_assets.py` (Lizenzen: Geist – SIL OFL 
 
 Einstellungen werden in `config/visual-pvp.json` gespeichert.
 
-## Mods (47)
+## Mods (48)
 **HUD:** Armor Warning, Hotbar Numbers, Item Counter (Crystal/Anchor/Pearl/Totem/Gapple), Potion Bars, Pearl Cooldown, FPS, CPS, Ping, Keystrokes (mit CPS), Armor Status, Potion Effects, Coordinates (Richtung, Biom),
 Direction HUD (Kompass), Reach Display, Combo Counter, Clock, Speed, Server Address, Memory, Totem Counter, Watermark
 
-**PvP:** Toggle Sprint/Sneak, Custom Crosshair, Hit Color, No Hurt Cam, Low Fire, Hit Particles, Block Outline, Prediction (Crystals & Anchors wie mit 0 Ping), Hitboxes (eigene Farben, Farbwechsel in Reichweite), Quick Swap (Tasten für Hotbar-Items)
+**PvP:** Toggle Sprint/Sneak, Custom Crosshair, Hit Color, No Hurt Cam, Low Fire, Hit Particles, Block Outline, Prediction (Crystal- und Anchor-Optimizer wie Allyly Opti: Client-side Removal/Placement, Instant Explosion, Instant Clicks, Resync), Hitboxes (eigene Farben, Farbwechsel in Reichweite), Quick Swap (Tasten für Hotbar-Items)
 
-**Visual:** Night Vision, Hurt Vignette, Particle Trail, Zoom, Freelook, Motion Blur, Fullbright, Time Changer, Clear Weather, No Pumpkin Overlay, Custom Main Menu
+**Visual:** Totem Tweaks (Pop-Größe, Pop-Transparenz, keine Equip-Animation), Night Vision, Hurt Vignette, Particle Trail, Zoom, Freelook, Motion Blur, Fullbright, Time Changer, Clear Weather, No Pumpkin Overlay, Custom Main Menu
 
 **Utility:** Client Theme (Akzentfarben, Blur, Animationen, Menü-Transparenz), Auto GG, Chat Timestamps, Auto Respawn, Auto Reconnect
 
@@ -60,3 +60,5 @@ JDK 21 wird benötigt:
 Die Jar liegt danach in `build/libs/`. `./gradlew runClientGameTest` startet das echte Spiel headless,
 testet Menüs, HUD, Zoom, Freelook und Kampf und speichert Screenshots unter `build/run/clientGameTest/screenshots`.
 Auf GitHub baut der Workflow *Build 3434 Client* die Jar bei jedem Push automatisch (unter *Actions → Artifacts*).
+
+Die Crystal-/Anchor-Prediction bildet das Verhalten von *Allyly Opti* 1.3.9 (MIT, Allyly) nach, siehe `src/main/resources/licenses/allyly-opti-MIT.txt`.
