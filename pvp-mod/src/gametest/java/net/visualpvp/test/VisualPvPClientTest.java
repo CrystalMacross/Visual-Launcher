@@ -21,6 +21,16 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 		if (!condition) throw new AssertionError(message);
 	}
 
+	private static void setField(Object target, String name, Object value) {
+		try {
+			var f = target.getClass().getDeclaredField(name);
+			f.setAccessible(true);
+			f.set(target, value);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		// 1. custom title screen replaces the vanilla one
@@ -32,6 +42,19 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 		ctx.setScreen(() -> new ClickGuiScreen(new MainMenuScreen()));
 		ctx.waitTicks(10);
 		ctx.takeScreenshot("02-clickgui-all");
+		if (System.getenv("VISUALPVP_HIRES") != null) {
+			// GUI scale 4 at 1080p: check crisp text and layout, then stop
+			ctx.getInput().resizeWindow(1920, 1080);
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("hires-clickgui");
+			ctx.setScreen(MainMenuScreen::new);
+			ctx.waitTicks(30);
+			ctx.takeScreenshot("hires-main-menu");
+			MainMenuScreen.showVanilla = true;
+			ctx.setScreen(() -> new TitleScreen(false));
+			ctx.waitForScreen(TitleScreen.class);
+			return;
+		}
 
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			sp.getClientWorld().waitForChunksRender();
@@ -68,6 +91,25 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 			ctx.runOnClient(mc -> ((ClickGuiScreen) mc.screen).openSettings(VisualPvP.get(KeystrokesModule.class)));
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("05-settings");
+			// colour picker + dropdown popover (state set directly, the widgets are drawn by the screen)
+			ctx.runOnClient(mc -> {
+				ClickGuiScreen s = (ClickGuiScreen) mc.screen;
+				s.openSettings(VisualPvP.get(FpsModule.class));
+				setField(s, "expandedColor", VisualPvP.get(FpsModule.class).getSettings().stream()
+					.filter(x -> x instanceof net.visualpvp.setting.ColorSetting).findFirst().orElseThrow());
+				setField(s, "detailScrollTarget", 160f);
+			});
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("05b-color-picker");
+			ctx.runOnClient(mc -> {
+				ClickGuiScreen s = (ClickGuiScreen) mc.screen;
+				setField(s, "expandedColor", null);
+				setField(s, "detailScrollTarget", 0f);
+				setField(s, "openSelect", VisualPvP.get(FpsModule.class).getSettings().stream()
+					.filter(x -> x.name.equals("Brackets")).findFirst().orElseThrow());
+			});
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("05c-dropdown");
 			ctx.getInput().typeChars("zoom");
 			ctx.runOnClient(mc -> mc.setScreen(new ClickGuiScreen(null)));
 			ctx.waitTicks(5);
@@ -79,6 +121,9 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 			ctx.setScreen(() -> new HudEditorScreen(null));
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("07-hud-editor");
+			ctx.runOnClient(mc -> setField(mc.screen, "selected", VisualPvP.get(KeystrokesModule.class)));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("07b-hud-editor-selected");
 			ctx.setScreen(() -> null);
 			ctx.waitTicks(5);
 

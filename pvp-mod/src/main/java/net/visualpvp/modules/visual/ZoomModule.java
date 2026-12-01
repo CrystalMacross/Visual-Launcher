@@ -6,7 +6,7 @@ import net.visualpvp.module.Module;
 import net.visualpvp.setting.BoolSetting;
 import net.visualpvp.setting.SliderSetting;
 import net.visualpvp.util.FrameTimer;
-import net.visualpvp.util.Render2D;
+import net.visualpvp.ui.Draw;
 
 public class ZoomModule extends Module {
 	private final SliderSetting factor = slider("Zoom Factor", 4, 1.5, 20, 0.5, "x");
@@ -51,7 +51,7 @@ public class ZoomModule extends Module {
 	public float divisor() {
 		float target = isZooming() ? (float) (factor.get() * scrollFactor) : 1f;
 		float dt = timer.tick();
-		current = smooth.on() ? Render2D.approach(current, target, 14f, dt) : target;
+		current = smooth.on() ? Draw.approach(current, target, 14f, dt) : target;
 		return Math.max(1f, current);
 	}
 

@@ -18,9 +18,21 @@ komplett neu geschrieben.
 
 Alle Tasten lassen sich unter *Optionen → Steuerung → Tastenbelegung → Visual PvP* ändern.
 
-Im Menü: **Linksklick** auf eine Karte schaltet den Mod an/aus, **Rechtsklick** oder ⚙ öffnet die Einstellungen.
-Einfach lostippen startet die Suche. **Edit HUD Layout** öffnet den Editor: Elemente ziehen,
-mit dem Mausrad skalieren, Rechtsklick für Einstellungen, Shift halten = ohne Einrasten verschieben.
+### Bedienung
+* **Client-Menü:** Links die Navigation (*Alle Mods*, *Aktiv*, Kategorien mit Zählern). Der Schalter auf einer Karte
+  schaltet den Mod an/aus, ein Klick auf die Karte öffnet die Einstellungen (gruppiert in *Allgemein*, *Darstellung*, *Layout*).
+  Einfach lostippen, `/` oder `Strg+F` startet die Suche. `Esc` geht schrittweise zurück (Popover → Einstellungen → Menü).
+* **Farben:** Klick auf eine Farbzeile öffnet den Farbwähler (Sättigung/Helligkeit, Farbton, Deckkraft, HEX-Eingabe,
+  Chroma und Vorlagen).
+* **HUD-Editor:** Elemente ziehen (rasten an Rändern, Mitte und anderen Elementen ein, `Shift` = frei), Mausrad skaliert,
+  Rechtsklick öffnet die Einstellungen. Ein angeklicktes Element bekommt eine Werkzeugleiste (−/+, Einstellungen,
+  Zurücksetzen) und lässt sich mit den Pfeiltasten pixelgenau verschieben (`Shift` = 10 px).
+
+## Design
+Die Oberfläche nutzt ein eigenes Design-System (`net.visualpvp.ui`): Farb-Tokens, die Schrift **Geist** in sieben Stufen,
+**Lucide**-Icons sowie kantengeglättete Panels, Schatten und Verläufe als Nine-Slice-Sprites in 4-facher Auflösung.
+Schrift und Icons werden pro GUI-Skalierung in nativer Auflösung gerastert und bleiben deshalb in jeder Größe scharf.
+Fonts und Sprites erzeugt `tools/gen_ui_assets.py` (Lizenzen: Geist – SIL OFL 1.1, Lucide – ISC, siehe `src/main/resources/licenses`).
 
 Einstellungen werden in `config/visual-pvp.json` gespeichert.
 

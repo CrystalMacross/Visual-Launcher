@@ -4,74 +4,71 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.visualpvp.VisualPvP;
 import net.visualpvp.hud.HudModule;
 import net.visualpvp.module.Category;
 import net.visualpvp.module.Module;
 import net.visualpvp.setting.*;
-import net.visualpvp.util.FrameTimer;
-import net.visualpvp.util.Render2D;
+import net.visualpvp.ui.*;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 
-/** The main client menu: category sidebar, module cards and per-module settings. */
-public class ClickGuiScreen extends Screen {
-	// palette
-	static final int BG = 0xF2101016;
-	static final int SIDEBAR = 0xFF0B0B10;
-	static final int CARD = 0xFF181822;
-	static final int CARD_HOVER = 0xFF20202C;
-	static final int TEXT = 0xFFF2F2F7;
-	static final int SUBTEXT = 0xFF8C8C9E;
-	static final int LINE = 0xFF262632;
-	static final int SWITCH_OFF = 0xFF3A3A48;
+/** Client menu: sidebar navigation, searchable module grid and a per-module settings view. */
+public class ClickGuiScreen extends UiScreen {
+	/** Sidebar filters. */
+	private enum Filter { ALL, ACTIVE, CATEGORY }
+
+	private record Key(Object a, Object b) {}
+
+	private static final int HEADER_H = 50, P = 16, CARD_MIN_W = 156, CARD_H = 68, GAP = 8, ROW_H = 32;
 
 	private final @Nullable Screen parent;
-	private final FrameTimer timer = new FrameTimer();
-	private float openAnim;
-
-	private @Nullable Category category; // null = all
-	private String search = "";
-	private boolean searchFocused;
-	private float scroll, scrollTarget;
-	private int contentHeight;
-
-	private @Nullable Module settingsModule;
-	private float settingsScroll, settingsScrollTarget;
-	private int settingsHeight;
-	private @Nullable SliderSetting draggingSlider;
-	private int sliderX, sliderW;
+	private Filter filter = Filter.ALL;
+	private @Nullable Category category;
+	private @Nullable Module detail;
+	private final TextField search = new TextField(32, cp -> true);
+	private final Map<ColorSetting, TextField> hexFields = new HashMap<>();
 	private @Nullable ColorSetting expandedColor;
-	private @Nullable ColorSetting draggingColor;
-	private int colorDragPart; // 1 = sat/bright, 2 = hue, 3 = alpha
-	private int pickerX, pickerY;
-	private final Map<Object, Float> hoverAnim = new HashMap<>();
+	private @Nullable ModeSetting openSelect;
+	private float gridScroll, gridScrollTarget, detailScroll, detailScrollTarget;
+	private long lastScroll;
+	/** The '/' that focused the search field must not be typed into it. */
+	private boolean swallowSlash;
 
-	// layout (computed every frame)
-	private int px, py, pw, ph;
-	private static final int SIDE_W = 112;
+	// window geometry (computed each frame)
+	private int wx, wy, ww, wh, sideW;
+	/** False when the sidebar is too short for its footer; the editor button moves to the header. */
+	private boolean footerFits = true;
 
 	public ClickGuiScreen(@Nullable Screen parent) {
 		super(Component.literal(VisualPvP.NAME));
 		this.parent = parent;
+		search.onChange(s -> gridScrollTarget = 0);
 	}
 
 	public ClickGuiScreen(@Nullable Screen parent, Module openSettingsFor) {
 		this(parent);
-		this.settingsModule = openSettingsFor;
+		this.detail = openSettingsFor;
+		this.filter = Filter.CATEGORY;
 		this.category = openSettingsFor.category;
 	}
 
-	@Override
-	public boolean isPauseScreen() { return false; }
+	public void openSettings(Module m) {
+		detail = m;
+		expandedColor = null;
+		openSelect = null;
+		detailScroll = detailScrollTarget = 0;
+		ui.anim.set(new Key("view", "detail"), 0f);
+	}
+
+	private void closeSettings() {
+		detail = null;
+		expandedColor = null;
+		openSelect = null;
+	}
 
 	@Override
 	public void onClose() {
@@ -79,551 +76,419 @@ public class ClickGuiScreen extends Screen {
 		minecraft.setScreen(parent);
 	}
 
-	private void layout() {
-		pw = Math.min(480, width - 24);
-		ph = Math.min(300, height - 24);
-		px = (width - pw) / 2;
-		py = (height - ph) / 2;
-	}
-
 	@Override
 	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
-		if (VisualPvP.theme().blur.on()) {
-			super.renderBackground(g, mouseX, mouseY, delta);
-		} else {
-			g.fillGradient(0, 0, width, height, 0xA0000000, 0xC0000000);
-		}
+		if (VisualPvP.theme().blur.on()) super.renderBackground(g, mouseX, mouseY, delta);
+		Draw.gradientV(g, 0, 0, width, height, 0x99050608, 0xCC050608);
 	}
+
+	// ================================================================== layout
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-		float dt = timer.tick();
-		boolean anim = VisualPvP.theme().animations.on();
-		openAnim = anim ? Render2D.approach(openAnim, 1f, 12f, dt) : 1f;
-		scroll = anim ? Render2D.approach(scroll, scrollTarget, 18f, dt) : scrollTarget;
-		settingsScroll = anim ? Render2D.approach(settingsScroll, settingsScrollTarget, 18f, dt) : settingsScrollTarget;
-		layout();
+	protected void build(Ui ui) {
+		GuiGraphics g = ui.g;
+		ww = Math.max(320, Math.min(620, width - 24));
+		wh = Math.max(200, Math.min(380, height - 16));
+		wx = (width - ww) / 2;
+		wy = (height - wh) / 2;
+		sideW = ww < 460 ? 44 : 150;
 
-		var pose = g.pose();
-		pose.pushMatrix();
-		float s = 0.92f + 0.08f * openAnim;
-		pose.translate(width / 2f, height / 2f);
-		pose.scale(s, s);
-		pose.translate(-width / 2f, -height / 2f + (1f - openAnim) * 10f);
+		Draw.shadow(g, wx, wy, ww, wh, true, 0.9f);
+		Draw.round(g, wx, wy, ww, wh, Theme.R_XL, Theme.SIDEBAR);
+		Draw.round(g, wx + sideW, wy, ww - sideW, wh, Theme.R_XL, Theme.WINDOW);
+		Draw.rect(g, wx + sideW, wy, Theme.R_XL, wh, Theme.WINDOW);
+		Draw.vline(g, wx + sideW, wy, wh, Theme.DIVIDER);
+		// faint accent glow in the top-right corner of the content area
+		ui.pushClip(wx + sideW, wy, ww - sideW, wh);
+		Draw.glow(g, wx + ww - 40, wy - 10, 120, Theme.accent(0x0C));
+		ui.popClip();
+		Draw.border(g, wx, wy, ww, wh, Theme.R_XL, Theme.BORDER_STRONG);
 
-		// shadow + panel
-		Render2D.rounded(g, px - 2, py - 1, pw + 4, ph + 4, 10, 0x40000000);
-		Render2D.rounded(g, px, py, pw, ph, 8, BG);
-		renderSidebar(g, mouseX, mouseY, dt);
-		if (settingsModule != null) renderSettings(g, mouseX, mouseY, dt);
-		else renderModules(g, mouseX, mouseY, dt);
-		pose.popMatrix();
+		sidebar(ui);
+		if (detail != null) detailView(ui, detail);
+		else gridView(ui);
 	}
 
-	// ------------------------------------------------------------------ sidebar
+	// ================================================================== sidebar
 
-	private void renderSidebar(GuiGraphics g, int mx, int my, float dt) {
-		Render2D.rounded(g, px, py, SIDE_W, ph, 8, SIDEBAR);
-		Render2D.rect(g, px + SIDE_W - 8, py, 8, ph, SIDEBAR);
-		Render2D.rect(g, px + SIDE_W, py, 1, ph, LINE);
+	private void sidebar(Ui ui) {
+		GuiGraphics g = ui.g;
+		boolean compact = sideW < 100;
+		int x = wx + (compact ? 0 : 10), w = compact ? sideW : sideW - 20;
+		int y = wy + 14;
+		if (compact) {
+			Widgets.logo(g, wx + (sideW - 20) / 2, y, 20);
+		} else {
+			Widgets.logo(g, x + 2, y, 20);
+			Type.LABEL.draw(g, VisualPvP.NAME, x + 30, y + 3, Theme.TEXT);
+			Type.CAPTION.draw(g, "Client · v1.0", x + 30, y + 13, Theme.TEXT_3);
+		}
+		y += 36;
 
-		// logo
-		int lx = px + 12, ly = py + 12;
-		Render2D.rounded(g, lx, ly, 18, 18, 5, VisualPvP.accent());
-		Render2D.gradientH(g, lx + 3, ly + 15, 12, 1, VisualPvP.accent2(), 0xFFFFFFFF);
-		Render2D.centered(g, "V", lx + 9, ly + 5, 0xFFFFFFFF, false);
-		Render2D.text(g, "VISUAL", lx + 24, ly + 1, TEXT, false);
-		Render2D.text(g, "PvP Client", lx + 24, ly + 10, SUBTEXT, false);
-
-		int y = py + 44;
-		Render2D.text(g, "CATEGORIES", px + 12, y, 0xFF5C5C6E, false);
-		y += 12;
-		y = sideButton(g, mx, my, dt, "★", "All Mods", category == null && settingsModule == null, y, "all");
+		List<Module> all = VisualPvP.modules().all();
+		long active = all.stream().filter(Module::isEnabled).count();
+		if (!compact) { Widgets.sectionLabel(g, x + 6, y, "Library"); y += 12; }
+		y = nav(ui, x, y, w, compact, Icon.LAYOUT_GRID, "All mods", all.size(), filter == Filter.ALL, () -> select(Filter.ALL, null));
+		y = nav(ui, x, y, w, compact, Icon.CIRCLE_CHECK, "Active", (int) active, filter == Filter.ACTIVE, () -> select(Filter.ACTIVE, null));
+		y += compact ? 8 : 10;
+		if (!compact) { Widgets.sectionLabel(g, x + 6, y, "Categories"); y += 12; }
 		for (Category c : Category.values()) {
-			y = sideButton(g, mx, my, dt, c.icon, c.title, category == c && settingsModule == null, y, c);
+			int count = (int) all.stream().filter(m -> m.category == c).count();
+			y = nav(ui, x, y, w, compact, ModuleIcons.of(c), c.title, count, filter == Filter.CATEGORY && category == c, () -> select(Filter.CATEGORY, c));
 		}
 
-		// HUD editor button
-		int bx = px + 8, bw = SIDE_W - 16, bh = 20, by = py + ph - bh - 10;
-		boolean hov = Render2D.hover(mx, my, bx, by, bw, bh);
-		Render2D.rounded(g, bx, by, bw, bh, 5, hov ? Render2D.lerpColor(VisualPvP.accent(), 0xFFFFFFFF, 0.12f) : VisualPvP.accent());
-		Render2D.centered(g, "Edit HUD Layout", bx + bw / 2, by + 6, 0xFFFFFFFF, false);
-		Render2D.centered(g, "v1.0 · 1.21.11", px + SIDE_W / 2, by - 12, 0xFF4C4C5C, false);
+		// footer (only when it fits below the navigation)
+		int fy = wy + wh - (compact ? 34 : 50);
+		footerFits = fy >= y + 6;
+		if (!footerFits) return;
+		if (compact) {
+			Widgets.button(ui, "hud-editor", wx + 8, fy, sideW - 16, 24, Icon.MOVE, "", Widgets.Variant.SECONDARY, this::openEditor);
+			Widgets.tooltip(ui, "hud-editor", ui.hover(wx + 8, fy, sideW - 16, 24), "Edit HUD layout");
+		} else {
+			Widgets.button(ui, "hud-editor", x, fy, w, 24, Icon.MOVE, "Edit HUD layout", Widgets.Variant.SECONDARY, this::openEditor);
+			Draw.circle(g, x + 9, fy + 36, 2.5f, Theme.SUCCESS);
+			Type.CAPTION.draw(g, "Minecraft 1.21.11", x + 16, fy + 34, Theme.TEXT_3);
+		}
 	}
 
-	private int sideButton(GuiGraphics g, int mx, int my, float dt, String icon, String label, boolean selected, int y, Object key) {
-		int x = px + 8, w = SIDE_W - 16, h = 18;
-		boolean hov = Render2D.hover(mx, my, x, y, w, h);
-		float a = anim(key, hov || selected, dt);
-		int bg = selected ? Render2D.withAlpha(VisualPvP.accent(), 0x40) : Render2D.withAlpha(0xFFFFFF, (int) (a * 14));
-		Render2D.rounded(g, x, y, w, h, 5, bg);
-		if (selected) Render2D.rounded(g, x, y + 4, 2, h - 8, 1, VisualPvP.accent());
-		Render2D.text(g, icon, x + 8, y + 5, selected ? VisualPvP.accent() : SUBTEXT, false);
-		Render2D.text(g, label, x + 22, y + 5, selected ? TEXT : Render2D.lerpColor(SUBTEXT, TEXT, a), false);
-		return y + h + 3;
+	private int nav(Ui ui, int x, int y, int w, boolean compact, Icon icon, String label, int count, boolean selected, Runnable action) {
+		GuiGraphics g = ui.g;
+		int h = compact ? 26 : 22;
+		int bx = compact ? x + 8 : x, bw = compact ? w - 16 : w;
+		boolean hov = ui.clickable(new Key("nav", label), bx, y, bw, h, (b, mx, my) -> action.run());
+		float t = ui.anim.of(new Key("nav-h", label), hov, 22f);
+		float s = ui.anim.of(new Key("nav-s", label), selected, 18f);
+		if (s > 0.01f) {
+			Draw.round(g, bx, y, bw, h, Theme.R_MD, Colors.fade(Theme.SURFACE_ACTIVE, s));
+			Draw.border(g, bx, y, bw, h, Theme.R_MD, Colors.fade(Theme.BORDER, s));
+		} else if (t > 0.01f) {
+			Draw.round(g, bx, y, bw, h, Theme.R_MD, Colors.withAlpha(0xFFFFFF, Math.round(10 * t)));
+		}
+		int ic = Colors.lerp(Colors.lerp(Theme.TEXT_3, Theme.TEXT_2, t), Theme.accent(), s);
+		if (compact) {
+			icon.center(g, bx, y, bw, h, 12, ic);
+			Widgets.tooltip(ui, new Key("tip", label), hov, label + "  ·  " + count);
+		} else {
+			icon.draw(g, bx + 7, y + (h - 10) / 2f, 10, ic);
+			Type.BODY.middle(g, label, bx + 23, y, h, Colors.lerp(Colors.lerp(Theme.TEXT_2, Theme.TEXT, t), Theme.TEXT, s));
+			Type.MONO.right(g, String.valueOf(count), bx + bw - 7, y + (h - Type.MONO.cap()) / 2f, selected ? Theme.TEXT_2 : Theme.TEXT_4);
+		}
+		return y + h + 2;
 	}
 
-	private float anim(Object key, boolean on, float dt) {
-		float v = hoverAnim.getOrDefault(key, 0f);
-		v = Render2D.approach(v, on ? 1f : 0f, 16f, dt);
-		hoverAnim.put(key, v);
-		return v;
+	private void select(Filter f, @Nullable Category c) {
+		filter = f;
+		category = c;
+		closeSettings();
+		gridScroll = gridScrollTarget = 0;
 	}
 
-	// ------------------------------------------------------------------ module grid
+	private void openEditor() {
+		minecraft.setScreen(new HudEditorScreen(this));
+	}
 
-	private int contentX() { return px + SIDE_W + 12; }
-	private int contentW() { return pw - SIDE_W - 24; }
-	private int gridTop() { return py + 40; }
-	private int gridBottom() { return py + ph - 8; }
-
-	private int columns() { return contentW() >= 330 ? 3 : 2; }
+	// ================================================================== module grid
 
 	private List<Module> visibleModules() {
+		String q = search.text.toLowerCase(Locale.ROOT).trim();
 		List<Module> list = new ArrayList<>();
-		String q = search.toLowerCase(Locale.ROOT).trim();
 		for (Module m : VisualPvP.modules().all()) {
-			if (category != null && m.category != category) continue;
-			if (!q.isEmpty() && !m.name.toLowerCase(Locale.ROOT).contains(q) && !m.description.toLowerCase(Locale.ROOT).contains(q)) continue;
+			if (filter == Filter.ACTIVE && !m.isEnabled()) continue;
+			if (filter == Filter.CATEGORY && m.category != category) continue;
+			if (!q.isEmpty() && !m.name.toLowerCase(Locale.ROOT).contains(q)
+				&& !m.description.toLowerCase(Locale.ROOT).contains(q)
+				&& !m.category.title.toLowerCase(Locale.ROOT).contains(q)) continue;
 			list.add(m);
 		}
 		return list;
 	}
 
-	private void renderModules(GuiGraphics g, int mx, int my, float dt) {
-		int cx = contentX(), cw = contentW();
-		String title = category == null ? "All Mods" : category.title;
-		Render2D.text(g, title, cx, py + 16, TEXT, false);
+	private String viewTitle() {
+		return switch (filter) {
+			case ALL -> "All mods";
+			case ACTIVE -> "Active";
+			case CATEGORY -> category == null ? "Mods" : category.title;
+		};
+	}
+
+	private void gridView(Ui ui) {
+		GuiGraphics g = ui.g;
+		int cx = wx + sideW + P, cw = ww - sideW - P * 2;
 		List<Module> list = visibleModules();
-		Render2D.text(g, list.size() + " mods", cx + Render2D.width(title) + 6, py + 16, SUBTEXT, false);
+		long enabled = list.stream().filter(Module::isEnabled).count();
 
-		// search box
-		int sw = 120, sx = cx + cw - sw, sy = py + 11, sh = 18;
-		Render2D.rounded(g, sx, sy, sw, sh, 5, searchFocused ? 0xFF1E1E2A : CARD);
-		if (searchFocused) Render2D.roundedOutline(g, sx, sy, sw, sh, 5, Render2D.withAlpha(VisualPvP.accent(), 0xA0));
-		boolean caret = searchFocused && (System.currentTimeMillis() / 500) % 2 == 0;
-		String shown = search.isEmpty() && !searchFocused ? "Search mods..." : search + (caret ? "_" : "");
-		shown = font.plainSubstrByWidth(shown, sw - 22);
-		Render2D.text(g, "⌕", sx + 6, sy + 5, SUBTEXT, false);
-		Render2D.text(g, shown, sx + 16, sy + 5, search.isEmpty() && !searchFocused ? 0xFF5C5C6E : TEXT, false);
-
-		int cols = columns();
-		int gap = 6;
-		int cardW = (cw - gap * (cols - 1)) / cols;
-		int cardH = 54;
-		int top = gridTop(), bottom = gridBottom();
-		int rows = (list.size() + cols - 1) / cols;
-		contentHeight = rows * (cardH + gap);
-		clampScroll();
-
-		g.enableScissor(cx - 2, top, cx + cw + 2, bottom);
-		for (int i = 0; i < list.size(); i++) {
-			Module m = list.get(i);
-			int x = cx + (i % cols) * (cardW + gap);
-			int y = top + (i / cols) * (cardH + gap) - Math.round(scroll);
-			if (y + cardH < top || y > bottom) continue;
-			renderCard(g, m, x, y, cardW, cardH, mx, my, dt, my >= top && my < bottom);
-		}
-		g.disableScissor();
-		if (list.isEmpty()) Render2D.centered(g, "No mods found", cx + cw / 2, top + 30, SUBTEXT, false);
-		renderScrollbar(g, cx + cw + 4, top, bottom - top, scroll, contentHeight);
-	}
-
-	private void renderCard(GuiGraphics g, Module m, int x, int y, int w, int h, int mx, int my, float dt, boolean inside) {
-		boolean hov = inside && Render2D.hover(mx, my, x, y, w, h);
-		float ha = anim(m, hov, dt);
-		m.toggleAnim = Render2D.approach(m.toggleAnim, m.isEnabled() ? 1f : 0f, 14f, dt);
-		Render2D.rounded(g, x, y, w, h, 6, Render2D.lerpColor(CARD, CARD_HOVER, ha));
-		if (m.toggleAnim > 0.01f) {
-			Render2D.roundedOutline(g, x, y, w, h, 6, Render2D.withAlpha(VisualPvP.accent(), (int) (m.toggleAnim * 0x90)));
-		}
-		Render2D.text(g, m.name, x + 8, y + 8, TEXT, false);
-		String desc = font.plainSubstrByWidth(m.description, w - 16);
-		if (desc.length() < m.description.length() && desc.length() > 2) desc = desc.substring(0, desc.length() - 2) + "..";
-		Render2D.text(g, desc, x + 8, y + 20, SUBTEXT, false);
-
-		// gear
-		if (!m.getSettings().isEmpty()) {
-			boolean gh = inside && Render2D.hover(mx, my, x + w - 20, y + 4, 16, 14);
-			Render2D.text(g, "⚙", x + w - 15, y + 7, gh ? VisualPvP.accent() : SUBTEXT, false);
-		}
-		// category tag
-		Render2D.text(g, m.category.title.toUpperCase(Locale.ROOT), x + 8, y + h - 13, 0xFF4E4E60, false);
-		drawSwitch(g, x + w - 30, y + h - 16, m.toggleAnim);
-	}
-
-	static void drawSwitch(GuiGraphics g, int x, int y, float t) {
-		int w = 22, h = 11;
-		int bg = Render2D.lerpColor(SWITCH_OFF, VisualPvP.accent(), t);
-		Render2D.rounded(g, x, y, w, h, 5, bg);
-		int knob = x + 2 + Math.round((w - 11) * t);
-		Render2D.rounded(g, knob, y + 2, 7, 7, 3, 0xFFFFFFFF);
-	}
-
-	private void renderScrollbar(GuiGraphics g, int x, int y, int h, float scrollPos, int content) {
-		if (content <= h) return;
-		int barH = Math.max(16, h * h / content);
-		int barY = y + Math.round((h - barH) * (scrollPos / (content - h)));
-		Render2D.rounded(g, x, y, 3, h, 1, 0x30FFFFFF);
-		Render2D.rounded(g, x, barY, 3, barH, 1, Render2D.withAlpha(VisualPvP.accent(), 0xC0));
-	}
-
-	private void clampScroll() {
-		int max = Math.max(0, contentHeight - (gridBottom() - gridTop()));
-		scrollTarget = Math.max(0, Math.min(max, scrollTarget));
-		scroll = Math.max(0, Math.min(max, scroll));
-	}
-
-	// ------------------------------------------------------------------ settings view
-
-	private static final int ROW_H = 22;
-
-	private int settingsTop() { return py + 46; }
-
-	private void renderSettings(GuiGraphics g, int mx, int my, float dt) {
-		Module m = settingsModule;
-		int cx = contentX(), cw = contentW();
 		// header
-		boolean backHov = Render2D.hover(mx, my, cx - 2, py + 10, 20, 20);
-		Render2D.rounded(g, cx - 2, py + 10, 20, 20, 5, backHov ? CARD_HOVER : CARD);
-		Render2D.centered(g, "<", cx + 8, py + 16, TEXT, false);
-		Render2D.text(g, m.name, cx + 26, py + 11, TEXT, false);
-		Render2D.text(g, font.plainSubstrByWidth(m.description, cw - 110), cx + 26, py + 22, SUBTEXT, false);
-		m.toggleAnim = Render2D.approach(m.toggleAnim, m.isEnabled() ? 1f : 0f, 14f, dt);
-		drawSwitch(g, cx + cw - 22, py + 15, m.toggleAnim);
-		boolean resetHov = Render2D.hover(mx, my, cx + cw - 64, py + 13, 36, 14);
-		Render2D.text(g, "Reset", cx + cw - 60, py + 16, resetHov ? 0xFFFF6B6B : SUBTEXT, false);
-		Render2D.rect(g, cx, py + 38, cw, 1, LINE);
-
-		int top = settingsTop(), bottom = gridBottom();
-		int y = top - Math.round(settingsScroll);
-		g.enableScissor(cx - 2, top, cx + cw + 2, bottom);
-		int start = y;
-		for (Setting<?> s : m.getSettings()) {
-			if (!s.isVisible()) continue;
-			int h = settingHeight(s);
-			if (y + h >= top && y <= bottom) renderSetting(g, s, cx, y, cw, mx, my, dt, my >= top && my < bottom);
-			y += h + 4;
+		int sw = Math.min(180, Math.max(110, cw / 2 - 10));
+		int headerRight = cx + cw;
+		if (!footerFits) {
+			Widgets.button(ui, "hud-editor-header", headerRight - 22, wy + 14, 22, 22, Icon.MOVE, "", Widgets.Variant.SECONDARY, this::openEditor);
+			Widgets.tooltip(ui, "hud-editor-header", ui.hover(headerRight - 22, wy + 14, 22, 22), "Edit HUD layout");
+			headerRight -= 28;
 		}
-		if (m instanceof HudModule) {
-			boolean hov = Render2D.hover(mx, my, cx, y, cw, 18) && my >= top && my < bottom;
-			Render2D.rounded(g, cx, y, cw, 18, 5, hov ? CARD_HOVER : CARD);
-			Render2D.centered(g, "Move in HUD editor  →", cx + cw / 2, y + 5, VisualPvP.accent(), false);
-			y += 22;
-		}
-		settingsHeight = y - start;
-		g.disableScissor();
-		int max = Math.max(0, settingsHeight - (bottom - top));
-		settingsScrollTarget = Math.max(0, Math.min(max, settingsScrollTarget));
-		renderScrollbar(g, cx + cw + 4, top, bottom - top, settingsScroll, settingsHeight);
-	}
+		Type.HEADING.draw(g, viewTitle(), cx, wy + 15, Theme.TEXT);
+		String sub = list.size() + (list.size() == 1 ? " mod" : " mods") + "  ·  " + enabled + " active";
+		Type.CAPTION.draw(g, Type.CAPTION.ellipsize(sub, headerRight - sw - 12 - cx), cx, wy + 31, Theme.TEXT_3);
+		Widgets.textField(ui, search, headerRight - sw, wy + 14, sw, 22, Icon.SEARCH, "Search mods", "/");
+		Draw.hline(g, wx + sideW + 1, wy + HEADER_H, ww - sideW - 1, Theme.DIVIDER);
 
-	private int settingHeight(Setting<?> s) {
-		if (s == expandedColor) return ROW_H + 72;
-		return ROW_H;
-	}
+		// grid
+		int top = wy + HEADER_H + 1, bottom = wy + wh - 1;
+		int cols = Math.max(1, (cw + GAP) / (CARD_MIN_W + GAP));
+		int cardW = (cw - GAP * (cols - 1)) / cols;
+		int rows = (list.size() + cols - 1) / cols;
+		int content = rows * (CARD_H + GAP) - GAP + P * 2;
+		int viewH = bottom - top;
+		gridScrollTarget = clamp(gridScrollTarget, 0, Math.max(0, content - viewH));
+		gridScroll = ui.anim.to(new Key("scroll", "grid"), gridScrollTarget, 18f);
 
-	private void renderSetting(GuiGraphics g, Setting<?> s, int x, int y, int w, int mx, int my, float dt, boolean inside) {
-		boolean hov = inside && Render2D.hover(mx, my, x, y, w, ROW_H);
-		float ha = anim(s, hov, dt);
-		Render2D.rounded(g, x, y, w, settingHeight(s), 5, Render2D.lerpColor(CARD, CARD_HOVER, ha * 0.6f));
-		Render2D.text(g, s.name, x + 8, y + 7, TEXT, false);
-		int right = x + w - 8;
-		if (s instanceof BoolSetting b) {
-			float t = anim("sw:" + System.identityHashCode(b), b.on(), dt);
-			drawSwitch(g, right - 22, y + 6, t);
-		} else if (s instanceof SliderSetting sl) {
-			int tw = Math.min(120, w / 2 - 20);
-			int tx = right - tw - 34, ty = y + 10;
-			float f = (float) ((sl.get() - sl.min) / (sl.max - sl.min));
-			Render2D.rounded(g, tx, ty, tw, 3, 1, SWITCH_OFF);
-			Render2D.rounded(g, tx, ty, Math.max(3, Math.round(tw * f)), 3, 1, VisualPvP.accent());
-			int kx = tx + Math.round(tw * f);
-			Render2D.rounded(g, kx - 3, ty - 2, 7, 7, 3, 0xFFFFFFFF);
-			String v = sl.display();
-			Render2D.text(g, v, right - Render2D.width(v), y + 7, SUBTEXT, false);
-		} else if (s instanceof ModeSetting md) {
-			String v = md.get();
-			int vw = Render2D.width(v);
-			int bx = right - vw - 26;
-			Render2D.rounded(g, bx, y + 4, vw + 26, 14, 4, 0xFF242430);
-			Render2D.text(g, "‹", bx + 4, y + 7, SUBTEXT, false);
-			Render2D.text(g, v, bx + 13, y + 7, VisualPvP.accent(), false);
-			Render2D.text(g, "›", bx + vw + 17, y + 7, SUBTEXT, false);
-		} else if (s instanceof ColorSetting c) {
-			String hex = c.chroma ? "Chroma" : c.hex();
-			Render2D.text(g, hex, right - 26 - Render2D.width(hex), y + 7, SUBTEXT, false);
-			Render2D.rounded(g, right - 20, y + 4, 20, 14, 4, 0xFF000000 | c.color());
-			Render2D.roundedOutline(g, right - 20, y + 4, 20, 14, 4, 0x40FFFFFF);
-			if (s == expandedColor) renderPicker(g, c, x + 8, y + ROW_H, w - 16, mx, my, dt);
-		}
-	}
-
-	private void renderPicker(GuiGraphics g, ColorSetting c, int x, int y, int w, int mx, int my, float dt) {
-		float[] hsb = c.hsb();
-		int size = 60;
-		pickerX = x;
-		pickerY = y;
-		// saturation/brightness square
-		for (int i = 0; i < size; i++) {
-			int top = 0xFF000000 | (java.awt.Color.HSBtoRGB(hsb[0], i / (float) (size - 1), 1f) & 0xFFFFFF);
-			g.fillGradient(x + i, y, x + i + 1, y + size, top, 0xFF000000);
-		}
-		int sx = x + Math.round(hsb[1] * (size - 1)), sy = y + Math.round((1 - hsb[2]) * (size - 1));
-		Render2D.rect(g, sx - 2, sy - 2, 5, 5, 0xFF000000);
-		Render2D.rect(g, sx - 1, sy - 1, 3, 3, 0xFFFFFFFF);
-		// hue bar
-		int hx = x + size + 8;
-		for (int i = 0; i < size; i++) {
-			Render2D.rect(g, hx, y + i, 10, 1, 0xFF000000 | java.awt.Color.HSBtoRGB(i / (float) size, 1f, 1f));
-		}
-		Render2D.rect(g, hx - 1, y + Math.round(hsb[0] * (size - 1)) - 1, 12, 3, 0xFFFFFFFF);
-		// alpha bar
-		int ax = hx + 18;
-		int rgb = c.get() & 0xFFFFFF;
-		g.fillGradient(ax, y, ax + 10, y + size, 0xFF000000 | rgb, rgb);
-		Render2D.rect(g, ax - 1, y + Math.round((1 - c.alpha() / 255f) * (size - 1)) - 1, 12, 3, 0xFFFFFFFF);
-		// chroma + presets
-		int ox = ax + 22;
-		Render2D.text(g, "Chroma", ox, y + 2, TEXT, false);
-		drawSwitch(g, ox + 44, y + 1, anim("chroma:" + System.identityHashCode(c), c.chroma, dt));
-		int[] presets = {0xFFFFFFFF, 0xFFFF5555, 0xFFFFAA00, 0xFFFFFF55, 0xFF55FF55, 0xFF55FFFF, 0xFF5599FF, 0xFFB48CFF, 0xFFFF55FF, 0xFF000000};
-		for (int i = 0; i < presets.length; i++) {
-			int bx = ox + (i % 5) * 13, by = y + 18 + (i / 5) * 13;
-			Render2D.rounded(g, bx, by, 10, 10, 3, presets[i]);
-		}
-		Render2D.text(g, "A " + c.alpha(), ox, y + 50, SUBTEXT, false);
-	}
-
-	// ------------------------------------------------------------------ input
-
-	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (openAnim < 0.6f) return true;
-		double mx = event.x(), my = event.y();
-		int button = event.button();
-		layout();
-
-		// sidebar
-		int y = py + 56;
-		if (Render2D.hover(mx, my, px + 8, y, SIDE_W - 16, 18)) { selectCategory(null); return true; }
-		y += 21;
-		for (Category c : Category.values()) {
-			if (Render2D.hover(mx, my, px + 8, y, SIDE_W - 16, 18)) { selectCategory(c); return true; }
-			y += 21;
-		}
-		int bx = px + 8, bw = SIDE_W - 16, bh = 20, by = py + ph - bh - 10;
-		if (Render2D.hover(mx, my, bx, by, bw, bh)) {
-			minecraft.setScreen(new HudEditorScreen(this));
-			return true;
-		}
-
-		if (settingsModule != null) return clickSettings(mx, my, button);
-
-		int cx = contentX(), cw = contentW();
-		int sw = 120, sx = cx + cw - sw, sy = py + 11;
-		searchFocused = Render2D.hover(mx, my, sx, sy, sw, 18);
-		if (searchFocused) return true;
-
-		int top = gridTop(), bottom = gridBottom();
-		if (my < top || my >= bottom) return super.mouseClicked(event, doubleClick);
-		List<Module> list = visibleModules();
-		int cols = columns(), gap = 6;
-		int cardW = (cw - gap * (cols - 1)) / cols, cardH = 54;
+		ui.scrollable("grid", wx + sideW, top, ww - sideW, viewH, a -> { gridScrollTarget -= (float) a * 36; lastScroll = System.currentTimeMillis(); });
+		ui.pushClip(wx + sideW + 1, top, ww - sideW - 2, viewH);
 		for (int i = 0; i < list.size(); i++) {
-			Module m = list.get(i);
-			int x = cx + (i % cols) * (cardW + gap);
-			int yy = top + (i / cols) * (cardH + gap) - Math.round(scroll);
-			if (!Render2D.hover(mx, my, x, yy, cardW, cardH)) continue;
-			boolean gear = Render2D.hover(mx, my, x + cardW - 20, yy + 4, 16, 14);
-			if ((button == 1 || gear) && !m.getSettings().isEmpty()) {
-				openSettings(m);
-			} else if (button == 0) {
-				m.toggle();
-				click();
-			}
-			return true;
+			int x = cx + (i % cols) * (cardW + GAP);
+			int y = top + P + (i / cols) * (CARD_H + GAP) - Math.round(gridScroll);
+			if (y + CARD_H < top || y > bottom) continue;
+			card(ui, list.get(i), x, y, cardW);
 		}
-		return super.mouseClicked(event, doubleClick);
+		if (list.isEmpty()) emptyState(ui, cx, top, cw, viewH);
+		ui.popClip();
+		// fade the top edge while scrolled
+		if (gridScroll > 1) Draw.fadeDown(g, wx + sideW + 1, top, ww - sideW - 2, 10, 0xD00C0D11);
+		Widgets.scrollbar(ui, "grid", wx + ww - 6, top + 4, viewH - 8, gridScroll, content,
+			ui.hover(wx + sideW, top, ww - sideW, viewH) || System.currentTimeMillis() - lastScroll < 800);
 	}
 
-	private void selectCategory(@Nullable Category c) {
-		category = c;
-		settingsModule = null;
-		expandedColor = null;
-		scroll = scrollTarget = 0;
-		click();
-	}
+	private void card(Ui ui, Module m, int x, int y, int w) {
+		GuiGraphics g = ui.g;
+		boolean hov = ui.clickable(new Key("card", m), x, y, w, CARD_H, (b, mx, my) -> {
+			if (m.getSettings().isEmpty() && b == 0) m.toggle();
+			else openSettings(m);
+		});
+		float h = ui.anim.of(new Key("card-h", m), hov, 20f);
+		float on = ui.anim.of(new Key("card-on", m), m.isEnabled(), 16f);
+		int lift = Math.round(h);
+		int cy = y - lift;
+		if (h > 0.01f) Draw.shadow(g, x, cy, w, CARD_H, false, 0.45f * h);
+		Draw.round(g, x, cy, w, CARD_H, Theme.R_LG, Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, h));
+		if (on > 0.01f) Draw.fadeDown(g, x + 1, cy + 1, w - 2, CARD_H / 2, Theme.accent(Math.round(0x10 * on)));
+		int border = Colors.lerp(Colors.lerp(Theme.BORDER, Theme.BORDER_STRONG, h), Theme.accent(0x55), on * 0.8f);
+		Draw.border(g, x, cy, w, CARD_H, Theme.R_LG, border);
 
-	public void openSettings(Module m) {
-		settingsModule = m;
-		expandedColor = null;
-		settingsScroll = settingsScrollTarget = 0;
-		click();
-	}
-
-	private boolean clickSettings(double mx, double my, int button) {
-		Module m = settingsModule;
-		int cx = contentX(), cw = contentW();
-		if (Render2D.hover(mx, my, cx - 2, py + 10, 20, 20)) { settingsModule = null; click(); return true; }
-		if (Render2D.hover(mx, my, cx + cw - 24, py + 13, 26, 15)) { m.toggle(); click(); return true; }
-		if (Render2D.hover(mx, my, cx + cw - 64, py + 13, 36, 14)) {
-			for (Setting<?> s : m.getSettings()) s.reset();
-			if (m instanceof HudModule h) h.resetPosition();
-			click();
-			return true;
+		Widgets.iconTile(g, x + 12, cy + 12, 26, ModuleIcons.of(m), on);
+		int textW = w - 46 - 44;
+		Type.LABEL.draw(g, Type.LABEL.ellipsize(m.name, textW), x + 46, cy + 15, Theme.TEXT);
+		String meta = m.category.title + (m.getSettings().isEmpty() ? "" : "  ·  " + m.getSettings().size() + " options");
+		Type.CAPTION.draw(g, Type.CAPTION.ellipsize(meta, textW), x + 46, cy + 27, Theme.TEXT_3);
+		Type.BODY.draw(g, Type.BODY.ellipsize(m.description, w - 24 - (h > 0.5f ? 14 : 0)), x + 12, cy + 49, Theme.TEXT_2);
+		if (h > 0.01f && !m.getSettings().isEmpty()) {
+			Icon.CHEVRON_RIGHT.draw(g, x + w - 20, cy + 47, 10, Colors.fade(Theme.TEXT_3, h));
 		}
-		int top = settingsTop(), bottom = gridBottom();
-		if (my < top || my >= bottom) return true;
-		int y = top - Math.round(settingsScroll);
+		Widgets.toggle(ui, new Key("toggle", m), x + w - 12 - Widgets.TOGGLE_W, cy + 14, m.isEnabled(), m::toggle);
+	}
+
+	private void emptyState(Ui ui, int x, int top, int w, int h) {
+		GuiGraphics g = ui.g;
+		int cy = top + h / 2 - 26;
+		Draw.card(g, x + w / 2 - 16, cy, 32, 32, Theme.R_LG, Theme.SURFACE, Theme.BORDER);
+		Icon.SEARCH.center(g, x + w / 2f - 16, cy, 32, 32, 12, Theme.TEXT_3);
+		Type.LABEL.centered(g, "No mods found", x + w / 2f, cy + 42, Theme.TEXT);
+		String hint = search.text.isEmpty() ? "Nothing in this list yet" : "No results for “" + search.text + "”";
+		Type.BODY.centered(g, Type.BODY.ellipsize(hint, w - 20), x + w / 2f, cy + 55, Theme.TEXT_3);
+		if (!search.text.isEmpty()) {
+			Widgets.button(ui, "clear-search", x + w / 2 - 40, cy + 70, 80, 22, Icon.X, "Clear", Widgets.Variant.SECONDARY, () -> search.set(""));
+		}
+	}
+
+	// ================================================================== settings view
+
+	private void detailView(Ui ui, Module m) {
+		GuiGraphics g = ui.g;
+		float t = ui.anim.to(new Key("view", "detail"), 1f, 14f);
+		int slide = Math.round((1 - t) * 14);
+		int cx = wx + sideW + P + slide, cw = ww - sideW - P * 2;
+
+		// header
+		Widgets.button(ui, "back", cx, wy + 14, 22, 22, Icon.CHEVRON_LEFT, "", Widgets.Variant.SECONDARY, this::closeSettings);
+		Widgets.tooltip(ui, "back", ui.hover(cx, wy + 14, 22, 22), "Back  ·  Esc");
+		Widgets.iconTile(g, cx + 30, wy + 12, 26, ModuleIcons.of(m), ui.anim.of(new Key("detail-on", m), m.isEnabled()));
+		int right = cx + cw;
+		Widgets.toggle(ui, new Key("detail-toggle", m), right - Widgets.TOGGLE_W, wy + 19, m.isEnabled(), m::toggle);
+		int resetW = 62;
+		boolean hasReset = !m.getSettings().isEmpty();
+		if (hasReset) {
+			Widgets.button(ui, "reset", right - Widgets.TOGGLE_W - 10 - resetW, wy + 14, resetW, 22, Icon.ROTATE_CCW, "Reset", Widgets.Variant.GHOST, () -> reset(m));
+		}
+		int titleW = right - (hasReset ? Widgets.TOGGLE_W + resetW + 16 : Widgets.TOGGLE_W + 8) - (cx + 64);
+		Type.HEADING.draw(g, Type.HEADING.ellipsize(m.name, titleW), cx + 64, wy + 15, Theme.TEXT);
+		Type.CAPTION.draw(g, Type.CAPTION.ellipsize(m.description, titleW), cx + 64, wy + 31, Theme.TEXT_3);
+		Draw.hline(g, wx + sideW + 1, wy + HEADER_H, ww - sideW - 1, Theme.DIVIDER);
+
+		// body
+		int top = wy + HEADER_H + 1, bottom = wy + wh - 1, viewH = bottom - top;
+		ui.scrollable("detail", wx + sideW, top, ww - sideW, viewH, a -> { detailScrollTarget -= (float) a * 30; lastScroll = System.currentTimeMillis(); });
+		detailScroll = ui.anim.to(new Key("scroll", "detail"), detailScrollTarget, 18f);
+		ui.pushClip(wx + sideW + 1, top, ww - sideW - 2, viewH);
+		int y = top + P - Math.round(detailScroll);
+		int start = y;
+
+		List<Setting<?>> general = new ArrayList<>(), colors = new ArrayList<>();
+		SliderSetting scale = m instanceof HudModule h ? h.scale : null;
 		for (Setting<?> s : m.getSettings()) {
-			if (!s.isVisible()) continue;
-			int h = settingHeight(s);
-			if (Render2D.hover(mx, my, cx, y, cw, h)) {
-				clickSetting(s, mx, my, cx, y, cw, button);
-				return true;
-			}
-			y += h + 4;
+			if (!s.isVisible() || s == scale) continue;
+			(s instanceof ColorSetting ? colors : general).add(s);
 		}
-		if (m instanceof HudModule && Render2D.hover(mx, my, cx, y, cw, 18)) {
-			minecraft.setScreen(new HudEditorScreen(this));
-			return true;
+		if (!general.isEmpty()) y = section(ui, "General", general, cx, y, cw);
+		if (!colors.isEmpty()) y = section(ui, "Appearance", colors, cx, y, cw);
+		if (m instanceof HudModule h) y = layoutSection(ui, h, cx, y, cw);
+		if (m.getSettings().isEmpty()) {
+			Draw.card(g, cx, y, cw, 44, Theme.R_LG, Theme.SURFACE, Theme.BORDER);
+			Icon.INFO.draw(g, cx + 12, y + 17, 10, Theme.TEXT_3);
+			Type.BODY.middle(g, "This mod has no options. Use the switch to turn it on or off.", cx + 28, y, 44, Theme.TEXT_2);
+			y += 44 + P;
 		}
-		return true;
+		int content = y - start + P;
+		ui.popClip();
+		detailScrollTarget = clamp(detailScrollTarget, 0, Math.max(0, content - viewH));
+		if (detailScroll > 1) Draw.fadeDown(g, wx + sideW + 1, top, ww - sideW - 2, 10, 0xD00C0D11);
+		Widgets.scrollbar(ui, "detail", wx + ww - 6, top + 4, viewH - 8, detailScroll, content,
+			ui.hover(wx + sideW, top, ww - sideW, viewH) || System.currentTimeMillis() - lastScroll < 800);
 	}
 
-	private void clickSetting(Setting<?> s, double mx, double my, int x, int y, int w, int button) {
-		int right = x + w - 8;
+	private int section(Ui ui, String title, List<Setting<?>> settings, int x, int y, int w) {
+		GuiGraphics g = ui.g;
+		Widgets.sectionLabel(g, x + 2, y, title);
+		y += 11;
+		int h = 0;
+		for (Setting<?> s : settings) h += rowHeight(s);
+		Draw.card(g, x, y, w, h, Theme.R_LG, Theme.SURFACE, Theme.BORDER);
+		int ry = y;
+		for (int i = 0; i < settings.size(); i++) {
+			Setting<?> s = settings.get(i);
+			if (i > 0) Draw.hline(g, x + 12, ry, w - 24, Theme.DIVIDER);
+			row(ui, s, x, ry, w);
+			ry += rowHeight(s);
+		}
+		return y + h + P;
+	}
+
+	private int rowHeight(Setting<?> s) {
+		return s == expandedColor ? ROW_H + Widgets.PICKER_H : ROW_H;
+	}
+
+	private void row(Ui ui, Setting<?> s, int x, int y, int w) {
+		GuiGraphics g = ui.g;
+		int right = x + w - 12;
+		int labelMax = w / 2 - 12;
+		Type.BODY.middle(g, Type.BODY.ellipsize(s.name, labelMax), x + 12, y, ROW_H, Theme.TEXT);
 		if (s instanceof BoolSetting b) {
-			b.toggle();
-			click();
+			Widgets.toggle(ui, b, right - Widgets.TOGGLE_W, y + (ROW_H - Widgets.TOGGLE_H) / 2, b.on(), b::toggle);
 		} else if (s instanceof SliderSetting sl) {
-			int tw = Math.min(120, w / 2 - 20);
-			int tx = right - tw - 34;
-			if (mx >= tx - 4 && mx <= tx + tw + 4) {
-				draggingSlider = sl;
-				sliderX = tx;
-				sliderW = tw;
-				dragSlider(mx);
-			}
+			int vw = 40;
+			int tw = Math.min(160, w - labelMax - vw - 40);
+			Widgets.slider(ui, sl, right - vw - tw, y + (ROW_H - 14) / 2, tw);
+			Type.MONO.right(g, sl.display(), right, y + (ROW_H - Type.MONO.cap()) / 2f, ui.active(sl) ? Theme.TEXT : Theme.TEXT_2);
 		} else if (s instanceof ModeSetting md) {
-			md.cycle(button == 1 ? -1 : 1);
-			click();
+			modeControl(ui, md, right, y, w - labelMax - 36);
 		} else if (s instanceof ColorSetting c) {
-			if (my < y + ROW_H) {
-				expandedColor = expandedColor == c ? null : c;
-				click();
-				return;
-			}
-			int size = 60;
-			int px0 = x + 8, py0 = y + ROW_H;
-			int hx = px0 + size + 8, ax = hx + 18, ox = ax + 22;
-			pickerY = py0;
-			pickerX = px0;
-			if (Render2D.hover(mx, my, px0, py0, size, size)) { draggingColor = c; colorDragPart = 1; dragColor(mx, my); }
-			else if (Render2D.hover(mx, my, hx - 1, py0, 12, size)) { draggingColor = c; colorDragPart = 2; dragColor(mx, my); }
-			else if (Render2D.hover(mx, my, ax - 1, py0, 12, size)) { draggingColor = c; colorDragPart = 3; dragColor(mx, my); }
-			else if (Render2D.hover(mx, my, ox + 44, py0 + 1, 22, 11)) { c.chroma = !c.chroma; click(); }
-			else {
-				int[] presets = {0xFFFFFFFF, 0xFFFF5555, 0xFFFFAA00, 0xFFFFFF55, 0xFF55FF55, 0xFF55FFFF, 0xFF5599FF, 0xFFB48CFF, 0xFFFF55FF, 0xFF000000};
-				for (int i = 0; i < presets.length; i++) {
-					int bx = ox + (i % 5) * 13, by = py0 + 18 + (i / 5) * 13;
-					if (Render2D.hover(mx, my, bx, by, 10, 10)) {
-						c.set((c.get() & 0xFF000000) | (presets[i] & 0xFFFFFF));
-						c.chroma = false;
-						click();
-					}
-				}
+			boolean open = expandedColor == c;
+			boolean hov = ui.clickable(new Key("color-row", c), x, y, w, ROW_H, (b, mx, my) -> expandedColor = open ? null : c);
+			if (hov && !open) Draw.round(g, x + 1, y + 1, w - 2, ROW_H - 2, Theme.R_LG - 1, 0x06FFFFFF);
+			(open ? Icon.CHEVRON_UP : Icon.CHEVRON_DOWN).draw(g, right - 10, y + (ROW_H - 10) / 2f, 10, hov || open ? Theme.TEXT_2 : Theme.TEXT_3);
+			Widgets.swatch(g, right - 32, y + (ROW_H - 16) / 2, 16, c.color());
+			String label = c.chroma ? "Chroma" : c.hex();
+			Type.MONO.right(g, label, right - 40, y + (ROW_H - Type.MONO.cap()) / 2f, Theme.TEXT_2);
+			if (open) {
+				TextField hex = hexFields.computeIfAbsent(c, k -> new TextField(7, cp -> cp == '#' || Character.digit(cp, 16) >= 0)
+					.onChange(txt -> {
+						int rgb = Widgets.parseHex(txt);
+						if (rgb >= 0) { k.set((k.get() & 0xFF000000) | rgb); k.chroma = false; }
+					}));
+				Widgets.colorPicker(ui, c, hex, x + 12, y + ROW_H, w - 24);
 			}
 		}
 	}
 
-	private void dragSlider(double mx) {
-		SliderSetting sl = draggingSlider;
-		double f = Math.max(0, Math.min(1, (mx - sliderX) / sliderW));
-		sl.set(sl.min + (sl.max - sl.min) * f);
-	}
-
-	private void dragColor(double mx, double my) {
-		ColorSetting c = draggingColor;
-		int size = 60;
-		float fy = (float) Math.max(0, Math.min(1, (my - pickerY) / (size - 1)));
-		float[] hsb = c.hsb();
-		switch (colorDragPart) {
-			case 1 -> {
-				float fx = (float) Math.max(0, Math.min(1, (mx - pickerX) / (size - 1)));
-				c.setHsb(hsb[0], fx, 1 - fy);
-			}
-			case 2 -> c.setHsb(Math.min(0.999f, fy), Math.max(hsb[1], 0.05f), Math.max(hsb[2], 0.05f));
-			case 3 -> c.setAlpha(Math.round((1 - fy) * 255));
-			default -> {}
+	private void modeControl(Ui ui, ModeSetting md, int right, int y, int maxW) {
+		float needed = 0;
+		for (String o : md.modes) needed += Type.LABEL.width(o) + 16;
+		int segW = Math.round(needed) + 4;
+		if (md.modes.size() <= 3 && segW <= Math.min(maxW, 220)) {
+			Widgets.segmented(ui, md, right - segW, y + (ROW_H - 20) / 2, segW, 20, md.modes, md.get(), md::set);
+			return;
 		}
-		c.chroma = false;
+		int w = Math.min(maxW, 130);
+		int x = right - w, fy = y + (ROW_H - 20) / 2;
+		boolean open = openSelect == md;
+		Widgets.select(ui, md, x, fy, w, 20, md.get(), open, () -> openSelect = open ? null : md);
+		if (open) Widgets.popover(ui, new Key("pop", md), x, fy + 24, w, md.modes, md.get(), md::set, () -> openSelect = null);
 	}
 
-	@Override
-	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-		if (draggingSlider != null) { dragSlider(event.x()); return true; }
-		if (draggingColor != null) { dragColor(event.x(), event.y()); return true; }
-		return super.mouseDragged(event, dx, dy);
-	}
-
-	@Override
-	public boolean mouseReleased(MouseButtonEvent event) {
-		draggingSlider = null;
-		draggingColor = null;
-		return super.mouseReleased(event);
-	}
-
-	@Override
-	public boolean mouseScrolled(double mx, double my, double h, double v) {
-		if (settingsModule != null) settingsScrollTarget -= (float) v * 24;
-		else scrollTarget -= (float) v * 30;
-		return true;
-	}
-
-	@Override
-	public boolean keyPressed(KeyEvent event) {
-		if (searchFocused) {
-			if (event.key() == GLFW.GLFW_KEY_BACKSPACE && !search.isEmpty()) {
-				search = event.hasControlDown() ? "" : search.substring(0, search.length() - 1);
-				scrollTarget = 0;
-				return true;
-			}
-			if (event.key() == GLFW.GLFW_KEY_ESCAPE || event.key() == GLFW.GLFW_KEY_ENTER) {
-				searchFocused = false;
-				return true;
-			}
-			return true;
+	private int layoutSection(Ui ui, HudModule h, int x, int y, int w) {
+		GuiGraphics g = ui.g;
+		Widgets.sectionLabel(g, x + 2, y, "Layout");
+		y += 11;
+		Draw.card(g, x, y, w, ROW_H * 2, Theme.R_LG, Theme.SURFACE, Theme.BORDER);
+		row(ui, h.scale, x, y, w);
+		int ry = y + ROW_H;
+		Draw.hline(g, x + 12, ry, w - 24, Theme.DIVIDER);
+		Type.BODY.middle(g, "Position", x + 12, ry, ROW_H, Theme.TEXT);
+		int bw = Widgets.badge(g, x + 12 + Math.round(Type.BODY.width("Position")) + 8, ry + 10, h.custom ? "Custom" : "Auto", h.custom ? Theme.accent() : Theme.TEXT_2);
+		int right = x + w - 12;
+		Widgets.button(ui, "open-editor", right - 92, ry + 5, 92, 22, Icon.MOVE, "Open editor", Widgets.Variant.SECONDARY, this::openEditor);
+		if (h.custom) {
+			Widgets.button(ui, "reset-pos", right - 92 - 6 - 22, ry + 5, 22, 22, Icon.ROTATE_CCW, "", Widgets.Variant.GHOST, () -> {
+				h.custom = false;
+				Toasts.show(Icon.CHECK, "Position reset to auto layout");
+			});
+			Widgets.tooltip(ui, "reset-pos", ui.hover(right - 120, ry + 5, 22, 22), "Reset position");
 		}
-		if (event.key() == GLFW.GLFW_KEY_ESCAPE && settingsModule != null) {
-			settingsModule = null;
-			return true;
-		}
-		if (VisualPvP.menuKey.matches(event)) {
+		return y + ROW_H * 2 + P;
+	}
+
+	private void reset(Module m) {
+		for (Setting<?> s : m.getSettings()) s.reset();
+		if (m instanceof HudModule h) h.resetPosition();
+		expandedColor = null;
+		Toasts.show(Icon.ROTATE_CCW, m.name + " restored to defaults");
+	}
+
+	private static float clamp(float v, float min, float max) { return Math.max(min, Math.min(max, v)); }
+
+	// ================================================================== keyboard
+
+	@Override
+	public boolean keyPressed(KeyEvent e) {
+		if (ui.keyPressed(e)) return true;
+		if (e.key() == GLFW.GLFW_KEY_ESCAPE) {
+			if (ui.hasOverlay()) { ui.dismissOverlay(); return true; }
+			if (expandedColor != null) { expandedColor = null; return true; }
+			if (detail != null) { closeSettings(); return true; }
 			onClose();
 			return true;
 		}
-		return super.keyPressed(event);
+		if (detail == null && (e.key() == GLFW.GLFW_KEY_SLASH || (e.key() == GLFW.GLFW_KEY_F && e.hasControlDown()))) {
+			ui.focus(search);
+			swallowSlash = e.key() == GLFW.GLFW_KEY_SLASH;
+			return true;
+		}
+		if (VisualPvP.menuKey.matches(e)) {
+			onClose();
+			return true;
+		}
+		return super.keyPressed(e);
 	}
 
 	@Override
-	public boolean charTyped(CharacterEvent event) {
-		if (!searchFocused) {
-			if (settingsModule == null && Character.isLetterOrDigit(event.codepoint())) {
-				searchFocused = true;
-			} else {
-				return false;
-			}
+	public boolean charTyped(CharacterEvent e) {
+		if (swallowSlash) {
+			swallowSlash = false;
+			if (e.codepoint() == '/') return true;
 		}
-		if (search.length() < 32) {
-			search += event.codepointAsString();
-			scrollTarget = 0;
+		if (ui.charTyped(e)) return true;
+		// start typing anywhere in the grid to search
+		if (detail == null && ui.focus() == null && Character.isLetterOrDigit(e.codepoint())) {
+			ui.focus(search);
+			return ui.charTyped(e);
 		}
-		return true;
-	}
-
-	private void click() {
-		minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.6f, 0.25f));
+		return false;
 	}
 }

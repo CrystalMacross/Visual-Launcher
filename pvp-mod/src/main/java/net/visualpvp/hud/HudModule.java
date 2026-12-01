@@ -12,7 +12,7 @@ import net.visualpvp.setting.SliderSetting;
 public abstract class HudModule extends Module {
 	public double relX, relY;
 	public final double defX, defY;
-	/** Auto-stack column used until the user moves the element: 0 = left, 1 = right, -1 = fixed default. */
+	/** Auto layout slot until the user moves the element: 0 = left column, 1 = right column, 2 = top centre, -1 = fixed default. */
 	public int autoColumn = -1;
 	/** True once the user placed the element in the HUD editor. */
 	public boolean custom;

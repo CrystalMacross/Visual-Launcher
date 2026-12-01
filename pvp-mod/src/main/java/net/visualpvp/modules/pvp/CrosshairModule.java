@@ -9,7 +9,8 @@ import net.visualpvp.setting.BoolSetting;
 import net.visualpvp.setting.ColorSetting;
 import net.visualpvp.setting.ModeSetting;
 import net.visualpvp.setting.SliderSetting;
-import net.visualpvp.util.Render2D;
+import net.visualpvp.ui.Colors;
+import net.visualpvp.ui.Draw;
 
 public class CrosshairModule extends Module {
 	private final ModeSetting style = mode("Style", "Cross", "Cross", "Cross + Dot", "Dot", "Square", "T-Shape");
@@ -54,7 +55,7 @@ public class CrosshairModule extends Module {
 	}
 
 	private void box(GuiGraphics g, int x, int y, int w, int h, int col) {
-		if (outline.on()) Render2D.rect(g, x - 1, y - 1, w + 2, h + 2, Render2D.withAlpha(0x000000, (col >>> 24) * 3 / 4));
-		Render2D.rect(g, x, y, w, h, col);
+		if (outline.on()) Draw.rect(g, x - 1, y - 1, w + 2, h + 2, Colors.withAlpha(0x000000, (col >>> 24) * 3 / 4));
+		Draw.rect(g, x, y, w, h, col);
 	}
 }

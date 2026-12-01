@@ -1,13 +1,14 @@
 package net.visualpvp.hud;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.visualpvp.VisualPvP;
+import net.visualpvp.module.Category;
 import net.visualpvp.setting.BoolSetting;
 import net.visualpvp.setting.ColorSetting;
 import net.visualpvp.setting.ModeSetting;
-import net.visualpvp.util.Render2D;
+import net.visualpvp.ui.Theme;
+import net.visualpvp.ui.Type;
 
-/** Classic "info box" element: one line of text in a rounded box. */
+/** Classic "info box" element: one line of text in a rounded panel. */
 public abstract class TextHudModule extends HudModule {
 	protected final BoolSetting background;
 	protected final ColorSetting bgColor;
@@ -17,16 +18,16 @@ public abstract class TextHudModule extends HudModule {
 	protected final BoolSetting accentBar;
 
 	protected TextHudModule(String name, String description, boolean enabled, double x, double y) {
-		this(name, description, net.visualpvp.module.Category.HUD, enabled, x, y);
+		this(name, description, Category.HUD, enabled, x, y);
 	}
 
-	protected TextHudModule(String name, String description, net.visualpvp.module.Category category, boolean enabled, double x, double y) {
+	protected TextHudModule(String name, String description, Category category, boolean enabled, double x, double y) {
 		super(name, description, category, enabled, x, y);
 		background = bool("Background", true);
-		bgColor = color("Background Color", 0x90101018).visibleWhen(background::on);
+		bgColor = color("Background Color", Theme.HUD_BG).visibleWhen(background::on);
 		accentBar = bool("Accent Bar", true).visibleWhen(background::on);
-		textColor = color("Text Color", 0xFFFFFFFF);
-		shadow = bool("Text Shadow", true);
+		textColor = color("Text Color", 0xFFEDEEF2);
+		shadow = bool("Text Shadow", false);
 		brackets = mode("Brackets", "None", "None", "[ ]", "( )", "< >");
 	}
 
@@ -42,15 +43,17 @@ public abstract class TextHudModule extends HudModule {
 			case "< >" -> text = "<" + text + ">";
 			default -> {}
 		}
-		int tw = Render2D.width(text);
+		float tw = Type.LABEL.width(text);
 		boolean bg = background.on();
-		int padX = bg ? 6 : 0;
-		width = Math.max(bg ? 56 : 8, tw + padX * 2);
-		height = bg ? 16 : 9;
+		boolean mark = bg && accentBar.on();
+		int padL = bg ? (mark ? 12 : 8) : 0, padR = bg ? 8 : 0;
+		width = Math.max(bg ? 48 : 8, (int) Math.ceil(tw) + padL + padR);
+		height = bg ? 17 : 8;
 		if (bg) {
-			Render2D.rounded(g, 0, 0, width, height, 4, bgColor.color());
-			if (accentBar.on()) Render2D.rounded(g, 1, 4, 2, height - 8, 1, VisualPvP.accent());
+			HudStyle.panel(g, 0, 0, width, height, bgColor.color());
+			if (mark) HudStyle.accentMark(g, 5, 0, height);
 		}
-		Render2D.text(g, text, (width - tw) / 2, bg ? 4 : 0, textColor.color(), shadow.on());
+		float x = bg ? padL + (width - padL - padR - tw) / 2f : 0;
+		Type.LABEL.draw(g, text, x, bg ? (height - Type.LABEL.cap()) / 2f : 1, textColor.color(), shadow.on());
 	}
 }

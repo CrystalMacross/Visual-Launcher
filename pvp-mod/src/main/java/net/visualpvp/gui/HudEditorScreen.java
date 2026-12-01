@@ -1,34 +1,42 @@
 package net.visualpvp.gui;
 
+import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.visualpvp.VisualPvP;
+import net.visualpvp.hud.HudLayout;
 import net.visualpvp.hud.HudModule;
 import net.visualpvp.hud.HudRenderer;
-import net.visualpvp.util.Render2D;
+import net.visualpvp.ui.*;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
 /** Drag HUD elements around. Snaps to screen edges, centre lines and other elements. */
-public class HudEditorScreen extends Screen {
+public class HudEditorScreen extends UiScreen {
 	private static final int SNAP = 4;
+	private record Key(Object a, Object b) {}
+
 	private final @Nullable Screen parent;
 	private @Nullable HudModule dragging;
+	private @Nullable HudModule selected;
 	private double grabX, grabY;
 	private int guideX = -1, guideY = -1;
+	private boolean shiftDown;
+	private final long opened = System.currentTimeMillis();
 
 	public HudEditorScreen(@Nullable Screen parent) {
 		super(Component.literal("HUD Editor"));
 		this.parent = parent;
 	}
 
+	/** HUD positions must match the game exactly, so no zoom entrance here. */
 	@Override
-	public boolean isPauseScreen() { return false; }
+	protected float entranceScale() { return 1f; }
 
 	@Override
 	public void onClose() {
@@ -38,10 +46,8 @@ public class HudEditorScreen extends Screen {
 
 	@Override
 	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
-		g.fillGradient(0, 0, width, height, 0x50000000, 0x70000000);
-		// grid
-		for (int x = 0; x < width; x += 20) Render2D.rect(g, x, 0, 1, height, 0x0CFFFFFF);
-		for (int y = 0; y < height; y += 20) Render2D.rect(g, 0, y, width, 1, 0x0CFFFFFF);
+		Draw.gradientV(g, 0, 0, width, height, 0x66050608, 0x99050608);
+		Draw.dots(g, 0, 0, width, height, 0x14FFFFFF);
 	}
 
 	private List<HudModule> enabled() {
@@ -49,140 +55,216 @@ public class HudEditorScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-		Render2D.rect(g, width / 2, 0, 1, height, 0x18FFFFFF);
-		Render2D.rect(g, 0, height / 2, width, 1, 0x18FFFFFF);
-		if (guideX >= 0) Render2D.rect(g, guideX, 0, 1, height, VisualPvP.accent());
-		if (guideY >= 0) Render2D.rect(g, 0, guideY, width, 1, VisualPvP.accent());
+	protected void build(Ui ui) {
+		GuiGraphics g = ui.g;
+		HudLayout.apply(width, height, true);
+		if (selected != null && !selected.isEnabled()) selected = null;
 
-		net.visualpvp.hud.HudLayout.apply(width, height, true);
-		HudModule hovered = hovered(mouseX, mouseY);
-		for (HudModule h : enabled()) {
-			HudRenderer.draw(g, h, width, height, true);
-			int x = h.screenX(width), y = h.screenY(height), w = h.scaledWidth(), hh = h.scaledHeight();
-			boolean active = h == dragging || h == hovered;
-			int col = active ? VisualPvP.accent() : 0x60FFFFFF;
-			Render2D.rect(g, x - 1, y - 1, w + 2, 1, col);
-			Render2D.rect(g, x - 1, y + hh, w + 2, 1, col);
-			Render2D.rect(g, x - 1, y, 1, hh, col);
-			Render2D.rect(g, x + w, y, 1, hh, col);
-			if (active) {
-				String label = h.name + "  " + Math.round(h.scale.get() * 100) + "%";
-				int ly = y > 12 ? y - 11 : y + hh + 3;
-				int lw = Render2D.width(label) + 6;
-				Render2D.rounded(g, x - 1, ly - 1, lw, 11, 3, VisualPvP.accent());
-				Render2D.text(g, label, x + 2, ly + 1, 0xFFFFFFFF, false);
+		// centre axes + snap guides
+		Draw.vline(g, width / 2, 0, height, 0x10FFFFFF);
+		Draw.hline(g, 0, height / 2, width, 0x10FFFFFF);
+		if (guideX >= 0) Draw.vline(g, guideX, 0, height, Theme.accent(0xC0));
+		if (guideY >= 0) Draw.hline(g, 0, guideY, width, Theme.accent(0xC0));
+
+		for (HudModule h : enabled()) element(ui, h);
+		if (selected != null && dragging == null) elementToolbar(ui, selected);
+		topBar(ui);
+		hints(ui);
+	}
+
+	private void element(Ui ui, HudModule h) {
+		GuiGraphics g = ui.g;
+		HudRenderer.draw(g, h, width, height, true);
+		int x = h.screenX(width), y = h.screenY(height), w = h.scaledWidth(), hh = h.scaledHeight();
+		boolean hov = ui.pressable(new Key("el", h), x, y, w, hh, CursorTypes.RESIZE_ALL, (button, px, py) -> {
+			if (button == 1) {
+				minecraft.setScreen(new ClickGuiScreen(this, h));
+				return;
 			}
+			selected = h;
+			dragging = h;
+			grabX = px - x;
+			grabY = py - y;
+		}, (px, py) -> { if (dragging == h) move(h, px, py); });
+		float t = ui.anim.of(new Key("el-h", h), hov || selected == h, 22f);
+		if (dragging == h) Draw.round(g, x - 2, y - 2, w + 4, hh + 4, Theme.R_SM, Theme.accent(0x1A));
+		if (selected == h) {
+			Draw.stroke(g, x - 2, y - 2, w + 4, hh + 4, Theme.R_SM, Theme.accent());
+		} else if (t > 0.01f) {
+			Draw.border(g, x - 2, y - 2, w + 4, hh + 4, Theme.R_SM, Colors.withAlpha(0xFFFFFF, Math.round(0x70 * t)));
+		} else {
+			Draw.border(g, x - 2, y - 2, w + 4, hh + 4, Theme.R_SM, 0x1EFFFFFF);
 		}
-
-		// toolbar
-		int bw = 90, bh = 18, gap = 6;
-		int total = bw * 3 + gap * 2;
-		int bx = (width - total) / 2, by = height / 2 - 30;
-		if (dragging == null) {
-			button(g, mouseX, mouseY, bx, by, bw, bh, "Open Mods", true);
-			button(g, mouseX, mouseY, bx + bw + gap, by, bw, bh, "Reset Layout", false);
-			button(g, mouseX, mouseY, bx + (bw + gap) * 2, by, bw, bh, "Done", false);
-			Render2D.centered(g, "Drag to move · Scroll to resize · Right-click for settings", width / 2, by + bh + 8, 0xFFB0B0C0, true);
+		if (hov && dragging == null && selected != h) {
+			Widgets.tooltip(ui, new Key("tip", h), true, h.name);
 		}
 	}
 
-	private void button(GuiGraphics g, int mx, int my, int x, int y, int w, int h, String text, boolean primary) {
-		boolean hov = Render2D.hover(mx, my, x, y, w, h);
-		int bg = primary ? VisualPvP.accent() : 0xE0181822;
-		if (hov) bg = Render2D.lerpColor(bg, 0xFFFFFFFF, 0.12f);
-		Render2D.rounded(g, x, y, w, h, 5, bg);
-		Render2D.centered(g, text, x + w / 2, y + 5, 0xFFFFFFFF, false);
+	private void elementToolbar(Ui ui, HudModule h) {
+		GuiGraphics g = ui.g;
+		int x = h.screenX(width), y = h.screenY(height), hh = h.scaledHeight();
+		String name = h.name;
+		int nameW = Math.round(Type.LABEL.width(name));
+		int bw = 20, tw = nameW + 16 + 1 + 8 + bw + 34 + bw + 8 + 1 + 4 + bw * 2 + 4;
+		int th = 26;
+		int tx = Math.max(4, Math.min(width - tw - 4, x));
+		int ty = y - th - 8 >= 34 ? y - th - 8 : Math.min(height - th - 4, y + hh + 8);
+		Draw.shadow(g, tx, ty, tw, th, true, 0.6f);
+		Draw.card(g, tx, ty, tw, th, Theme.R_LG, Theme.OVERLAY, Theme.BORDER_STRONG);
+		ui.pressable(new Key("toolbar", h), tx, ty, tw, th, com.mojang.blaze3d.platform.cursor.CursorType.DEFAULT, (b, px, py) -> {}, (px, py) -> {});
+		int cx = tx + 8;
+		Type.LABEL.middle(g, name, cx, ty, th, Theme.TEXT);
+		cx += nameW + 8;
+		Draw.vline(g, cx, ty + 6, th - 12, Theme.BORDER_STRONG);
+		cx += 8;
+		Widgets.button(ui, "scale-down", cx, ty + 3, bw, bw, Icon.MINUS, "", Widgets.Variant.GHOST, () -> h.scale.set(h.scale.get() - 0.1));
+		cx += bw;
+		String pct = Math.round(h.scale.get() * 100) + "%";
+		Type.MONO.centered(g, pct, cx + 17, ty + (th - Type.MONO.cap()) / 2f, Theme.TEXT_2);
+		cx += 34;
+		Widgets.button(ui, "scale-up", cx, ty + 3, bw, bw, Icon.PLUS, "", Widgets.Variant.GHOST, () -> h.scale.set(h.scale.get() + 0.1));
+		cx += bw + 8;
+		Draw.vline(g, cx, ty + 6, th - 12, Theme.BORDER_STRONG);
+		cx += 4;
+		Widgets.button(ui, "el-settings", cx, ty + 3, bw, bw, Icon.SLIDERS, "", Widgets.Variant.GHOST, () -> minecraft.setScreen(new ClickGuiScreen(this, h)));
+		Widgets.tooltip(ui, "el-settings", ui.hover(cx, ty + 3, bw, bw), "Settings");
+		cx += bw;
+		int rx = cx;
+		Widgets.button(ui, "el-reset", cx, ty + 3, bw, bw, Icon.ROTATE_CCW, "", Widgets.Variant.GHOST, () -> {
+			h.resetPosition();
+			Toasts.show(Icon.CHECK, h.name + " reset");
+		});
+		Widgets.tooltip(ui, "el-reset", ui.hover(rx, ty + 3, bw, bw), "Reset position & size");
 	}
 
-	private @Nullable HudModule hovered(double mx, double my) {
-		List<HudModule> list = enabled();
-		for (int i = list.size() - 1; i >= 0; i--) {
-			HudModule h = list.get(i);
-			if (Render2D.hover(mx, my, h.screenX(width), h.screenY(height), h.scaledWidth(), h.scaledHeight())) return h;
-		}
-		return null;
+	private void topBar(Ui ui) {
+		GuiGraphics g = ui.g;
+		float hide = ui.anim.of("topbar-hidden", dragging != null, 14f);
+		String title = "HUD Editor";
+		int titleW = Math.round(Type.LABEL.width(title));
+		int modsW = 70, resetW = 70, doneW = 62, h = 30;
+		int w = 8 + 18 + 8 + titleW + 12 + 1 + 8 + modsW + 4 + resetW + 6 + doneW + 4;
+		int x = (width - w) / 2, y = 10 - Math.round(hide * 46);
+		Draw.shadow(g, x, y, w, h, true, 0.7f);
+		Draw.card(g, x, y, w, h, Theme.R_LG + 2, Theme.OVERLAY, Theme.BORDER_STRONG);
+		int cx = x + 8;
+		Widgets.logo(g, cx, y + 6, 18);
+		cx += 26;
+		Type.LABEL.middle(g, title, cx, y, h, Theme.TEXT);
+		cx += titleW + 12;
+		Draw.vline(g, cx, y + 8, h - 16, Theme.BORDER_STRONG);
+		cx += 8;
+		Widgets.button(ui, "mods", cx, y + 4, modsW, 22, Icon.LAYOUT_GRID, "Mods", Widgets.Variant.GHOST, () -> minecraft.setScreen(new ClickGuiScreen(this)));
+		cx += modsW + 4;
+		Widgets.button(ui, "reset-all", cx, y + 4, resetW, 22, Icon.ROTATE_CCW, "Reset", Widgets.Variant.GHOST, () -> {
+			for (HudModule m : VisualPvP.modules().hud()) m.resetPosition();
+			Toasts.show(Icon.CHECK, "Layout reset");
+		});
+		Widgets.tooltip(ui, "reset-all", ui.hover(cx, y + 4, resetW, 22), "Reset every element to the auto layout");
+		cx += resetW + 6;
+		Widgets.button(ui, "done", cx, y + 4, doneW, 22, Icon.CHECK, "Done", Widgets.Variant.PRIMARY, this::onClose);
 	}
 
-	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		double mx = event.x(), my = event.y();
-		int bw = 90, bh = 18, gap = 6;
-		int total = bw * 3 + gap * 2;
-		int bx = (width - total) / 2, by = height / 2 - 30;
-		HudModule h = hovered(mx, my);
-		if (h == null) {
-			if (Render2D.hover(mx, my, bx, by, bw, bh)) { minecraft.setScreen(new ClickGuiScreen(this)); return true; }
-			if (Render2D.hover(mx, my, bx + bw + gap, by, bw, bh)) {
-				for (HudModule m : VisualPvP.modules().hud()) m.resetPosition();
-				return true;
-			}
-			if (Render2D.hover(mx, my, bx + (bw + gap) * 2, by, bw, bh)) { onClose(); return true; }
-			return false;
+	private void hints(Ui ui) {
+		GuiGraphics g = ui.g;
+		boolean show = dragging == null && System.currentTimeMillis() - opened < 8000;
+		float a = ui.anim.of("hints", show, 6f);
+		if (a < 0.01f) return;
+		String[][] items = {{"Drag", "Move"}, {"Scroll", "Resize"}, {"Right-click", "Settings"}, {"Shift", "Free move"}};
+		float w = 12;
+		for (String[] it : items) w += Widgets.kbd(g, 0, 0, it[0], true) + 5 + Type.CAPTION.width(it[1]) + 14;
+		int bw = Math.round(w), bh = 22;
+		int x = (width - bw) / 2, y = height - bh - 12 + Math.round((1 - a) * 8);
+		Draw.card(g, x, y, bw, bh, Theme.R_LG, Colors.fade(Theme.OVERLAY, a * 0.92f), Colors.fade(Theme.BORDER, a));
+		if (a < 0.6f) return;
+		float cx = x + 10;
+		for (String[] it : items) {
+			cx += Widgets.kbd(g, cx, y + 5.5f, it[0], false) + 5;
+			Type.CAPTION.middle(g, it[1], cx, y, bh, Theme.TEXT_2);
+			cx += Type.CAPTION.width(it[1]) + 14;
 		}
-		if (event.button() == 1) {
-			minecraft.setScreen(new ClickGuiScreen(this, h));
-			return true;
-		}
-		dragging = h;
-		grabX = mx - h.screenX(width);
-		grabY = my - h.screenY(height);
-		return true;
 	}
 
-	@Override
-	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-		if (dragging == null) return false;
-		int w = dragging.scaledWidth(), h = dragging.scaledHeight();
-		int x = (int) Math.round(event.x() - grabX);
-		int y = (int) Math.round(event.y() - grabY);
+	// ------------------------------------------------------------------ dragging & snapping
+
+	private void move(HudModule h, double px, double py) {
+		int w = h.scaledWidth(), hh = h.scaledHeight();
+		int x = (int) Math.round(px - grabX);
+		int y = (int) Math.round(py - grabY);
 		guideX = -1;
 		guideY = -1;
-		boolean free = event.hasShiftDown();
-		if (!free) {
-			// screen edges and centre
+		if (!shiftDown) {
 			int[] xs = {0, width / 2 - w / 2, width - w};
-			int[] ys = {0, height / 2 - h / 2, height - h};
+			int[] ys = {0, height / 2 - hh / 2, height - hh};
 			for (int i = 0; i < 3; i++) {
 				if (Math.abs(x - xs[i]) <= SNAP) { x = xs[i]; if (i == 1) guideX = width / 2; }
 				if (Math.abs(y - ys[i]) <= SNAP) { y = ys[i]; if (i == 1) guideY = height / 2; }
 			}
-			// other elements
 			for (HudModule o : enabled()) {
-				if (o == dragging) continue;
+				if (o == h) continue;
 				int ox = o.screenX(width), oy = o.screenY(height), ow = o.scaledWidth(), oh = o.scaledHeight();
 				int[][] xPairs = {{ox, ox}, {ox + ow, ox + ow}, {ox - w, ox}, {ox + ow + 2, ox + ow}, {ox + ow - w, ox + ow}};
 				for (int[] p : xPairs) if (Math.abs(x - p[0]) <= SNAP) { x = p[0]; guideX = p[1]; }
-				int[][] yPairs = {{oy, oy}, {oy + oh + 2, oy + oh}, {oy - h - 2, oy}, {oy + oh - h, oy + oh}};
+				int[][] yPairs = {{oy, oy}, {oy + oh + 2, oy + oh}, {oy - hh - 2, oy}, {oy + oh - hh, oy + oh}};
 				for (int[] p : yPairs) if (Math.abs(y - p[0]) <= SNAP) { y = p[0]; guideY = p[1]; }
 			}
 		}
 		x = Math.max(0, Math.min(width - w, x));
-		y = Math.max(0, Math.min(height - h, y));
-		dragging.setScreenPos(x, y, width, height);
+		y = Math.max(0, Math.min(height - hh, y));
+		h.setScreenPos(x, y, width, height);
+	}
+
+	@Override
+	protected boolean onBackgroundClick(int button) {
+		selected = null;
 		return true;
 	}
 
 	@Override
-	public boolean mouseReleased(MouseButtonEvent event) {
+	public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+		shiftDown = e.hasShiftDown();
+		return super.mouseDragged(e, dx, dy);
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent e) {
 		dragging = null;
 		guideX = guideY = -1;
-		return true;
+		return super.mouseReleased(e);
 	}
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double h, double v) {
-		HudModule m = hovered(mx, my);
-		if (m != null) {
-			m.scale.set(m.scale.get() + (v > 0 ? 0.05 : -0.05));
-			return true;
+		for (int i = enabled().size() - 1; i >= 0; i--) {
+			HudModule m = enabled().get(i);
+			if (Draw.inside(mx, my, m.screenX(width), m.screenY(height), m.scaledWidth(), m.scaledHeight())) {
+				m.scale.set(m.scale.get() + (v > 0 ? 0.05 : -0.05));
+				selected = m;
+				return true;
+			}
 		}
-		return false;
+		return super.mouseScrolled(mx, my, h, v);
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
-		if (event.key() == GLFW.GLFW_KEY_ESCAPE) { onClose(); return true; }
-		return super.keyPressed(event);
+	public boolean keyPressed(KeyEvent e) {
+		if (e.key() == GLFW.GLFW_KEY_ESCAPE) {
+			if (selected != null) { selected = null; return true; }
+			onClose();
+			return true;
+		}
+		// arrow keys nudge the selected element by one pixel
+		if (selected != null) {
+			int dx = e.key() == GLFW.GLFW_KEY_LEFT ? -1 : e.key() == GLFW.GLFW_KEY_RIGHT ? 1 : 0;
+			int dy = e.key() == GLFW.GLFW_KEY_UP ? -1 : e.key() == GLFW.GLFW_KEY_DOWN ? 1 : 0;
+			if (dx != 0 || dy != 0) {
+				int step = e.hasShiftDown() ? 10 : 1;
+				int x = Math.max(0, Math.min(width - selected.scaledWidth(), selected.screenX(width) + dx * step));
+				int y = Math.max(0, Math.min(height - selected.scaledHeight(), selected.screenY(height) + dy * step));
+				selected.setScreenPos(x, y, width, height);
+				return true;
+			}
+		}
+		return super.keyPressed(e);
 	}
 }

@@ -5,10 +5,12 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.visualpvp.hud.HudModule;
+import net.visualpvp.hud.HudStyle;
 import net.visualpvp.setting.BoolSetting;
 import net.visualpvp.setting.ColorSetting;
 import net.visualpvp.setting.ModeSetting;
-import net.visualpvp.util.Render2D;
+import net.visualpvp.ui.Theme;
+import net.visualpvp.ui.Type;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,8 +21,8 @@ public class ArmorStatusModule extends HudModule {
 	private final ModeSetting durability = mode("Durability", "Percent", "Percent", "Value", "Hidden");
 	private final BoolSetting mainHand = bool("Show Main Hand", true);
 	private final BoolSetting colorCode = bool("Color By Durability", true);
-	private final BoolSetting background = bool("Background", false);
-	private final ColorSetting bgColor = color("Background Color", 0x90101018).visibleWhen(background::on);
+	private final BoolSetting background = bool("Background", true);
+	private final ColorSetting bgColor = color("Background Color", Theme.HUD_BG).visibleWhen(background::on);
 
 	public ArmorStatusModule() { super("Armor Status", "Armor pieces with durability", true, 0.90, 0.40); }
 
@@ -61,36 +63,37 @@ public class ArmorStatusModule extends HudModule {
 	}
 
 	private int labelColor(ItemStack st) {
-		if (!colorCode.on() || !st.isDamageableItem()) return 0xFFFFFFFF;
+		if (!colorCode.on() || !st.isDamageableItem()) return Theme.TEXT;
 		float f = (st.getMaxDamage() - st.getDamageValue()) / (float) st.getMaxDamage();
-		if (f > 0.6f) return 0xFF55FF55;
-		if (f > 0.3f) return 0xFFFFDD55;
-		return 0xFFFF5555;
+		if (f > 0.6f) return Theme.SUCCESS;
+		if (f > 0.3f) return Theme.WARNING;
+		return Theme.DANGER;
 	}
 
 	@Override
 	public void render(GuiGraphics g, boolean editor) {
 		List<ItemStack> list = items(editor);
 		boolean vertical = layout.is("Vertical");
-		int maxLabel = 0;
-		for (ItemStack st : list) maxLabel = Math.max(maxLabel, Render2D.width(label(st)));
-		int cellW = vertical ? 18 + (maxLabel > 0 ? maxLabel + 3 : 0) : Math.max(18, maxLabel + 2);
-		int cellH = vertical ? 17 : 28;
-		width = vertical ? cellW + 4 : list.size() * (cellW + 2) + 2;
-		height = vertical ? list.size() * cellH + 2 : cellH;
+		float maxLabel = 0;
+		for (ItemStack st : list) maxLabel = Math.max(maxLabel, Type.LABEL.width(label(st)));
+		int pad = background.on() ? 4 : 0;
+		int cellW = vertical ? 16 + (maxLabel > 0 ? Math.round(maxLabel) + 5 : 0) : Math.max(18, Math.round(maxLabel) + 4);
+		int cellH = vertical ? 18 : 28;
 		if (list.isEmpty()) { width = 20; height = 18; return; }
-		if (background.on()) Render2D.rounded(g, 0, 0, width, height, 4, bgColor.color());
+		width = vertical ? cellW + pad * 2 : list.size() * cellW + pad * 2;
+		height = vertical ? list.size() * cellH + pad * 2 - 2 : cellH + pad;
+		if (background.on()) HudStyle.panel(g, 0, 0, width, height, bgColor.color());
 		for (int i = 0; i < list.size(); i++) {
 			ItemStack st = list.get(i);
 			String lbl = label(st);
 			if (vertical) {
-				int y = 1 + i * cellH;
-				g.renderItem(st, 2, y);
-				if (!lbl.isEmpty()) Render2D.text(g, lbl, 21, y + 5, labelColor(st), true);
+				int y = pad + i * cellH;
+				g.renderItem(st, pad, y);
+				if (!lbl.isEmpty()) Type.LABEL.draw(g, lbl, pad + 21, y + (16 - Type.LABEL.cap()) / 2f, labelColor(st));
 			} else {
-				int x = 2 + i * (cellW + 2);
-				g.renderItem(st, x + (cellW - 16) / 2, 1);
-				if (!lbl.isEmpty()) Render2D.centered(g, lbl, x + cellW / 2, 19, labelColor(st), true);
+				int x = pad + i * cellW;
+				g.renderItem(st, x + (cellW - 16) / 2, pad);
+				if (!lbl.isEmpty()) Type.LABEL.centered(g, lbl, x + cellW / 2f, pad + 19, labelColor(st));
 			}
 		}
 	}

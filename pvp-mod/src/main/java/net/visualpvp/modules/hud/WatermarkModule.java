@@ -3,8 +3,11 @@ package net.visualpvp.modules.hud;
 import net.minecraft.client.gui.GuiGraphics;
 import net.visualpvp.VisualPvP;
 import net.visualpvp.hud.HudModule;
+import net.visualpvp.hud.HudStyle;
 import net.visualpvp.setting.BoolSetting;
-import net.visualpvp.util.Render2D;
+import net.visualpvp.ui.Theme;
+import net.visualpvp.ui.Type;
+import net.visualpvp.ui.Widgets;
 
 public class WatermarkModule extends HudModule {
 	private final BoolSetting showFps = bool("Show FPS", false);
@@ -14,13 +17,17 @@ public class WatermarkModule extends HudModule {
 	@Override
 	public void render(GuiGraphics g, boolean editor) {
 		String name = VisualPvP.NAME;
-		String extra = showFps.on() ? "  " + mc.getFps() + " fps" : "";
-		int w1 = Render2D.width(name), w2 = Render2D.width(extra);
-		width = w1 + w2 + 14;
-		height = 16;
-		Render2D.rounded(g, 0, 0, width, height, 4, 0xC00C0C12);
-		Render2D.gradientH(g, 3, height - 2, width - 6, 1, VisualPvP.accent(), VisualPvP.accent2());
-		Render2D.text(g, name, 7, 4, VisualPvP.accent(), true);
-		if (!extra.isEmpty()) Render2D.text(g, extra, 7 + w1, 4, 0xFFFFFFFF, true);
+		String fps = showFps.on() ? mc.getFps() + " fps" : "";
+		float w1 = Type.LABEL.width(name), w2 = fps.isEmpty() ? 0 : Type.MONO.width(fps) + 9;
+		width = Math.round(w1 + w2) + 30;
+		height = 18;
+		HudStyle.panel(g, 0, 0, width, height, 0xD00C0D11);
+		Widgets.logo(g, 4, 4, 10);
+		Type.LABEL.draw(g, name, 19, (height - Type.LABEL.cap()) / 2f, Theme.TEXT);
+		if (!fps.isEmpty()) {
+			int sx = Math.round(19 + w1 + 4);
+			net.visualpvp.ui.Draw.vline(g, sx, 5, 8, 0x26FFFFFF);
+			Type.MONO.draw(g, fps, sx + 5, (height - Type.MONO.cap()) / 2f, Theme.TEXT_2);
+		}
 	}
 }

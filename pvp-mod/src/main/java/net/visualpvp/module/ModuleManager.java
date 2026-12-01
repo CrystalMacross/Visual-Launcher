@@ -32,7 +32,7 @@ public final class ModuleManager {
 		add(new WatermarkModule().column(1));
 		add(new ArmorStatusModule().column(1));
 		add(new KeystrokesModule().column(1));
-		add(new CompassModule());
+		add(new CompassModule().column(2));
 		// PvP
 		add(new CrosshairModule());
 		add(new HitColorModule());
