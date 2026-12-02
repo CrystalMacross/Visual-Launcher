@@ -78,7 +78,7 @@ handle('win:maximize', () => win?.isMaximized() ? win.unmaximize() : win?.maximi
 handle('win:close', () => win?.close());
 handle('app:info', () => ({
 	version: app.getVersion(), legalVersion: LEGAL_VERSION, platform: process.platform,
-	msConfigured: !!config.microsoftClientId, discordConfigured: discord.available(), mcVersion: config.minecraftVersion,
+	msConfigured: !!auth.clientId(), msBuiltIn: !!config.microsoftClientId, discordConfigured: discord.available(), mcVersion: config.minecraftVersion,
 	totalMemMb: Math.floor(os.totalmem() / 1024 / 1024),
 }));
 handle('app:openExternal', (url: string) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
@@ -97,6 +97,11 @@ handle('consent:revoke', () => { consent.revoke(); discord.setEnabled(false); se
 
 // settings
 handle('settings:get', () => settings.get());
+handle('settings:setAzureClientId', (id: string) => {
+	const v = String(id ?? '').trim();
+	if (v && !auth.isValidClientId(v)) throw new Error('Das ist keine gültige Client-ID. Sie sieht aus wie 1a2b3c4d-1234-5678-9abc-def012345678.');
+	return settings.set({ azureClientId: v });
+});
 handle('settings:set', (patch: Partial<Settings>) => {
 	const s = settings.set(patch);
 	if ('discordRpc' in patch) { discord.setEnabled(s.discordRpc); if (s.discordRpc) idleActivity(); }

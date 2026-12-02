@@ -22,6 +22,8 @@ Zwei IDs kann nur der Betreiber selbst anlegen. Sie gehören in `app.config.json
 
 ### 1. Microsoft-Login (`microsoftClientId`)
 
+Die Client-ID kann entweder hier fest eingebaut oder direkt im Launcher unter *Einstellungen → Konten* eingetragen werden (ohne neuen Build; eine dort eingetragene ID hat Vorrang).
+
 1. Im [Azure-Portal](https://portal.azure.com) → *App-Registrierungen* → *Neue Registrierung*.
 2. Kontotyp: **Nur persönliche Microsoft-Konten**.
 3. Umleitungs-URI: Plattform **Öffentlicher Client/nativ (mobil und Desktop)**, URI `https://login.microsoftonline.com/common/oauth2/nativeclient`.

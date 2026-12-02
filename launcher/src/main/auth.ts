@@ -2,7 +2,7 @@ import { BrowserWindow, session } from 'electron';
 import crypto from 'node:crypto';
 import { config } from './config';
 import { getJson, HttpError } from './net';
-import { secureStore } from './store';
+import { secureStore, settings } from './store';
 
 /**
  * Microsoft account login for Minecraft: Microsoft OAuth (auth code + PKCE)
@@ -54,9 +54,20 @@ export function removeAllAccounts() { save({ accounts: [] }); }
 
 export class LoginError extends Error {}
 
-function requireClientId() {
-	if (!config.microsoftClientId)
-		throw new LoginError('Microsoft-Login ist noch nicht eingerichtet: In launcher/app.config.json fehlt die "microsoftClientId" (Azure-App). Siehe launcher/README.md.');
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The Azure app ID: entered in the launcher settings, or built in via app.config.json. */
+export function clientId(): string {
+	const own = settings.get().azureClientId;
+	return GUID.test(own) ? own : config.microsoftClientId;
+}
+
+export const isValidClientId = (id: string) => GUID.test(id.trim());
+
+function requireClientId(): string {
+	const id = clientId();
+	if (!id) throw new LoginError('Microsoft-Login ist noch nicht eingerichtet. Trage unter Einstellungen → Konten die Azure-Client-ID ein.');
+	return id;
 }
 
 const b64url = (b: Buffer) => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -67,7 +78,7 @@ function interactiveCode(parent: BrowserWindow | null, challenge: string): Promi
 		const state = b64url(crypto.randomBytes(16));
 		const url = new URL(AUTHORIZE);
 		url.search = new URLSearchParams({
-			client_id: config.microsoftClientId, response_type: 'code', redirect_uri: REDIRECT, scope: SCOPE,
+			client_id: clientId(), response_type: 'code', redirect_uri: REDIRECT, scope: SCOPE,
 			prompt: 'select_account', code_challenge: challenge, code_challenge_method: 'S256', state,
 		}).toString();
 		// a fresh in-memory session: no Microsoft cookies are kept on disk
@@ -85,7 +96,7 @@ function interactiveCode(parent: BrowserWindow | null, challenge: string): Promi
 			if (u.searchParams.get('state') !== state) return reject(new LoginError('Ungültige Antwort von Microsoft.'));
 			const code = u.searchParams.get('code');
 			if (code) resolve(code);
-			else reject(new LoginError(u.searchParams.get('error_description') || 'Anmeldung abgebrochen.'));
+			else reject(new LoginError(describeOAuthError(u.searchParams.get('error'), u.searchParams.get('error_description'))));
 		};
 		win.webContents.on('will-redirect', (_e, t) => check(t));
 		win.webContents.on('will-navigate', (_e, t) => check(t));
@@ -95,11 +106,30 @@ function interactiveCode(parent: BrowserWindow | null, challenge: string): Promi
 	});
 }
 
+function describeOAuthError(code: string | null, text: string | null): string {
+	const t = text ?? '';
+	if (/AADSTS700016/.test(t)) return 'Microsoft kennt diese Azure-Client-ID nicht. Prüfe die ID unter Einstellungen → Konten.';
+	if (/AADSTS50011/.test(t)) return 'Die Umleitungs-URI der Azure-App stimmt nicht. Trage dort "https://login.microsoftonline.com/common/oauth2/nativeclient" als Öffentlicher Client/nativ ein.';
+	if (/AADSTS50020|AADSTS9002331|unauthorized_client/.test(t + code)) return 'Die Azure-App muss "Nur persönliche Microsoft-Konten" erlauben.';
+	if (code === 'access_denied') return 'Anmeldung abgebrochen.';
+	return t.split('\r')[0] || 'Anmeldung abgebrochen.';
+}
+
 async function msToken(params: Record<string, string>) {
-	const body = new URLSearchParams({ client_id: config.microsoftClientId, redirect_uri: REDIRECT, scope: SCOPE, ...params });
-	return getJson<{ access_token: string; refresh_token: string }>(TOKEN, {
-		method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-	});
+	const body = new URLSearchParams({ client_id: clientId(), redirect_uri: REDIRECT, scope: SCOPE, ...params });
+	try {
+		return await getJson<{ access_token: string; refresh_token: string }>(TOKEN, {
+			method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+		});
+	} catch (e) {
+		if (e instanceof HttpError && e.status === 400 && /AADSTS7000218/.test(e.body))
+			throw new LoginError('In der Azure-App muss unter Authentifizierung "Öffentliche Clientflows zulassen" auf Ja stehen.');
+		if (e instanceof HttpError && e.status === 400 && params.grant_type === 'authorization_code') {
+			let d = ''; try { d = JSON.parse(e.body).error_description ?? ''; } catch {}
+			throw new LoginError(describeOAuthError(null, d));
+		}
+		throw e;
+	}
 }
 
 const XERR: Record<string, string> = {

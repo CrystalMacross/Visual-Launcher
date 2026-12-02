@@ -11,6 +11,8 @@ export interface Settings {
 	afterLaunch: 'keep' | 'minimize';
 	discordRpc: boolean;
 	showSnapshots: boolean;
+	/** Azure app (client) ID entered in the launcher; overrides app.config.json when set. */
+	azureClientId: string;
 }
 
 export interface Consent {
@@ -30,6 +32,7 @@ const defaults: Settings = {
 	afterLaunch: 'minimize',
 	discordRpc: false, // opt-in only (GDPR: consent before any data reaches Discord)
 	showSnapshots: false,
+	azureClientId: '',
 };
 
 function readJson<T>(name: string, fallback: T): T {
@@ -46,6 +49,7 @@ export const settings = {
 	set(patch: Partial<Settings>): Settings {
 		const next = { ...settings.get(), ...patch };
 		next.memoryMb = Math.max(1024, Math.min(32768, Math.round(next.memoryMb)));
+		next.azureClientId = String(next.azureClientId ?? '').trim();
 		writeJson('settings.json', next);
 		return next;
 	},

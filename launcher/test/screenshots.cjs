@@ -55,6 +55,33 @@ const os = require('os');
 	await win.waitForSelector('.md table');
 	await shot('13-legal');
 	await win.keyboard.press('Escape');
+	// Azure client ID entered in the launcher
+	await win.click('.nav-item:has-text("Einstellungen")');
+	await win.click('.settings-nav >> text=Konten');
+	await shot('14-azure-setup');
+	await win.fill('input[placeholder^="1a2b3c4d"]', 'keine-id');
+	if (!(await win.isDisabled('button:has-text("Speichern")'))) errors.push('invalid id accepted');
+	const bad = await win.evaluate(() => window.launcher.invoke('settings:setAzureClientId', 'keine-id'));
+	if (bad.ok) errors.push('invalid id saved');
+	const testId = '0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b';
+	await win.fill('input[placeholder^="1a2b3c4d"]', testId);
+	await win.click('button:has-text("Speichern")');
+	await win.waitForTimeout(500);
+	const info = await win.evaluate(() => window.launcher.invoke('app:info'));
+	if (!info.value.msConfigured) errors.push('client id not active after saving');
+	await shot('15-azure-saved');
+	// the login window must open Microsoft's page with this client ID
+	const loginPromise = win.evaluate(() => window.launcher.invoke('accounts:login'));
+	const popup = await app.waitForEvent('window', { timeout: 15000 }).catch(() => null);
+	await win.waitForTimeout(1500);
+	const urls = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(w => w.webContents.getURL()));
+	const authUrl = urls.find(u => u.includes('login.microsoftonline.com') || u.includes('login.live.com'));
+	console.log('login window ->', authUrl ? authUrl.slice(0, 120) : urls);
+	if (!authUrl || !authUrl.includes(testId)) errors.push('login window did not use the entered client id');
+	await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter(w => w.getParentWindow()).forEach(w => w.close()));
+	const res = await loginPromise;
+	console.log('login closed ->', res.error);
+	void popup;
 	// the built-in instance must exist with the bundled client jar mapping
 	const list = await win.evaluate(() => window.launcher.invoke('instances:list'));
 	const builtin = list.value.find(i => i.builtin);

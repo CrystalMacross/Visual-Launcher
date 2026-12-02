@@ -9,7 +9,7 @@ export interface Instance {
 export interface Account { id: string; name: string; skinUrl?: string; slim?: boolean; active: boolean; }
 export interface Settings {
 	memoryMb: number; javaArgs: string; width: number; height: number; fullscreen: boolean;
-	afterLaunch: 'keep' | 'minimize'; discordRpc: boolean; showSnapshots: boolean;
+	afterLaunch: 'keep' | 'minimize'; discordRpc: boolean; showSnapshots: boolean; azureClientId: string;
 }
 export interface ContentEntry { file: string; enabled: boolean; size: number; projectId?: string; title?: string; icon?: string; version?: string; }
 export interface AppInfo { version: string; legalVersion: string; msConfigured: boolean; discordConfigured: boolean; mcVersion: string; totalMemMb: number; }

@@ -10,7 +10,7 @@ const on = (ch: string) => (fn: (data: any) => void) => {
 
 const channels = [
 	'win:minimize', 'win:maximize', 'win:close', 'app:info', 'app:openExternal', 'app:legal',
-	'consent:get', 'consent:accept', 'consent:revoke', 'settings:get', 'settings:set',
+	'consent:get', 'consent:accept', 'consent:revoke', 'settings:get', 'settings:set', 'settings:setAzureClientId',
 	'accounts:list', 'accounts:login', 'accounts:select', 'accounts:remove',
 	'versions:list', 'versions:loaders',
 	'instances:list', 'instances:create', 'instances:update', 'instances:remove', 'instances:content', 'instances:toggle',

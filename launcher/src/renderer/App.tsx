@@ -24,6 +24,7 @@ interface AppState {
 	login: () => Promise<void>;
 	launch: (id: string) => Promise<void>;
 	setSettings: (p: Partial<Settings>) => Promise<void>;
+	reloadInfo: () => Promise<void>;
 }
 const Ctx = createContext<AppState>(null as any);
 export const useApp = () => useContext(Ctx);
@@ -54,7 +55,16 @@ export function App() {
 		return () => offs.forEach(o => o());
 	}, [refresh]);
 
+	const reloadInfo = useCallback(async () => { setInfo(await call('app:info')); }, []);
+
 	const login = useCallback(async () => {
+		const i = await call<AppInfo>('app:info');
+		setInfo(i);
+		if (!i.msConfigured) {
+			toast('err', 'Microsoft-Login ist noch nicht eingerichtet. Trage zuerst die Azure-Client-ID ein.');
+			go({ page: 'settings', section: 'accounts' });
+			return;
+		}
 		try {
 			const a = await call<Account>('accounts:login');
 			toast('ok', `Angemeldet als ${a.name}`);
@@ -76,7 +86,7 @@ export function App() {
 
 	const setSettings = useCallback(async (p: Partial<Settings>) => { setS(await call('settings:set', p)); }, []);
 
-	const state: AppState = { info, accounts, instances, settings, route, go, refresh, login, launch, setSettings };
+	const state: AppState = { info, accounts, instances, settings, route, go, refresh, login, launch, setSettings, reloadInfo };
 
 	return (
 		<Ctx.Provider value={state}>
@@ -98,7 +108,7 @@ export function App() {
 						{route.page === 'library' && <Library key={(route.target ?? '') + (route.type ?? '')} initialTarget={route.target} initialType={route.type as any} />}
 						{route.page === 'instances' && <Instances />}
 						{route.page === 'instance' && <InstanceView key={route.id} id={route.id} />}
-						{route.page === 'settings' && <SettingsPage section={route.section} />}
+						{route.page === 'settings' && <SettingsPage key={route.section ?? ''} section={route.section} />}
 					</main>
 				</div>
 			</div>

@@ -99,31 +99,80 @@ function GameSettings() {
 	);
 }
 
+const AZURE_REDIRECT = 'https://login.microsoftonline.com/common/oauth2/nativeclient';
+
+function AzureSetup() {
+	const { settings: s, info, reloadInfo, setSettings } = useApp();
+	const toast = useToast();
+	const [id, setId] = useState(s?.azureClientId ?? '');
+	const [busy, setBusy] = useState(false);
+	const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id.trim());
+	const save = async (value: string) => {
+		setBusy(true);
+		try {
+			await call('settings:setAzureClientId', value);
+			await setSettings({});
+			await reloadInfo();
+			toast('ok', value ? 'Azure-Client-ID gespeichert. Du kannst dich jetzt anmelden.' : 'Azure-Client-ID entfernt.');
+		} catch (e: any) { toast('err', e.message); }
+		setBusy(false);
+	};
+	const steps = [
+		<>Öffne das <a href="https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noreferrer">Azure-Portal → App-Registrierungen</a> und klicke auf <b>Neue Registrierung</b>.</>,
+		<>Name <b>3434 Launcher</b>, Kontotyp <b>Nur persönliche Microsoft-Konten</b>.</>,
+		<>Umleitungs-URI: <b>Öffentlicher Client/nativ</b> mit <span className="mono" style={{ userSelect: 'all' }}>{AZURE_REDIRECT}</span></>,
+		<>Unter <b>Authentifizierung</b> „Öffentliche Clientflows zulassen“ auf <b>Ja</b> stellen.</>,
+		<>Die <b>Anwendungs-ID (Client-ID)</b> aus der Übersicht hier einfügen.</>,
+	];
+	return (
+		<div className="setting-group">
+			<h3>Microsoft-Login einrichten</h3>
+			<div className="card">
+				<div className="setting" style={{ alignItems: 'flex-start' }}>
+					<div className="txt">
+						<b>Azure-Client-ID</b>
+						<span>{info?.msConfigured ? (s?.azureClientId ? 'Eigene ID aktiv.' : 'Im Launcher eingebaute ID aktiv.') : 'Noch nicht eingerichtet – ohne diese ID ist kein Microsoft-Login möglich.'}</span>
+					</div>
+					<input className="input mono" style={{ width: 330 }} placeholder="1a2b3c4d-1234-5678-9abc-def012345678" value={id} onChange={e => setId(e.target.value)} />
+					<button className="btn primary" disabled={busy || (!valid && id.trim() !== '') || id.trim() === (s?.azureClientId ?? '')} onClick={() => save(id.trim())}>Speichern</button>
+				</div>
+				{!info?.msConfigured ? (
+					<div className="setting" style={{ display: 'block' }}>
+						<ol className="muted" style={{ margin: 0, paddingLeft: 20, lineHeight: 1.8, fontSize: 13 }}>{steps.map((st, i) => <li key={i}>{st}</li>)}</ol>
+						<div className="notice" style={{ marginTop: 12 }}><AlertTriangle size={17} />
+							<div>Neue Azure-Apps muss Mojang einmalig für Minecraft-Logins freischalten (Antrag über Mojangs Formular für den Minecraft-API-Zugriff). Bis dahin meldet der Launcher nach der Microsoft-Anmeldung „Mojang hat die Anmeldung abgelehnt“.</div>
+						</div>
+					</div>
+				) : null}
+			</div>
+		</div>
+	);
+}
+
 function Accounts() {
 	const { accounts, login, refresh, info } = useApp();
 	return (
-		<div className="setting-group">
-			<h3>Microsoft-Konten</h3>
-			{info && !info.msConfigured ? (
-				<div className="notice" style={{ marginBottom: 12 }}><AlertTriangle size={17} />
-					<div>Der Microsoft-Login ist in diesem Build noch nicht eingerichtet (fehlende Azure-App-ID). Anleitung: <span className="mono">launcher/README.md</span></div>
-				</div>
-			) : null}
-			<div className="card">
-				{accounts.map(a => (
-					<div key={a.id} className="setting">
-						<Head skin={a.skinUrl} size={38} />
-						<div className="txt"><b>{a.name}</b><span className="mono">{a.id}</span></div>
-						{a.active ? <span className="chip accent">Aktiv</span> : <button className="btn sm" onClick={async () => { await call('accounts:select', a.id); refresh(); }}>Verwenden</button>}
-						<button className="btn sm danger" onClick={async () => { await call('accounts:remove', a.id); refresh(); }}><Trash2 size={14} />Abmelden</button>
+		<>
+			{!info?.msConfigured ? <AzureSetup /> : null}
+			<div className="setting-group">
+				<h3>Microsoft-Konten</h3>
+				<div className="card">
+					{accounts.map(a => (
+						<div key={a.id} className="setting">
+							<Head skin={a.skinUrl} size={38} />
+							<div className="txt"><b>{a.name}</b><span className="mono">{a.id}</span></div>
+							{a.active ? <span className="chip accent">Aktiv</span> : <button className="btn sm" onClick={async () => { await call('accounts:select', a.id); refresh(); }}>Verwenden</button>}
+							<button className="btn sm danger" onClick={async () => { await call('accounts:remove', a.id); refresh(); }}><Trash2 size={14} />Abmelden</button>
+						</div>
+					))}
+					<div className="setting">
+						<div className="txt"><b>Konto hinzufügen</b><span>Die Anmeldung läuft direkt bei Microsoft. Dein Passwort sieht der Launcher nie.</span></div>
+						<button className="btn primary" disabled={!info?.msConfigured} onClick={login}><LogIn size={16} />Mit Microsoft anmelden</button>
 					</div>
-				))}
-				<div className="setting">
-					<div className="txt"><b>Konto hinzufügen</b><span>Die Anmeldung läuft direkt bei Microsoft. Dein Passwort sieht der Launcher nie.</span></div>
-					<button className="btn primary" onClick={login}><LogIn size={16} />Mit Microsoft anmelden</button>
 				</div>
 			</div>
-		</div>
+			{info?.msConfigured ? <AzureSetup /> : null}
+		</>
 	);
 }
 
