@@ -1,0 +1,33 @@
+appId: net.c3434.launcher
+productName: 3434 Launcher
+copyright: Copyright © 2026 3434 Client
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: resources
+    to: .
+    filter: ["**/*"]
+asar: true
+# Installer only, no portable build
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+  artifactName: 3434-Launcher-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: 3434 Launcher
+  uninstallDisplayName: 3434 Launcher
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  license: build/license.txt
+  deleteAppDataOnUninstall: false

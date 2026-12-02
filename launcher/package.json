@@ -1,0 +1,36 @@
+{
+  "name": "3434-launcher",
+  "productName": "3434 Launcher",
+  "version": "1.0.0",
+  "description": "Launcher for the 3434 Client with Modrinth library",
+  "private": true,
+  "main": "out/main/index.js",
+  "license": "MIT",
+  "author": "3434 Client",
+  "scripts": {
+    "build:main": "node scripts/build-main.mjs",
+    "build:renderer": "vite build",
+    "build": "npm run typecheck && npm run build:main && npm run build:renderer",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder"
+  },
+  "devDependencies": {
+    "@types/adm-zip": "^0.5.8",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "electron": "^38.8.6",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.12",
+    "typescript": "5.9",
+    "vite": "^7.3.8"
+  },
+  "dependencies": {
+    "adm-zip": "^0.6.1",
+    "lucide-react": "^1.86.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

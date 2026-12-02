@@ -1,7 +1,10 @@
-name: Build Visual Launcher
+name: Build 3434 Launcher
 
 on:
   push:
+    paths:
+      - 'launcher/**'
+      - '.github/workflows/blank.yml'
     tags:
       - 'launcher-v*'
   workflow_dispatch:
@@ -39,8 +42,8 @@ jobs:
       - name: Upload EXE
         uses: actions/upload-artifact@v4
         with:
-          name: visual-launcher-windows
-          path: launcher/dist/*.exe
+          name: 3434-launcher-windows
+          path: launcher/dist/3434-Launcher-Setup-*.exe
           if-no-files-found: error
 
   release:
@@ -52,15 +55,15 @@ jobs:
       - name: Download EXE
         uses: actions/download-artifact@v4
         with:
-          name: visual-launcher-windows
+          name: 3434-launcher-windows
           path: artifacts
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Visual Launcher ${{ github.ref_name }}
+          name: 3434 Launcher ${{ github.ref_name }}
           files: artifacts/*.exe
           body: |
-            **Visual Launcher**
+            **3434 Launcher**
 
-            Windows installer for the Visual Launcher.
+            Windows-Installer für den 3434 Launcher (mit 3434 Client).
