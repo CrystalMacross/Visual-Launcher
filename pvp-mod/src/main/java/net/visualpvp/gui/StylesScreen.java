@@ -1,12 +1,12 @@
 package net.visualpvp.gui;
 
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
-import net.minecraft.world.item.ItemStack;
 import net.visualpvp.VisualPvP;
 import net.visualpvp.modules.visual.StylesModule;
 import net.visualpvp.styles.StyleCategory;
@@ -22,21 +22,22 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Styles editor in black and neon green: loadout bar, item list, style gallery and inspector.
- * The whole screen runs with a green accent so the shared widgets match.
+ * Style archive: categories on the left, a grid of style cards in the middle, an inspector on the
+ * right and the loadout across the top. Pixel font, dark navy/purple palette.
  */
 public class StylesScreen extends UiScreen {
 	private record Key(Object a, Object b) {}
 
-	// black & green palette
-	private static final int GREEN = 0xFF39FF7A, GREEN_2 = 0xFF19C25A, BG = 0xFF050706, PANEL = 0xFF0A0E0C,
-		CARD = 0xFF0E1411, CARD_HOVER = 0xFF121A16, EDGE = 0x1A39FF7A, EDGE_STRONG = 0x4039FF7A;
+	// palette
+	private static final int BG = 0xFF100E1A, PANEL = 0xFF14111F, CARD = 0xFF1C1830, CARD_HOVER = 0xFF241F3C,
+		ROW_SEL = 0xFF221D36, LINE = 0xFF2A2540, TEXT = 0xFFE2DFF0, DIM = 0xFF8E89A8, FAINT = 0xFF5D5875,
+		GREEN = 0xFF3DD68C, BUTTON = 0xFF1C1830, BUTTON_HOVER = 0xFF272140;
 
-	private static final int M = 8, TOP_H = 40, BOTTOM_H = 30;
+	private static final int TOP = 28, BOTTOM = 20;
 
 	private final @Nullable Screen parent;
 	private StyleCategory category = StyleCategory.values()[0];
-	private boolean packsTab, favoritesOnly;
+	private boolean extrasTab, themesTab, favoritesOnly;
 	private final TextField search = new TextField(24, cp -> true);
 	private @Nullable String hovered, zoomed;
 	private float scroll, scrollTarget;
@@ -50,31 +51,17 @@ public class StylesScreen extends UiScreen {
 	}
 
 	@Override
-	protected void init() {
-		Theme.overrideAccent(GREEN, GREEN_2);
-	}
-
-	@Override
-	public void removed() {
-		Theme.clearAccentOverride();
-		StylePreviews.clear();
-	}
-
-	@Override
-	protected float entranceScale() { return 0.985f; }
+	protected float entranceScale() { return 1f; }
 
 	@Override
 	public void onClose() {
+		StylePreviews.clear();
 		minecraft.setScreen(parent);
 	}
 
 	@Override
 	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
 		g.fill(0, 0, width, height, BG);
-		int big = Math.max(width, height);
-		Draw.glow(g, Math.round(width * 0.1f), -big / 8, big / 2, 0x1A39FF7A);
-		Draw.glow(g, Math.round(width * 0.95f), height + big / 10, big / 2, 0x1219C25A);
-		Draw.dots(g, 0, 0, width, height, 0x0AFFFFFF);
 	}
 
 	@Override
@@ -84,145 +71,152 @@ public class StylesScreen extends UiScreen {
 		Toasts.show(n > 0 ? Icon.CHECK : Icon.INFO, n > 0 ? n + (n == 1 ? " pack uploaded" : " packs uploaded") : "Only .zip files can be uploaded");
 	}
 
-	/** Rounded glass panel with a faint green edge. */
-	private static void panel(GuiGraphics g, int x, int y, int w, int h) {
-		Draw.shadow(g, x, y, w, h, false, 0.5f);
-		Draw.round(g, x, y, w, h, Theme.R_LG + 2, Theme.glass(PANEL));
-		Draw.border(g, x, y, w, h, Theme.R_LG + 2, EDGE);
+	// ================================================================== text helpers (pixel font)
+
+	private Font f() { return font; }
+
+	private void text(GuiGraphics g, String s, int x, int y, int color) { g.drawString(font, s, x, y, color, false); }
+
+	private void textRight(GuiGraphics g, String s, int right, int y, int color) { text(g, s, right - font.width(s), y, color); }
+
+	private void textCenter(GuiGraphics g, String s, int cx, int y, int color) { text(g, s, cx - font.width(s) / 2, y, color); }
+
+	private String fit(String s, int max) {
+		if (font.width(s) <= max) return s;
+		while (s.length() > 1 && font.width(s + "..") > max) s = s.substring(0, s.length() - 1);
+		return s + "..";
+	}
+
+	/** Uppercase tab with an accent underline when active. */
+	private boolean tab(Ui ui, Object id, String label, int x, int y, boolean active, Runnable action) {
+		int w = font.width(label);
+		boolean hov = ui.clickable(id, x - 2, y - 2, w + 4, 13, (b, mx, my) -> action.run());
+		text(ui.g, label, x, y, active ? Theme.accent() : hov ? TEXT : DIM);
+		if (active) Draw.rect(ui.g, x, y + 10, w, 2, Theme.accent());
+		return hov;
+	}
+
+	/** Flat pixel-font button. */
+	private void button(Ui ui, Object id, String label, int x, int y, int w, int h, int bg, int fg, Runnable action) {
+		boolean hov = ui.clickable(id, x, y, w, h, (b, mx, my) -> action.run());
+		Draw.rect(ui.g, x, y, w, h, hov ? Colors.shade(bg, 0.12f) : bg);
+		ui.g.renderOutline(x, y, w, h, hov ? Theme.accent(0x90) : LINE);
+		textCenter(ui.g, label, x + w / 2, y + (h - 8) / 2, fg);
 	}
 
 	// ================================================================== layout
 
 	@Override
 	protected void build(Ui ui) {
+		GuiGraphics g = ui.g;
 		hovered = null;
-		int side = Math.max(118, Math.min(160, Math.round(width * 0.24f)));
-		int inspector = width >= 420 ? Math.max(120, Math.min(180, Math.round(width * 0.26f))) : 0;
-		int top = TOP_H, bottom = height - BOTTOM_H;
+		int tabs = font.width("COLLECTIONS") + font.width("EXTRAS") + 26;
+		int side = Math.max(tabs, Math.min(150, Math.round(width * 0.24f)));
+		int inspectorMin = font.width("INSPECTOR") + font.width("THEMES") + 30;
+		int inspector = width >= 400 ? Math.max(inspectorMin, Math.min(170, Math.round(width * 0.24f))) : 0;
 
 		topBar(ui);
-		panel(ui.g, M, top, side, bottom - top);
-		sidebar(ui, M, top, side, bottom - top);
-		int cx = M + side + M, cw = width - cx - M - (inspector > 0 ? inspector + M : 0);
-		panel(ui.g, cx, top, cw, bottom - top);
-		gallery(ui, cx, top, cw, bottom - top);
+		Draw.hline(g, 0, TOP, width, LINE);
+		Draw.rect(g, 0, TOP + 1, side, height - TOP - BOTTOM - 1, PANEL);
+		Draw.vline(g, side, TOP + 1, height - TOP - BOTTOM - 1, LINE);
+		sidebar(ui, 0, TOP + 1, side, height - TOP - BOTTOM - 1);
 		if (inspector > 0) {
-			int ix = width - M - inspector;
-			panel(ui.g, ix, top, inspector, bottom - top);
-			inspector(ui, ix, top, inspector, bottom - top);
+			Draw.rect(g, width - inspector, TOP + 1, inspector, height - TOP - BOTTOM - 1, PANEL);
+			Draw.vline(g, width - inspector - 1, TOP + 1, height - TOP - BOTTOM - 1, LINE);
+			inspector(ui, width - inspector, TOP + 1, inspector, height - TOP - BOTTOM - 1);
 		}
-		bottomBar(ui, bottom);
+		center(ui, side + 1, TOP + 1, width - side - inspector - 2, height - TOP - BOTTOM - 1);
+		Draw.hline(g, 0, height - BOTTOM - 1, width, LINE);
+		bottomBar(ui);
 		if (zoomed != null) zoom(ui);
 	}
 
-	// ------------------------------------------------------------------ top: brand + loadout
+	// ------------------------------------------------------------------ top: logo + loadout
 
 	private void topBar(Ui ui) {
 		GuiGraphics g = ui.g;
-		Widgets.logo(g, M, 10, 22);
-		Type.HEADING.draw(g, "Styles", M + 30, 12, Theme.TEXT);
-		Type.CAPTION.draw(g, "Texture loadout", M + 30, 25, Theme.TEXT_3);
+		Widgets.logo(g, 6, 6, 16);
+		text(g, "3434", 27, 6, TEXT);
+		text(g, "STYLE ARCHIVE", 27, 16, DIM);
 
 		StyleCategory[] cats = StyleCategory.values();
-		int slot = 22, gap = 4;
-		int barW = cats.length * slot + (cats.length - 1) * gap + 12;
-		int bx = Math.max(M + 110, (width - barW) / 2), by = 8;
-		Draw.round(g, bx, by, barW, slot + 8, Theme.R_LG + 2, Theme.glass(PANEL));
-		Draw.border(g, bx, by, barW, slot + 8, Theme.R_LG + 2, EDGE);
+		int slot = 18, gap = 3;
+		int total = cats.length * slot + (cats.length - 1) * gap;
+		int x0 = Math.max(110, (width - total) / 2);
+		text(g, "LOADOUT", x0 + (total - font.width("LOADOUT")) / 2, 1, FAINT);
 		for (int i = 0; i < cats.length; i++) {
 			StyleCategory c = cats[i];
-			int x = bx + 6 + i * (slot + gap), y = by + 4;
-			boolean sel = c == category && !packsTab;
+			int x = x0 + i * (slot + gap), y = 9;
 			boolean hov = ui.clickable(new Key("loadout", c), x, y, slot, slot, (b, mx, my) -> select(c));
-			float t = ui.anim.of(new Key("loadout-h", c), hov || sel, 20f);
-			if (t > 0.01f) Draw.round(g, x, y, slot, slot, Theme.R_MD, Colors.fade(0x2239FF7A, t));
-			if (sel) Draw.border(g, x, y, slot, slot, Theme.R_MD, EDGE_STRONG);
-			StylePreviews.draw(g, c, StyleManager.selected(c), x + 3, y + 3, 16);
-			if (!StyleManager.DEFAULT.equals(StyleManager.selected(c))) Draw.circle(g, x + slot - 3, y + 3, 1.6f, GREEN);
-			if (hov) Widgets.tooltip(ui, new Key("loadout-tip", c), true, c.title + "  ·  " + StyleManager.displayName(StyleManager.selected(c)));
-		}
-
-		int sw = Math.min(150, Math.max(90, width - (bx + barW) - M * 2 - 4));
-		if (bx + barW + M + 90 < width - M) {
-			Widgets.textField(ui, search, width - M - sw, 13, sw, 20, Icon.SEARCH, "Search styles", null);
+			if (hov) Draw.rect(g, x, y, slot, slot, CARD_HOVER);
+			StylePreviews.draw(g, c, StyleManager.selected(c), x + 1, y + 1, 16);
+			if (c == category && !extrasTab) Draw.rect(g, x + 2, y + slot + 0, slot - 4, 1, Theme.accent());
+			if (hov) Widgets.tooltip(ui, new Key("loadout-tip", c), true, c.title + ": " + StyleManager.displayName(StyleManager.selected(c)));
 		}
 	}
 
 	private void select(StyleCategory c) {
 		category = c;
-		packsTab = false;
+		extrasTab = false;
 		scroll = scrollTarget = 0;
 	}
 
-	// ------------------------------------------------------------------ left: items / packs
+	// ------------------------------------------------------------------ left: collections / extras
 
 	private void sidebar(Ui ui, int x, int y, int w, int h) {
 		GuiGraphics g = ui.g;
-		Widgets.segmented(ui, "side-tabs", x + 8, y + 8, w - 16, 20, List.of("Items", "Packs"), packsTab ? "Packs" : "Items",
-			v -> packsTab = v.equals("Packs"));
-		int ry = y + 36;
-		if (packsTab) {
-			packs(ui, x, ry, w, y + h - ry);
+		tab(ui, "tab-collections", "COLLECTIONS", x + 8, y + 7, !extrasTab, () -> extrasTab = false);
+		tab(ui, "tab-extras", "EXTRAS", x + w - 8 - font.width("EXTRAS"), y + 7, extrasTab, () -> extrasTab = true);
+		int ry = y + 24;
+		if (extrasTab) {
+			extras(ui, x, ry, w, y + h - ry);
 			return;
 		}
 		StyleCategory[] cats = StyleCategory.values();
-		int rowH = Math.max(12, Math.min(24, (y + h - ry - 6) / cats.length));
-		float iconScale = rowH >= 20 ? 1f : (rowH - 4) / 16f;
+		int rowH = Math.max(14, Math.min(19, (y + h - ry - 4) / cats.length));
 		for (StyleCategory c : cats) {
 			boolean sel = c == category;
-			boolean hov = ui.clickable(new Key("cat", c), x + 6, ry, w - 12, rowH - 2, (b, mx, my) -> select(c));
-			float t = ui.anim.of(new Key("cat-h", c), hov, 22f), s = ui.anim.of(new Key("cat-s", c), sel, 18f);
-			if (s > 0.01f) {
-				Draw.round(g, x + 6, ry, w - 12, rowH - 2, Theme.R_MD, Colors.fade(0x1E39FF7A, s));
-				Draw.border(g, x + 6, ry, w - 12, rowH - 2, Theme.R_MD, Colors.fade(EDGE_STRONG, s));
-			} else if (t > 0.01f) {
-				Draw.round(g, x + 6, ry, w - 12, rowH - 2, Theme.R_MD, Colors.withAlpha(0xFFFFFF, Math.round(10 * t)));
+			boolean hov = ui.clickable(new Key("cat", c), x + 2, ry, w - 4, rowH, (b, mx, my) -> select(c));
+			if (sel) {
+				Draw.rect(g, x + 2, ry, w - 4, rowH, ROW_SEL);
+				Draw.rect(g, x + 2, ry + 2, 2, rowH - 4, Theme.accent());
+			} else if (hov) {
+				Draw.rect(g, x + 2, ry, w - 4, rowH, 0x10FFFFFF);
 			}
-			var pose = g.pose();
-			pose.pushMatrix();
-			pose.translate(x + 11, ry + (rowH - 2 - 16 * iconScale) / 2f);
-			pose.scale(iconScale, iconScale);
-			g.renderItem(new ItemStack(c.icon), 0, 0);
-			pose.popMatrix();
-			Type.LABEL.middle(g, Type.LABEL.ellipsize(c.title, w - 70), x + 32, ry, rowH - 2, sel ? Theme.TEXT : Colors.lerp(Theme.TEXT_2, Theme.TEXT, t));
+			g.renderItem(new net.minecraft.world.item.ItemStack(c.icon), x + 7, ry + (rowH - 16) / 2);
+			text(g, fit(c.title, w - 50), x + 27, ry + (rowH - 8) / 2, sel ? TEXT : hov ? TEXT : 0xFFC9C5DA);
 			String n = String.valueOf(StyleManager.styles(c).size());
-			int pw = Math.round(Type.MONO.width(n)) + 8;
-			Draw.round(g, x + w - 12 - pw, ry + (rowH - 2 - 10) / 2, pw, 10, 5, sel ? 0x3339FF7A : 0x14FFFFFF);
-			Type.MONO.draw(g, n, x + w - 12 - pw + 4, ry + (rowH - 2 - Type.MONO.cap()) / 2f, sel ? GREEN : Theme.TEXT_3);
+			textRight(g, n, x + w - 8, ry + (rowH - 8) / 2, sel ? Theme.accent() : DIM);
 			ry += rowH;
 		}
 	}
 
-	private void packs(Ui ui, int x, int y, int w, int h) {
+	/** Extras tab: the uploaded packs. */
+	private void extras(Ui ui, int x, int y, int w, int h) {
 		GuiGraphics g = ui.g;
-		boolean hov = ui.clickable("drop", x + 8, y, w - 16, 40, (b, mx, my) -> Util.getPlatform().openPath(StyleManager.folder()));
-		float t = ui.anim.of("drop-h", hov, 18f);
-		Draw.round(g, x + 8, y, w - 16, 40, Theme.R_LG, Colors.lerp(0x0C39FF7A, 0x1839FF7A, t));
-		Draw.border(g, x + 8, y, w - 16, 40, Theme.R_LG, Colors.lerp(EDGE, EDGE_STRONG, t));
-		Icon.PLUS.draw(g, x + 16, y + 9, 10, GREEN);
-		Type.LABEL.draw(g, "Upload .zip", x + 30, y + 10, Theme.TEXT);
-		Type.CAPTION.draw(g, Type.CAPTION.ellipsize("Drop packs or click", w - 46), x + 30, y + 23, Theme.TEXT_3);
-		int ry = y + 48;
+		text(g, "PACKS", x + 8, y, Theme.accent());
+		Draw.hline(g, x + 8 + font.width("PACKS") + 4, y + 4, w - 20 - font.width("PACKS"), LINE);
+		int ry = y + 14;
 		if (StyleManager.packs().isEmpty()) {
-			Type.BODY.centered(g, "No packs yet", x + w / 2f, ry + 8, Theme.TEXT_3);
+			text(g, "No packs yet", x + 8, ry, DIM);
+			text(g, fit("Drop .zip files here", w - 12), x + 8, ry + 11, FAINT);
 			return;
 		}
 		for (StyleManager.StylePack p : StyleManager.packs()) {
-			if (ry + 28 > y + h) break;
-			Draw.card(g, x + 8, ry, w - 16, 28, Theme.R_MD, Theme.glass(CARD), EDGE);
-			Type.LABEL.draw(g, Type.LABEL.ellipsize(p.name(), w - 50), x + 15, ry + 6, Theme.TEXT);
-			int used = (int) p.counts().values().stream().filter(c -> c > 0).count();
-			Type.CAPTION.draw(g, used + (used == 1 ? " item" : " items"), x + 15, ry + 17, used == 0 ? Theme.WARNING : Theme.TEXT_3);
-			Widgets.button(ui, new Key("del", p.fileName()), x + w - 30, ry + 5, 18, 18, Icon.X, "", Widgets.Variant.DANGER, () -> {
+			if (ry > y + h - 14) break;
+			text(g, fit(p.name(), w - 30), x + 8, ry, TEXT);
+			int bx = x + w - 18;
+			boolean hov = ui.clickable(new Key("del", p.fileName()), bx - 2, ry - 2, 12, 12, (b, mx, my) -> {
 				StyleManager.delete(p);
 				StylePreviews.clear();
 				Toasts.show(Icon.X, p.name() + " removed");
 			});
-			ry += 32;
+			text(g, "x", bx + 1, ry, hov ? Theme.DANGER : FAINT);
+			ry += 12;
 		}
 	}
 
-	// ------------------------------------------------------------------ middle: gallery
+	// ------------------------------------------------------------------ middle: style grid
 
 	private List<String> visibleStyles() {
 		String q = search.text.toLowerCase(Locale.ROOT).trim();
@@ -235,94 +229,89 @@ public class StylesScreen extends UiScreen {
 		return list;
 	}
 
-	private void gallery(Ui ui, int x, int y, int w, int h) {
+	private void center(Ui ui, int x, int y, int w, int h) {
 		GuiGraphics g = ui.g;
-		int p = 12;
-		g.renderItem(new ItemStack(category.icon), x + p, y + 11);
-		Type.HEADING.draw(g, category.title, x + p + 22, y + 11, Theme.TEXT);
+		int p = 10;
+		String active = StyleManager.displayName(StyleManager.selected(category));
 		int count = StyleManager.styles(category).size();
-		String sub = count + (count == 1 ? " style" : " styles") + "  ·  " + StyleManager.displayName(StyleManager.selected(category));
-		Type.CAPTION.draw(g, Type.CAPTION.ellipsize(sub, w - p * 2 - 22), x + p + 22, y + 24, Theme.TEXT_3);
-		String favLabel = "Favorites " + StyleManager.favoriteCount(category);
-		int segW = Math.round(Type.LABEL.width("All") + Type.LABEL.width(favLabel)) + 40;
-		boolean stacked = w - p * 2 - 22 - segW < Type.HEADING.width(category.title) + 24;
-		int headerH = 38;
-		if (stacked) {
-			Widgets.segmented(ui, "filter", x + p, y + 36, w - p * 2, 18, List.of("All", favLabel), favoritesOnly ? favLabel : "All",
-				v -> { favoritesOnly = !v.equals("All"); scrollTarget = 0; });
-			headerH = 60;
-		} else {
-			Widgets.segmented(ui, "filter", x + w - p - segW, y + 10, segW, 20, List.of("All", favLabel), favoritesOnly ? favLabel : "All",
-				v -> { favoritesOnly = !v.equals("All"); scrollTarget = 0; });
-		}
-		Draw.hline(g, x + 1, y + headerH, w - 2, EDGE);
+		text(g, category.title, x + p, y + 7, TEXT);
+		text(g, fit(count + (count == 1 ? " style" : " styles") + " - " + active, w / 2), x + p, y + 18, DIM);
 
-		int top = y + headerH + 8, bottom = y + h - 6;
+		// filters (right) and search (middle)
+		String favLabel = "★ Favorites " + StyleManager.favoriteCount(category);
+		int fx = x + w - p - font.width(favLabel);
+		tab(ui, "fav", favLabel, fx, y + 7, favoritesOnly, () -> { favoritesOnly = true; scrollTarget = 0; });
+		tab(ui, "all", "All", fx - 10 - font.width("All"), y + 7, !favoritesOnly, () -> { favoritesOnly = false; scrollTarget = 0; });
+		int sw = Math.min(120, w / 2 - 20);
+		Widgets.textField(ui, search, x + w - p - sw, y + 18, sw, 14, Icon.SEARCH, "Search", null);
+
+		int sy = y + 38;
+		String section = category.title.toUpperCase(Locale.ROOT) + (category.title.endsWith("s") ? "" : "S");
+		text(g, section, x + p, sy, Theme.accent());
+		Draw.hline(g, x + p + font.width(section) + 6, sy + 4, w - p * 2 - font.width(section) - 6, LINE);
+
+		// grid
+		int top = sy + 13, bottom = y + h - 4;
 		int cw = w - p * 2;
-		int gap = 8;
-		int cols = Math.max(2, Math.min(4, (cw + gap) / 84));
+		int cols = Math.max(2, Math.min(4, (cw + 6) / 76));
+		int gap = 6;
 		int cardW = (cw - gap * (cols - 1)) / cols;
-		int cardH = cardW + 22;
+		int prevH = Math.round(cardW * 0.72f);
+		int cellH = prevH + 14;
 		List<String> list = visibleStyles();
 		int rows = (list.size() + cols - 1) / cols;
-		int content = rows * (cardH + gap);
+		int content = rows * (cellH + gap);
 		scrollTarget = Math.max(0, Math.min(Math.max(0, content - (bottom - top)), scrollTarget));
-		scroll = ui.anim.to("gallery-scroll", scrollTarget, 18f);
-		ui.scrollable("gallery", x, top, w, bottom - top, a -> scrollTarget -= (float) a * 32);
-		ui.pushClip(x + 1, top - 2, w - 2, bottom - top + 2);
+		scroll = ui.anim.to("grid-scroll", scrollTarget, 18f);
+		ui.scrollable("grid", x, top, w, bottom - top, a -> scrollTarget -= (float) a * 30);
+		ui.pushClip(x, top, w, bottom - top);
 		String applied = StyleManager.selected(category);
 		for (int i = 0; i < list.size(); i++) {
 			String style = list.get(i);
 			int cx = x + p + (i % cols) * (cardW + gap);
-			int cy = top + (i / cols) * (cardH + gap) - Math.round(scroll);
-			if (cy + cardH < top || cy > bottom) continue;
-			card(ui, style, cx, cy, cardW, cardH, style.equals(applied));
+			int cy = top + (i / cols) * (cellH + gap) - Math.round(scroll);
+			if (cy + cellH < top || cy > bottom) continue;
+			card(ui, style, cx, cy, cardW, prevH, style.equals(applied));
 		}
 		if (list.isEmpty()) {
-			Type.LABEL.centered(g, favoritesOnly ? "No favorites yet" : "No styles found", x + w / 2f, top + 24, Theme.TEXT_2);
-			Type.CAPTION.centered(g, favoritesOnly ? "Star a style to pin it here" : "Upload a pack in the Packs tab", x + w / 2f, top + 38, Theme.TEXT_3);
+			textCenter(g, favoritesOnly ? "No favorites yet" : "No styles found", x + w / 2, top + 20, DIM);
 		}
 		ui.popClip();
-		Widgets.scrollbar(ui, "gallery-bar", x + w - 5, top, bottom - top, scroll, content, ui.hover(x, top, w, bottom - top));
+		// scrollbar
+		if (content > bottom - top) {
+			int barH = Math.max(14, (bottom - top) * (bottom - top) / content);
+			int barY = top + Math.round((bottom - top - barH) * (scroll / (content - (bottom - top))));
+			Draw.rect(g, x + w - 3, barY, 2, barH, Theme.accent(0xA0));
+		}
 	}
 
-	private void card(Ui ui, String style, int x, int y, int w, int h, boolean active) {
+	private void card(Ui ui, String style, int x, int y, int w, int prevH, boolean active) {
 		GuiGraphics g = ui.g;
-		boolean hov = ui.clickable(new Key("card", style), x, y, w, h, (b, mx, my) -> {
-			if (b == 1) zoomed = style; else apply(style);
+		boolean hov = ui.clickable(new Key("card", style), x, y, w, prevH + 14, (b, mx, my) -> {
+			if (b == 1) zoomed = style;
+			else apply(style);
 		});
 		if (hov) hovered = style;
-		float t = ui.anim.of(new Key("card-h", style), hov, 20f);
-		float a = ui.anim.of(new Key("card-a", style), active, 14f);
-		int lift = Math.round(t * 2);
-		int cy = y - lift;
-		if (t > 0.01f || a > 0.01f) Draw.shadow(g, x, cy, w, h, false, 0.5f * Math.max(t, a));
-		Draw.round(g, x, cy, w, h, Theme.R_LG, Colors.lerp(Theme.glass(CARD), Theme.glass(CARD_HOVER), t));
-		// preview stage with a green glow behind the active style
-		int stage = w - 8;
-		Draw.round(g, x + 4, cy + 4, stage, stage, Theme.R_MD, 0xFF070A08);
-		if (a > 0.01f) Draw.glow(g, x + w / 2, cy + 4 + stage / 2, stage / 2 + 6, Colors.fade(0x5539FF7A, a));
-		int size = Math.round(stage * 0.72f);
-		StylePreviews.draw(g, category, style, x + (w - size) / 2, cy + 4 + (stage - size) / 2, size);
-		Draw.border(g, x, cy, w, h, Theme.R_LG, Colors.lerp(Colors.lerp(EDGE, EDGE_STRONG, t), GREEN, a));
-
-		// badges
+		Draw.rect(g, x, y, w, prevH, hov ? CARD_HOVER : CARD);
 		if (active) {
-			int bw = Math.round(Type.CAPTION.width("ACTIVE")) + 10;
-			Draw.round(g, x + 8, cy + 8, bw, 11, 5, GREEN);
-			Type.CAPTION.middle(g, "ACTIVE", x + 13, cy + 8, 11, 0xFF04140A);
-		} else if (!StyleManager.DEFAULT.equals(style) && StyleManager.pack(style).map(StyleManager.StylePack::isNew).orElse(false)) {
-			int bw = Math.round(Type.CAPTION.width("NEW")) + 10;
-			Draw.round(g, x + 8, cy + 8, bw, 11, 5, 0xCC0A0E0C);
-			Draw.border(g, x + 8, cy + 8, bw, 11, 5, EDGE_STRONG);
-			Type.CAPTION.middle(g, "NEW", x + 13, cy + 8, 11, GREEN);
+			g.renderOutline(x, y, w, prevH, Theme.accent());
+			g.renderOutline(x + 1, y + 1, w - 2, prevH - 2, Theme.accent(0x60));
+		} else if (hov) {
+			g.renderOutline(x, y, w, prevH, Theme.accent(0x70));
 		}
-		boolean fav = StyleManager.isFavorite(category, style);
-		if (fav || t > 0.01f) {
-			boolean sh = ui.clickable(new Key("star", style), x + w - 20, cy + 6, 14, 14, (b, mx, my) -> StyleManager.toggleFavorite(category, style));
-			Icon.STAR.draw(g, x + w - 19, cy + 7, 10, fav ? 0xFFF5D547 : Colors.fade(sh ? Theme.TEXT : Theme.TEXT_3, Math.max(t, fav ? 1 : 0)));
+		boolean vanilla = StyleManager.DEFAULT.equals(style);
+		int size = vanilla ? Math.min(20, prevH / 3) : Math.min(prevH - 10, w - 14);
+		int py = vanilla ? y + prevH / 2 - size + 2 : y + (prevH - size) / 2;
+		StylePreviews.draw(g, category, style, x + (w - size) / 2, py, size);
+		if (vanilla) textCenter(g, "Vanilla", x + w / 2, py + size + 3, DIM);
+		if (active) Draw.rect(g, x + 4, y + 4, 3, 3, GREEN);
+		if (!vanilla && StyleManager.pack(style).map(StyleManager.StylePack::isNew).orElse(false)) {
+			int bw = font.width("NEW") + 4;
+			Draw.rect(g, x + 3, y + 3, bw, 9, Theme.accent());
+			text(g, "NEW", x + 5, y + 4, 0xFFFFFFFF);
 		}
-		Type.LABEL.draw(g, Type.LABEL.ellipsize(StyleManager.displayName(style), w - 14), x + 7, cy + stage + 9, active ? GREEN : Theme.TEXT);
+		if (StyleManager.isFavorite(category, style)) textRight(g, "★", x + w - 3, y + 3, 0xFFF5C542);
+		textCenter(g, fit(StyleManager.displayName(style), w), x + w / 2, y + prevH + 4, active ? Theme.accent() : hov ? TEXT : 0xFFC9C5DA);
 	}
 
 	private void apply(String style) {
@@ -330,134 +319,157 @@ public class StylesScreen extends UiScreen {
 		StylesModule module = VisualPvP.get(StylesModule.class);
 		if (!module.isEnabled()) module.restoreEnabled(true);
 		int files = StyleManager.apply(true);
-		Toasts.show(Icon.CHECK, category.title + " → " + StyleManager.displayName(style) + (files == 0 && !StyleManager.DEFAULT.equals(style) ? " (no files)" : ""));
+		Toasts.show(Icon.CHECK, category.title + ": " + StyleManager.displayName(style) + (files == 0 && !StyleManager.DEFAULT.equals(style) ? " (no files)" : ""));
 	}
 
-	// ------------------------------------------------------------------ right: inspector
+	// ------------------------------------------------------------------ right: inspector / themes
 
 	private void inspector(Ui ui, int x, int y, int w, int h) {
 		GuiGraphics g = ui.g;
-		int p = 10;
-		String style = hovered != null ? hovered : StyleManager.selected(category);
-		boolean active = style.equals(StyleManager.selected(category));
-		Widgets.sectionLabel(g, x + p, y + 12, "Inspector");
-		int box = w - p * 2;
-		int boxH = Math.min(box, h - 118);
-		int by = y + 26;
-		Draw.round(g, x + p, by, box, boxH, Theme.R_LG, 0xFF070A08);
-		Draw.glow(g, x + w / 2, by + boxH / 2, box / 2 + 10, active ? 0x4439FF7A : 0x1A39FF7A);
-		Draw.border(g, x + p, by, box, boxH, Theme.R_LG, active ? EDGE_STRONG : EDGE);
-		int size = Math.min(boxH, box) - 20;
-		StylePreviews.draw(g, category, style, x + p + (box - size) / 2, by + (boxH - size) / 2, size);
-
-		int iy = by + boxH + 10;
-		Type.HEADING.draw(g, Type.HEADING.ellipsize(StyleManager.displayName(style), box), x + p, iy, Theme.TEXT);
-		iy += 16;
-		int bw = Widgets.badge(g, x + p, iy, active ? "Active" : "Not applied", active ? GREEN : Theme.TEXT_3);
-		String desc = StyleManager.DEFAULT.equals(style) ? "Default look" : StyleManager.pack(style)
-			.map(pk -> pk.counts().getOrDefault(category, 0) + " files").orElse("");
-		Type.CAPTION.draw(g, Type.CAPTION.ellipsize(desc, box - bw - 6), x + p + bw + 6, iy + 3, Theme.TEXT_3);
-
-		int ay = y + h - 54;
-		String target = style;
-		if (active) {
-			Widgets.button(ui, "applied", x + p, ay, box, 22, Icon.CHECK, "Applied", Widgets.Variant.SECONDARY, () -> {});
-		} else {
-			Widgets.button(ui, "apply", x + p, ay, box, 22, Icon.ZAP, "Apply", Widgets.Variant.PRIMARY, () -> apply(target));
+		int p = 8;
+		tab(ui, "tab-inspector", "INSPECTOR", x + p, y + 7, !themesTab, () -> themesTab = false);
+		tab(ui, "tab-themes", "THEMES", x + p + font.width("INSPECTOR") + 12, y + 7, themesTab, () -> themesTab = true);
+		if (themesTab) {
+			themes(ui, x + p, y + 26, w - p * 2);
+			return;
 		}
+		String style = hovered != null ? hovered : StyleManager.selected(category);
+		int box = w - p * 2;
+		int by = y + 24;
+		int boxH = Math.min(box, h - 110);
+		Draw.rect(g, x + p, by, box, boxH, CARD);
+		g.renderOutline(x + p, by, box, boxH, Theme.accent());
+		boolean vanilla = StyleManager.DEFAULT.equals(style);
+		int size = vanilla ? Math.min(24, boxH / 3) : Math.min(boxH - 16, box - 16);
+		int py = vanilla ? by + boxH / 2 - size + 4 : by + (boxH - size) / 2;
+		StylePreviews.draw(g, category, style, x + p + (box - size) / 2, py, size);
+		if (vanilla) textCenter(g, "Vanilla", x + w / 2, py + size + 3, DIM);
+
+		int iy = by + boxH + 8;
+		boolean active = style.equals(StyleManager.selected(category));
+		int nx = x + p;
+		if (active) {
+			int bw = font.width("ACTIVE") + 6;
+			Draw.rect(g, nx, iy - 1, bw, 11, 0x333DD68C);
+			text(g, "ACTIVE", nx + 3, iy + 1, GREEN);
+			nx += bw + 5;
+		}
+		text(g, fit(StyleManager.displayName(style), x + w - p - nx), nx, iy + 1, TEXT);
+		String desc = vanilla ? "Default look" : StyleManager.pack(style)
+			.map(pk -> pk.counts().getOrDefault(category, 0) + " files from " + pk.fileName()).orElse("");
+		text(g, fit(desc, box), x + p, iy + 14, DIM);
+
+		int hy = y + h - 34;
+		textCenter(g, fit("Left-click a style to apply", box), x + w / 2, hy, FAINT);
+		String target = hovered != null ? hovered : StyleManager.selected(category);
 		int half = (box - 6) / 2;
-		Widgets.button(ui, "zoom", x + p, ay + 26, half, 20, Icon.ZOOM_IN, "Zoom", Widgets.Variant.GHOST, () -> zoomed = target);
+		button(ui, "zoom", "ZOOM", x + p, hy + 12, half, 14, BUTTON, DIM, () -> zoomed = target);
 		boolean fav = StyleManager.isFavorite(category, target);
-		Widgets.button(ui, "fav", x + p + half + 6, ay + 26, box - half - 6, 20, Icon.STAR, fav ? "Saved" : "Favorite", Widgets.Variant.GHOST,
-			() -> StyleManager.toggleFavorite(category, target));
+		button(ui, "favorite", fav ? "★ FAVORITE" : "FAVORITE", x + p + half + 6, hy + 12, box - half - 6, 14, BUTTON,
+			fav ? 0xFFF5C542 : DIM, () -> StyleManager.toggleFavorite(category, target));
+	}
+
+	private void themes(Ui ui, int x, int y, int w) {
+		GuiGraphics g = ui.g;
+		text(g, "ACCENT", x, y, DIM);
+		int[] colors = {0xFF8B5CF6, 0xFF6366F1, 0xFF3B82F6, 0xFF06B6D4, 0xFF10B981, 0xFFF59E0B, 0xFFEF4444, 0xFFEC4899};
+		int s = 16, gap = 5, cols = Math.max(1, (w + gap) / (s + gap));
+		for (int i = 0; i < colors.length; i++) {
+			int c = colors[i];
+			int sx = x + (i % cols) * (s + gap), sy = y + 12 + (i / cols) * (s + gap);
+			boolean hov = ui.clickable(new Key("theme", i), sx, sy, s, s, (b, mx, my) -> VisualPvP.theme().accent.set(c));
+			Draw.rect(g, sx, sy, s, s, c);
+			if ((VisualPvP.theme().accent.get() | 0xFF000000) == c) g.renderOutline(sx - 2, sy - 2, s + 4, s + 4, 0xFFFFFFFF);
+			else if (hov) g.renderOutline(sx - 1, sy - 1, s + 2, s + 2, 0x80FFFFFF);
+		}
 	}
 
 	// ------------------------------------------------------------------ bottom bar
 
-	private void bottomBar(Ui ui, int y0) {
+	private void bottomBar(Ui ui) {
 		GuiGraphics g = ui.g;
-		int y = y0 + 5, h = BOTTOM_H - 10;
-		int x = M;
-		Widgets.button(ui, "upload", x, y, 78, h, Icon.PLUS, "Upload", Widgets.Variant.PRIMARY, () -> Util.getPlatform().openPath(StyleManager.folder()));
-		Widgets.tooltip(ui, "upload-tip", ui.hover(x, y, 78, h), "Opens the styles folder · or drop .zip files on this window");
-		x += 82;
-		int presetsX = x;
-		Widgets.button(ui, "presets", x, y, 80, h, Icon.LAYERS, "Presets", Widgets.Variant.SECONDARY, () -> presetsOpen = !presetsOpen);
-		x += 84;
-		Widgets.button(ui, "reset", x, y, 70, h, Icon.ROTATE_CCW, "Reset", Widgets.Variant.GHOST, () -> {
+		int y = height - BOTTOM + 3, h = BOTTOM - 6;
+		int x = 6;
+		int uw = font.width("UPLOAD") + 14;
+		button(ui, "upload", "UPLOAD", x, y, uw, h, BUTTON, TEXT, () -> Util.getPlatform().openPath(StyleManager.folder()));
+		Widgets.tooltip(ui, "upload-tip", ui.hover(x, y, uw, h), "Opens the styles folder - or drop .zip files on this window");
+		x += uw + 4;
+		int pw = font.width("PRESETS") + 14;
+		int px = x;
+		button(ui, "presets", "PRESETS", x, y, pw, h, presetsOpen ? BUTTON_HOVER : BUTTON, TEXT, () -> presetsOpen = !presetsOpen);
+		x += pw + 4;
+		int rw = font.width("RESET") + 14;
+		button(ui, "reset", "RESET", x, y, rw, h, BUTTON, TEXT, () -> {
 			StyleManager.resetAll();
 			StyleManager.apply(VisualPvP.get(StylesModule.class).isEnabled());
 			Toasts.show(Icon.ROTATE_CCW, "All styles reset to vanilla");
 		});
-		x += 74;
+		x += rw + 8;
 
-		float kx = width - M;
 		String key = VisualPvP.menuKey.getTranslatedKeyMessage().getString();
-		float kw = Widgets.kbd(g, 0, 0, key, true);
-		kx -= kw;
-		Widgets.kbd(g, kx, y + (h - 11) / 2f, key, false);
-		Type.CAPTION.right(g, "Menu", kx - 5, y + (h - Type.CAPTION.cap()) / 2f, Theme.TEXT_3);
+		String open = "OPEN: " + key;
+		int ow = font.width(open) + 12;
+		Draw.rect(g, width - ow - 6, y, ow, h, BUTTON);
+		g.renderOutline(width - ow - 6, y, ow, h, LINE);
+		textCenter(g, open, width - 6 - ow / 2, y + (h - 8) / 2, DIM);
 
-		String hint = "Click to apply  ·  Right-click to zoom";
-		float hw = Type.CAPTION.width(hint);
-		float hx = (x + kx - 40) / 2f - hw / 2f;
-		if (hx > x + 6) Type.CAPTION.draw(g, hint, hx, y + (h - Type.CAPTION.cap()) / 2f, Theme.TEXT_4);
+		String hint = "LEFT-CLICK SELECT  ·  RIGHT-CLICK ZOOM";
+		int hx = (x + width - ow - 6) / 2;
+		if (font.width(hint) < width - ow - 12 - x) textCenter(g, hint, hx, y + (h - 8) / 2, FAINT);
 
-		if (presetsOpen) presetsPopover(ui, presetsX, y);
+		if (presetsOpen) presetsPopover(ui, px, y);
 	}
 
-	private void presetsPopover(Ui ui, int x, int anchorY) {
+	private void presetsPopover(Ui ui, int x, int bottomY) {
 		List<String> names = new ArrayList<>(StyleManager.presets());
-		int w = 150, rowH = 20, pad = 4;
-		int h = (names.size() + 1) * rowH + pad * 2;
-		int y = anchorY - h - 6;
+		int w = 130, rowH = 14;
+		int h = (names.size() + 1) * rowH + 6;
+		int y = bottomY - h - 4;
 		ui.overlay(new int[]{x, y, w, h}, () -> {
 			GuiGraphics g = ui.g;
-			Draw.shadow(g, x, y, w, h, true, 0.6f);
-			Draw.card(g, x, y, w, h, Theme.R_LG, Theme.OVERLAY, EDGE_STRONG);
-			int ry = y + pad;
-			boolean hov = ui.clickable("preset-save", x + pad, ry, w - pad * 2, rowH, (b, mx, my) -> {
+			Draw.rect(g, x, y, w, h, PANEL);
+			g.renderOutline(x, y, w, h, Theme.accent(0x90));
+			int ry = y + 3;
+			boolean hov = ui.clickable("preset-save", x + 2, ry, w - 4, rowH, (b, mx, my) -> {
 				String n = StyleManager.savePreset();
 				Toasts.show(Icon.CHECK, n + " saved");
 			});
-			if (hov) Draw.round(g, x + pad, ry, w - pad * 2, rowH, Theme.R_SM, 0x1439FF7A);
-			Icon.PLUS.draw(g, x + pad + 6, ry + 5, 10, GREEN);
-			Type.LABEL.middle(g, "Save current loadout", x + pad + 22, ry, rowH, GREEN);
+			if (hov) Draw.rect(g, x + 2, ry, w - 4, rowH, CARD_HOVER);
+			text(g, "+ Save current loadout", x + 6, ry + 3, Theme.accent());
 			ry += rowH;
 			for (String n : names) {
-				boolean rh = ui.clickable(new Key("preset", n), x + pad, ry, w - pad * 2 - 20, rowH, (b, mx, my) -> {
+				boolean rh = ui.clickable(new Key("preset", n), x + 2, ry, w - 20, rowH, (b, mx, my) -> {
 					StyleManager.loadPreset(n);
 					StyleManager.apply(VisualPvP.get(StylesModule.class).isEnabled());
 					presetsOpen = false;
 					Toasts.show(Icon.CHECK, n + " loaded");
 				});
-				if (rh) Draw.round(g, x + pad, ry, w - pad * 2, rowH, Theme.R_SM, 0x10FFFFFF);
-				Icon.LAYERS.draw(g, x + pad + 6, ry + 5, 10, Theme.TEXT_3);
-				Type.BODY.middle(g, n, x + pad + 22, ry, rowH, Theme.TEXT);
-				Widgets.button(ui, new Key("preset-del", n), x + w - pad - 18, ry + 2, 16, 16, Icon.X, "", Widgets.Variant.DANGER,
-					() -> StyleManager.deletePreset(n));
+				if (rh) Draw.rect(g, x + 2, ry, w - 4, rowH, CARD_HOVER);
+				text(g, n, x + 6, ry + 3, TEXT);
+				boolean dh = ui.clickable(new Key("preset-del", n), x + w - 16, ry, 14, rowH, (b, mx, my) -> StyleManager.deletePreset(n));
+				text(g, "x", x + w - 11, ry + 3, dh ? Theme.DANGER : FAINT);
 				ry += rowH;
 			}
 		}, () -> presetsOpen = false);
 	}
 
-	// ------------------------------------------------------------------ zoom
+	// ------------------------------------------------------------------ zoom overlay
 
 	private void zoom(Ui ui) {
 		String style = zoomed;
-		int size = Math.min(width, height) - 100;
-		int bw = size + 40, bh = size + 60;
+		int size = Math.min(width, height) - 90;
+		int bw = size + 40, bh = size + 50;
 		int x = (width - bw) / 2, y = (height - bh) / 2;
 		ui.overlay(new int[]{0, 0, width, height}, () -> {
 			GuiGraphics g = ui.g;
 			g.fill(0, 0, width, height, 0xC0000000);
-			Draw.shadow(g, x, y, bw, bh, true, 0.8f);
-			Draw.round(g, x, y, bw, bh, Theme.R_XL, PANEL);
-			Draw.glow(g, x + bw / 2, y + 20 + size / 2, size / 2 + 20, 0x3339FF7A);
-			Draw.border(g, x, y, bw, bh, Theme.R_XL, EDGE_STRONG);
-			StylePreviews.draw(g, category, style, x + 20, y + 16, size);
-			Type.HEADING.centered(g, StyleManager.displayName(style), x + bw / 2f, y + bh - 34, Theme.TEXT);
-			Type.CAPTION.centered(g, category.title + "  ·  click anywhere to close", x + bw / 2f, y + bh - 18, Theme.TEXT_3);
+			Draw.rect(g, x, y, bw, bh, PANEL);
+			g.renderOutline(x, y, bw, bh, Theme.accent());
+			boolean vanilla = StyleManager.DEFAULT.equals(style);
+			int s = vanilla ? size / 3 : size;
+			StylePreviews.draw(g, category, style, x + (bw - s) / 2, y + 12 + (size - s) / 2, s);
+			textCenter(g, StyleManager.displayName(style), x + bw / 2, y + bh - 26, TEXT);
+			textCenter(g, "Click anywhere to close", x + bw / 2, y + bh - 14, FAINT);
 			ui.clickable("zoom-close", 0, 0, width, height, (b, mx, my) -> zoomed = null);
 		}, () -> zoomed = null);
 	}
