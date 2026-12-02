@@ -41,8 +41,18 @@ public final class Theme {
 	// spacing (4pt grid)
 	public static final int S1 = 4, S2 = 8, S3 = 12, S4 = 16, S5 = 20, S6 = 24;
 
-	public static int accent() { return VisualPvP.accent(); }
-	public static int accent2() { return VisualPvP.accent2(); }
+	/** Screen-scoped accent (e.g. the green Styles editor); 0 = use the client theme. */
+	private static int accentOverride, accent2Override;
+
+	public static void overrideAccent(int accent, int accent2) {
+		accentOverride = accent;
+		accent2Override = accent2;
+	}
+
+	public static void clearAccentOverride() { accentOverride = accent2Override = 0; }
+
+	public static int accent() { return accentOverride != 0 ? accentOverride : VisualPvP.accent(); }
+	public static int accent2() { return accent2Override != 0 ? accent2Override : VisualPvP.accent2(); }
 
 	/** Accent with the given alpha (0..255). */
 	public static int accent(int alpha) { return Colors.withAlpha(accent(), alpha); }

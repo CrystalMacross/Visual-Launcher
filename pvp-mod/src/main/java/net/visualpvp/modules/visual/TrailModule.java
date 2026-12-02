@@ -22,14 +22,19 @@ import java.util.*;
 public class TrailModule extends Module {
 	private final ModeSetting targets = mode("Targets", "Players", "Players", "Players & Mobs");
 	private final BoolSetting self = bool("Own Trail", false);
-	private final SliderSetting length = slider("Length", 20, 4, 60, 1, " ticks");
 	private final SliderSetting height = slider("Beam Height", 0.5, 0.05, 1.5, 0.05);
 	private final SliderSetting width = slider("Ground Width", 0.3, 0.0, 1.0, 0.05);
 	private final ColorSetting color = color("Color", 0xFF39FF7A);
 	private final BoolSetting rainbow = bool("Rainbow Along Trail", false);
 	private final SliderSetting brightness = slider("Brightness", 100, 10, 100, 5, "%");
 
-	private final Map<Integer, ArrayDeque<Vec3>> trails = new HashMap<>();
+	/** The trail always fades out over this many ticks. */
+	private static final int FADE_TICKS = 5;
+
+	private record Point(Vec3 pos, long tick) {}
+
+	private final Map<Integer, ArrayDeque<Point>> trails = new HashMap<>();
+	private long tick;
 
 	public TrailModule() { super("Trail", "Glowing beam behind your opponents' feet", Category.VISUAL, false); }
 
@@ -43,14 +48,14 @@ public class TrailModule extends Module {
 	@Override
 	public void onTick() {
 		if (mc.level == null || mc.player == null) { trails.clear(); return; }
+		tick++;
 		Set<Integer> seen = new HashSet<>();
-		int max = length.i();
 		for (Entity e : mc.level.entitiesForRendering()) {
 			if (!tracked(e) || e.distanceToSqr(mc.player) > 96 * 96) continue;
 			seen.add(e.getId());
-			ArrayDeque<Vec3> q = trails.computeIfAbsent(e.getId(), k -> new ArrayDeque<>());
-			q.addLast(e.position());
-			while (q.size() > max) q.pollFirst();
+			ArrayDeque<Point> q = trails.computeIfAbsent(e.getId(), k -> new ArrayDeque<>());
+			q.addLast(new Point(e.position(), tick));
+			while (!q.isEmpty() && tick - q.peekFirst().tick() > FADE_TICKS) q.pollFirst();
 		}
 		trails.keySet().retainAll(seen);
 	}
@@ -68,17 +73,26 @@ public class TrailModule extends Module {
 		PoseStack.Pose last = pose.last();
 		float h = height.f(), w = width.f() / 2f;
 		float bright = brightness.f() / 100f;
-		for (Map.Entry<Integer, ArrayDeque<Vec3>> en : trails.entrySet()) {
+		float now = tick + partial;
+		for (Map.Entry<Integer, ArrayDeque<Point>> en : trails.entrySet()) {
 			Entity e = mc.level.getEntity(en.getKey());
 			if (e == null) continue;
-			List<Vec3> pts = new ArrayList<>(en.getValue());
+			List<Vec3> pts = new ArrayList<>();
+			List<Float> life = new ArrayList<>();
+			for (Point pt : en.getValue()) {
+				float age = now - pt.tick();
+				if (age >= FADE_TICKS) continue;
+				pts.add(pt.pos());
+				life.add(1f - age / FADE_TICKS);
+			}
 			pts.add(e.getPosition(partial));
+			life.add(1f);
 			int n = pts.size();
 			if (n < 2) continue;
 			for (int i = 0; i < n - 1; i++) {
 				Vec3 a = pts.get(i).subtract(cam), b = pts.get(i + 1).subtract(cam);
 				if (a.distanceToSqr(b) < 1.0e-6) continue;
-				float fa = (float) i / (n - 1), fb = (float) (i + 1) / (n - 1);
+				float fa = life.get(i), fb = life.get(i + 1);
 				int ca = colorAt(fa, i), cb = colorAt(fb, i + 1);
 				float aa = fa * bright, ab = fb * bright;
 				// vertical beam
