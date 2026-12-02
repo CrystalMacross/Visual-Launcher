@@ -2,6 +2,8 @@ name: Build 3434 Launcher
 
 on:
   push:
+    branches:
+      - '**'
     paths:
       - 'launcher/**'
       - '.github/workflows/blank.yml'
