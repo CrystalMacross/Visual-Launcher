@@ -59,6 +59,7 @@ public final class ModuleManager {
 		add(new NightVisionModule());
 		add(new TotemTweaksModule());
 		add(new StylesModule());
+		add(new TrailModule());
 		add(new HurtVignetteModule());
 		add(new TimeChangerModule());
 		add(new ClearWeatherModule());

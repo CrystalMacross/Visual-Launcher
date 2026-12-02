@@ -72,6 +72,9 @@ public class VisualPvP implements ClientModInitializer {
 			if (!modules.get(PotionEffectsModule.class).hidesVanilla()) vanilla.render(g, delta);
 		});
 
+		net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.AFTER_ENTITIES.register(
+			ctx -> modules.get(net.visualpvp.modules.visual.TrailModule.class).render(ctx));
+
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (level.isClientSide() && player == Minecraft.getInstance().player) {
 				CombatTracker.onAttack(entity);
@@ -119,7 +122,6 @@ public class VisualPvP implements ClientModInitializer {
 			boolean down = playing && InputConstants.isKeyDown(mc.getWindow(), m.keybind);
 			if (down && !m.keyWasDown) {
 				m.toggle();
-				mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.literal(m.name + ": " + (m.isEnabled() ? "On" : "Off")), false);
 				config.save();
 			}
 			m.keyWasDown = down;

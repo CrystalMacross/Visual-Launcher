@@ -30,8 +30,12 @@ public final class StylePreviews {
 
 	private StylePreviews() {}
 
+	private static final List<String> CRYSTAL_ENTITY = List.of("entity/end_crystal/end_crystal.png", "entity/end_crystal.png");
+	private static final List<String> OBSIDIAN = List.of("block/obsidian.png");
+
 	/** Draw the preview of {@code style} for {@code c} centred in the box. */
 	public static void draw(GuiGraphics g, StyleCategory c, String style, int x, int y, int size) {
+		if (c == StyleCategory.CRYSTAL && crystalOnObsidian(g, style, x, y, size)) return;
 		Preview p = CACHE.computeIfAbsent(c.name() + "|" + style, k -> load(c, style));
 		if (p.top() == null) {
 			g.renderItem(new net.minecraft.world.item.ItemStack(c.icon), x + (size - 16) / 2, y + (size - 16) / 2);
@@ -40,6 +44,56 @@ public final class StylePreviews {
 		if (c.isBlock()) cube(g, p.top(), p.side() != null ? p.side() : p.top(), x, y, size);
 		else if (c == StyleCategory.SHIELD && p.top().w() >= 64) shieldFront(g, p.top(), x, y, size);
 		else flat(g, p.top(), x, y, size);
+	}
+
+	/**
+	 * A placed crystal the way it looks in game: the entity texture's glass cube with the core
+	 * inside, floating on obsidian (the pack's own obsidian, else the current obsidian style).
+	 */
+	private static boolean crystalOnObsidian(GuiGraphics g, String style, int x, int y, int size) {
+		String obsidianStyle = !StyleManager.DEFAULT.equals(style) && StyleManager.pack(style).map(p -> p.has(StyleCategory.OBSIDIAN)).orElse(false)
+			? style : StyleManager.selected(StyleCategory.OBSIDIAN);
+		Preview p = CACHE.computeIfAbsent("CRYSTAL_ON|" + style + "|" + obsidianStyle, k -> {
+			Tex crystal = texture(style, CRYSTAL_ENTITY);
+			if (crystal == null && !StyleManager.DEFAULT.equals(style) && StyleManager.readTexture(style, StyleCategory.CRYSTAL.preview) != null) {
+				return new Preview(null, null); // pack only changes the item sprite: show that instead
+			}
+			if (crystal == null) crystal = texture(StyleManager.DEFAULT, CRYSTAL_ENTITY);
+			Tex obsidian = texture(obsidianStyle, OBSIDIAN);
+			if (obsidian == null) obsidian = texture(StyleManager.DEFAULT, OBSIDIAN);
+			return new Preview(crystal, obsidian);
+		});
+		if (p.top() == null || p.side() == null) return false;
+		Tex crystal = p.top(), obsidian = p.side();
+		// obsidian block at the bottom
+		int block = Math.round(size * 0.56f);
+		int bx = x + (size - block) / 2, by = y + size - block;
+		cube(g, obsidian, obsidian, bx, by, block);
+		// crystal: core first, the translucent glass around it
+		int glass = Math.round(size * 0.44f);
+		int gx = x + (size - glass) / 2, gy = by - glass + Math.round(block * 0.12f) - Math.round(size * 0.06f);
+		int core = Math.round(glass * 0.6f);
+		float k = crystal.w() / 64f;
+		regionCube(g, crystal, gx + (glass - core) / 2, gy + (glass - core) / 2, core, 32, 0, k);
+		regionCube(g, crystal, gx, gy, glass, 0, 0, k);
+		return true;
+	}
+
+	/** Cube using the box UV layout of an 8x8x8 model part starting at (u0, v0) on a 64-wide texture. */
+	private static void regionCube(GuiGraphics g, Tex t, int x, int y, int size, int u0, int v0, float k) {
+		float a = size / 2f, b = size / 4f, h = size / 2f;
+		float cx = x + size / 2f;
+		faceRegion(g, t, new Matrix3x2f(a / 16, b / 16, -a / 16, b / 16, cx, y), u0 + 8, v0, k, 0xFFFFFFFF);
+		faceRegion(g, t, new Matrix3x2f(a / 16, b / 16, 0, h / 16, cx - a, y + b), u0 + 8, v0 + 8, k, 0xFFB4B4B4);
+		faceRegion(g, t, new Matrix3x2f(a / 16, -b / 16, 0, h / 16, cx, y + 2 * b), u0 + 16, v0 + 8, k, 0xFFD8D8D8);
+	}
+
+	private static void faceRegion(GuiGraphics g, Tex t, Matrix3x2f m, int u, int v, float k, int tint) {
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.mul(m);
+		g.blit(RenderPipelines.GUI_TEXTURED, t.id(), 0, 0, u * k, v * k, 16, 16, Math.round(8 * k), Math.round(8 * k), t.w(), t.h(), tint);
+		pose.popMatrix();
 	}
 
 	/** Free all loaded preview textures. */

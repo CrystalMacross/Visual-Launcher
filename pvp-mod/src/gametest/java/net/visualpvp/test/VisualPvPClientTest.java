@@ -41,6 +41,7 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 				out.closeEntry();
 				write(out, "Test Style/assets/minecraft/textures/item/totem_of_undying.png", 0xFFE0303A);
 				write(out, "Test Style/assets/minecraft/textures/item/end_crystal.png", 0xFF3A7BE0);
+				writeCrystalEntity(out, "Test Style/assets/minecraft/textures/entity/end_crystal/end_crystal.png");
 				write(out, "Test Style/assets/minecraft/textures/block/stone.png", 0xFF00FF00); // not a style category
 			}
 			return zip;
@@ -62,6 +63,21 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 		} catch (java.io.IOException e) {
 			throw new AssertionError(e);
 		}
+	}
+
+	/** 64x32 end crystal atlas: pink translucent glass at (0,0), cyan core at (32,0). */
+	private static void writeCrystalEntity(java.util.zip.ZipOutputStream out, String name) throws java.io.IOException {
+		var img = new java.awt.image.BufferedImage(64, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		for (int y = 0; y < 16; y++) for (int x = 0; x < 32; x++) {
+			boolean edge = x % 8 == 0 || x % 8 == 7 || y % 8 == 0 || y % 8 == 7;
+			img.setRGB(x, y, edge ? 0xFFFF5FD2 : 0x40FF5FD2);
+		}
+		for (int y = 0; y < 16; y++) for (int x = 32; x < 64; x++) img.setRGB(x, y, 0xFF22E0F0);
+		var bytes = new java.io.ByteArrayOutputStream();
+		javax.imageio.ImageIO.write(img, "png", bytes);
+		out.putNextEntry(new java.util.zip.ZipEntry(name));
+		out.write(bytes.toByteArray());
+		out.closeEntry();
 	}
 
 	private static void write(java.util.zip.ZipOutputStream out, String name, int argb) throws java.io.IOException {
@@ -134,7 +150,7 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 				net.visualpvp.styles.StyleManager.select(net.visualpvp.styles.StyleCategory.TOTEM, "Test Style.zip");
 				net.visualpvp.styles.StyleManager.select(net.visualpvp.styles.StyleCategory.CRYSTAL, "Test Style.zip");
 				int files = net.visualpvp.styles.StyleManager.apply(true);
-				check(files == 2, "styles pack should contain 2 files, has " + files);
+				check(files == 3, "styles pack should contain 3 files, has " + files);
 			});
 			ctx.waitFor(mc -> mc.getOverlay() == null, 1200);
 			ctx.waitTicks(10);
@@ -151,6 +167,9 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 			ctx.runOnClient(mc -> setField(mc.screen, "category", net.visualpvp.styles.StyleCategory.ANCHOR));
 			ctx.waitTicks(5);
 			ctx.takeScreenshot("03d-styles-anchor");
+			ctx.runOnClient(mc -> setField(mc.screen, "category", net.visualpvp.styles.StyleCategory.CRYSTAL));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("03f-styles-crystal");
 			ctx.runOnClient(mc -> setField(mc.screen, "category", net.visualpvp.styles.StyleCategory.TOTEM));
 			ctx.waitTicks(5);
 			ctx.takeScreenshot("03e-styles-totem");
@@ -261,6 +280,18 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 			sp.getServer().runCommand("summon husk 1.5 ~ 7 {NoAI:1b}");
 			ctx.waitTicks(20);
 			ctx.takeScreenshot("09a-hitboxes");
+			ctx.runOnClient(mc -> {
+				var t = VisualPvP.get(TrailModule.class);
+				t.setEnabled(true);
+				((net.visualpvp.setting.ModeSetting) t.getSettings().get(0)).set("Players & Mobs");
+				VisualPvP.get(HitboxModule.class).setEnabled(false);
+			});
+			for (int i = 0; i <= 12; i++) {
+				sp.getServer().runCommand(String.format(java.util.Locale.ROOT, "tp @e[type=husk,limit=1,sort=furthest] %.2f -60 %.2f", -2.5 + i * 0.4, 6 + Math.sin(i * 0.6) * 1.2));
+				ctx.waitTick();
+			}
+			ctx.takeScreenshot("09c-trail");
+			ctx.runOnClient(mc -> VisualPvP.get(TrailModule.class).setEnabled(false));
 
 			// 7. visuals: fullbright at night
 			ctx.runOnClient(mc -> {
