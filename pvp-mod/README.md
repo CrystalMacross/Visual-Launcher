@@ -44,15 +44,15 @@ Fonts und Sprites erzeugt `tools/gen_ui_assets.py` (Lizenzen: Geist – SIL OFL 
 
 Einstellungen werden in `config/visual-pvp.json` gespeichert.
 
-## Mods (50)
+## Mods (53)
 **HUD:** Armor Warning, Hotbar Numbers, Item Counter (Crystal/Anchor/Pearl/Totem/Gapple), Potion Bars, Pearl Cooldown, FPS, CPS, Ping, Keystrokes (mit CPS), Armor Status, Potion Effects, Coordinates (Richtung, Biom),
 Direction HUD (Kompass), Reach Display, Combo Counter, Clock, Speed, Server Address, Memory, Totem Counter, Watermark
 
-**PvP:** Toggle Sprint/Sneak, Custom Crosshair, Hit Color, No Hurt Cam, Low Fire, Hit Particles, Block Outline, Prediction (Crystal- und Anchor-Optimizer wie Allyly Opti: Client-side Removal/Placement, Instant Explosion, Instant Clicks, Resync), Hitboxes (eigene Farben, Farbwechsel in Reichweite), Quick Swap (Tasten für Hotbar-Items)
+**PvP:** Toggle Sprint/Sneak, Custom Crosshair, Hit Color, No Hurt Cam, Low Fire, Hit Particles, Block Outline, Prediction (Crystal- und Anchor-Optimizer wie Allyly Opti: Client-side Removal/Placement, Instant Explosion, Instant Clicks, Resync), Hitboxes (eigene Farben, Farbwechsel in Reichweite), Quick Swap (Tasten für Hotbar-Items), Shield Tweaks (Schild verschieben/skalieren, tiefer beim Blocken, Status-Farben: bereit / blockt / von Axt deaktiviert – für dich und Gegner)
 
-**Visual:** Trail (leuchtender Strahl an den Füßen der Gegner), Styles (Texturen pro Item aus eigenen Pack-.zips), Totem Tweaks (Pop-Größe, Pop-Transparenz, keine Equip-Animation), Night Vision, Hurt Vignette, Particle Trail, Zoom, Freelook, Motion Blur, Fullbright, Time Changer, Clear Weather, No Pumpkin Overlay, Custom Main Menu
+**Visual:** VFX (leuchtende Effekte am Item in der Hand: Waves, Ripples, Aura, Orbit, Helix, Flames, Sparkles, Rings, Lightning, Vortex – Farbe + zweite Verlaufsfarbe per Farbfeld), Trail (leuchtender Strahl an den Füßen der Gegner), Styles (Texturen pro Item aus eigenen Pack-.zips), Totem Tweaks (Pop-Größe, Pop-Transparenz, keine Equip-Animation), Night Vision, Hurt Vignette, Particle Trail, Zoom, Freelook, Motion Blur, Fullbright, Time Changer, Clear Weather, No Pumpkin Overlay, Custom Main Menu
 
-**Utility:** Client Theme (Akzentfarben, Blur, Animationen, Menü-Transparenz), Auto GG, Chat Timestamps, Auto Respawn, Auto Reconnect
+**Utility:** Performance (mehr FPS / glattere Frametimes: schnelle Partikel-Physik, Partikel-Licht-Cache, verteilte Ambient-Partikel, Schilder-Text-Culling, weniger Audio-Updates, kein Frame-Yield, präziser FPS-Limiter, Windows-Timer-Auflösung, GC-Headroom), Client Theme (Akzentfarben, Blur, Animationen, Menü-Transparenz), Auto GG, Chat Timestamps, Auto Respawn, Auto Reconnect
 
 Jedes HUD-Element hat Skalierung, Farben (auch Chroma/Regenbogen), Hintergrund und weitere Optionen.
 

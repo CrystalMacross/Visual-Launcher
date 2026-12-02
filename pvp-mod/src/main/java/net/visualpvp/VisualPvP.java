@@ -90,6 +90,7 @@ public class VisualPvP implements ClientModInitializer {
 		});
 
 		net.visualpvp.styles.StyleManager.loadSelection();
+		modules.get(net.visualpvp.modules.utility.PerformanceModule.class).applyStartup();
 		LOGGER.info("{} loaded with {} modules", NAME, modules.all().size());
 	}
 

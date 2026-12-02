@@ -67,7 +67,10 @@ public final class ModuleIcons {
 		Map.entry(ChatTimestampsModule.class, Icon.MESSAGE),
 		Map.entry(AutoRespawnModule.class, Icon.HEART_PULSE),
 		Map.entry(AutoReconnectModule.class, Icon.WIFI),
-		Map.entry(ParticleTrailModule.class, Icon.SPARKLES)
+		Map.entry(ParticleTrailModule.class, Icon.SPARKLES),
+		Map.entry(ShieldTweaksModule.class, Icon.SHIELD),
+		Map.entry(VfxModule.class, Icon.SPARKLES),
+		Map.entry(net.visualpvp.modules.utility.PerformanceModule.class, Icon.GAUGE)
 	);
 
 	public static Icon of(Module m) { return ICONS.getOrDefault(m.getClass(), Icon.BOX); }

@@ -394,6 +394,48 @@ public class VisualPvPClientTest implements FabricClientGameTest {
 			ctx.runOnClient(mc -> { var t = VisualPvP.get(TotemTweaksModule.class); t.popSize.reset(); t.popOpacity.reset(); });
 			ctx.waitTicks(40);
 
+			// VFX: every effect on the held sword
+			sp.getServer().runCommand("time set day");
+			sp.getServer().runCommand("tp @p 40 -60 40 180 -5");
+			ctx.runOnClient(mc -> VisualPvP.get(net.visualpvp.modules.visual.VfxModule.class).setEnabled(true));
+			for (String fx : net.visualpvp.modules.visual.VfxModule.EFFECTS) {
+				ctx.runOnClient(mc -> VisualPvP.get(net.visualpvp.modules.visual.VfxModule.class).effect.set(fx));
+				ctx.waitTicks(4);
+				ctx.takeScreenshot("14-vfx-" + fx.toLowerCase());
+			}
+			ctx.runOnClient(mc -> VisualPvP.get(net.visualpvp.modules.visual.VfxModule.class).setEnabled(false));
+
+			// shield tweaks: ready colour, then disabled colour with timer
+			sp.getServer().runCommand("item replace entity @p weapon.offhand with shield");
+			ctx.runOnClient(mc -> {
+				var st = VisualPvP.get(net.visualpvp.modules.pvp.ShieldTweaksModule.class);
+				st.setEnabled(true);
+				st.offsetY.set(-0.08);
+			});
+			ctx.waitTicks(25);
+			ctx.takeScreenshot("15-shield-ready");
+			ctx.runOnClient(mc -> mc.player.getCooldowns().addCooldown(mc.player.getOffhandItem(), 100));
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("15b-shield-disabled");
+			int tint = ctx.computeOnClient(mc -> {
+				net.visualpvp.modules.pvp.ShieldTweaksModule.setHolder(mc.player.getId());
+				int c = net.visualpvp.modules.pvp.ShieldTweaksModule.tint(-1);
+				net.visualpvp.modules.pvp.ShieldTweaksModule.clearHolder();
+				return c;
+			});
+			check(tint != -1 && ((tint >> 16) & 0xFF) > ((tint >> 8) & 0xFF), "disabled shield is not tinted red: " + Integer.toHexString(tint));
+			sp.getServer().runCommand("item replace entity @p weapon.offhand with air");
+			ctx.runOnClient(mc -> VisualPvP.get(net.visualpvp.modules.pvp.ShieldTweaksModule.class).setEnabled(false));
+
+			// performance: sign text close by is still drawn, ambient particles still run
+			sp.getServer().runCommand("setblock 0 -60 -2 oak_sign[rotation=0]{front_text:{messages:['\"3434\"','\"Client\"','\"\"','\"\"']}}");
+			sp.getServer().runCommand("setblock 1 -60 -2 torch");
+			ctx.waitTicks(30);
+			ctx.takeScreenshot("16-performance-sign");
+			boolean perfOn = ctx.computeOnClient(mc -> net.visualpvp.modules.utility.PerformanceModule.particlePhysics()
+				&& net.visualpvp.modules.utility.PerformanceModule.ambientSpread());
+			check(perfOn, "performance module is not active by default");
+
 			// per-module toggle key
 			ctx.runOnClient(mc -> VisualPvP.get(NightVisionModule.class).keybind = GLFW.GLFW_KEY_K);
 			boolean nvBefore = ctx.computeOnClient(mc -> VisualPvP.get(NightVisionModule.class).isEnabled());

@@ -51,6 +51,7 @@ public final class ModuleManager {
 		add(new PredictionModule());
 		add(new HitboxModule());
 		add(new QuickSwapModule());
+		add(new ShieldTweaksModule());
 		// Visual
 		add(new ZoomModule());
 		add(new FreelookModule());
@@ -60,6 +61,7 @@ public final class ModuleManager {
 		add(new TotemTweaksModule());
 		add(new StylesModule());
 		add(new TrailModule());
+		add(new VfxModule());
 		add(new HurtVignetteModule());
 		add(new TimeChangerModule());
 		add(new ClearWeatherModule());
@@ -72,6 +74,7 @@ public final class ModuleManager {
 		add(new AutoRespawnModule());
 		add(new AutoReconnectModule());
 		add(new ParticleTrailModule());
+		add(new net.visualpvp.modules.utility.PerformanceModule());
 	}
 
 	private void add(Module m) { modules.add(m); }
