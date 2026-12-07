@@ -24,6 +24,7 @@ fn main() {
     println!("cargo:rerun-if-changed={}", libs.display());
 
     let jar = match env::var_os("CPVP_ESSENTIALS_JAR") {
+        Some(path) if path.is_empty() => panic!("CPVP_ESSENTIALS_JAR is set but empty"),
         Some(path) => Some(PathBuf::from(path)),
         None => fs::read_dir(&libs).ok().and_then(|dir| {
             dir.filter_map(|entry| entry.ok().map(|e| e.path()))

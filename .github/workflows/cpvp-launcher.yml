@@ -70,12 +70,14 @@ jobs:
       - name: Unit tests
         working-directory: cpvp-launcher
         run: |
-          export CPVP_ESSENTIALS_JAR="$(ls $GITHUB_WORKSPACE/mod-jar/*.jar | head -1)"
+          WS="${GITHUB_WORKSPACE//\\//}"  # Git Bash on Windows: D:\a\... -> D:/a/...
+          export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | head -1)"
           cargo test -p cpvp-core
       - name: Network tests (Modrinth)
         working-directory: cpvp-launcher
         run: |
-          export CPVP_ESSENTIALS_JAR="$(ls $GITHUB_WORKSPACE/mod-jar/*.jar | head -1)"
+          WS="${GITHUB_WORKSPACE//\\//}"  # Git Bash on Windows: D:\a\... -> D:/a/...
+          export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | head -1)"
           cargo test -p cpvp-core -- --ignored
 
   smoke:
@@ -116,7 +118,8 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
         run: |
-          export CPVP_ESSENTIALS_JAR="$(ls $GITHUB_WORKSPACE/mod-jar/*.jar | head -1)"
+          WS="${GITHUB_WORKSPACE//\\//}"  # Git Bash on Windows: D:\a\... -> D:/a/...
+          export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | head -1)"
           cargo build --release --example smoke
           run() {
             if [ "$RUNNER_OS" = "Linux" ]; then
@@ -178,7 +181,8 @@ jobs:
           # Azure app (client) ID for the Microsoft sign-in: set it as repository variable CPVP_MSA_CLIENT_ID.
           CPVP_MSA_CLIENT_ID: ${{ vars.CPVP_MSA_CLIENT_ID }}
         run: |
-          export CPVP_ESSENTIALS_JAR="$(ls $GITHUB_WORKSPACE/mod-jar/*.jar | head -1)"
+          WS="${GITHUB_WORKSPACE//\\//}"  # Git Bash on Windows: D:\a\... -> D:/a/...
+          export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | head -1)"
           npx --yes @tauri-apps/cli@^2 build --bundles ${{ matrix.bundles }}
       - name: Collect
         shell: bash
