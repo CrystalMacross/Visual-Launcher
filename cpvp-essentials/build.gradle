@@ -1,0 +1,67 @@
+plugins {
+	// Minecraft 1.21.11 is still obfuscated -> "remap" flavour of Loom, official Mojang names.
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+}
+
+// Compile-only copy of the two Mod Menu API interfaces the integration needs. Mod Menu itself is optional at
+// runtime, its real classes are used when it is installed; the stub classes are never packed into the jar.
+sourceSets {
+	modmenuStub {
+		compileClasspath += configurations.compileClasspath
+	}
+}
+sourceSets.main.compileClasspath += sourceSets.modmenuStub.output
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+	inputs.property "version", project.version
+	filesMatching("fabric.mod.json") {
+		expand "version": inputs.properties.version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+	from("LICENSE") {
+		rename { "${it}_${project.base.archivesName.get()}" }
+	}
+}
+
+// Automated in-game tests (Fabric client gametests): ./gradlew runClientGameTest
+// They start a real Minecraft client, open the menu, create a world and trigger explosions, fire, damage and totem
+// pops while taking screenshots (build/run/clientGameTest/screenshots). Needs a display; on Linux servers use
+// xvfb-run. The test mod lives in src/gametest and is never part of the released jar.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "cpvpessentials-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}

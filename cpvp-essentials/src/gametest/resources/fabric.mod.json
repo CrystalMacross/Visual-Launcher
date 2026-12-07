@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "cpvpessentials-gametest",
+  "version": "1.0.0",
+  "name": "CPVP Essentials Gametests",
+  "description": "Automated in-game tests for CPVP Essentials.",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "net.cpvpessentials.gametest.CpvpClientGameTest"
+    ]
+  },
+  "depends": {
+    "cpvpessentials": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}

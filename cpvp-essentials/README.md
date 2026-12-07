@@ -1,0 +1,70 @@
+# CPVP Essentials
+
+Fabric-Mod für **Minecraft 1.21.11** mit allem, was man im Crystal PvP braucht – in einem modernen Menü mit
+einem echten, schwebenden End-Kristall als Logo oben links.
+
+![CPVP Essentials Menü](docs/menu.png)
+
+## Features
+
+| Modul | Was es macht | Einstellungen |
+|---|---|---|
+| **No Explosion Sounds** | Schaltet den Explosionssound von End-Kristallen, Seelenankern und TNT stumm. Alle anderen Sounds bleiben. | Lautstärke 0–100 % (0 = stumm, sonst leise) |
+| **Low Fire** | Schiebt das Feuer auf dem Bildschirm nach unten und macht es durchsichtig. | Absenkung 0–100 %, Deckkraft 10–100 % |
+| **No Explosion Particles** | Entfernt die Explosionswolken (Kristalle, Anker, TNT). Windkugeln und andere Partikel bleiben. | Rauch & Trümmer zusätzlich ausblenden |
+| **No Fire** | Blendet das Feuer auf deinem Bildschirm komplett aus. | Optional auch Flammen auf Spielern & Mobs ausblenden |
+| **Motion Blur** | Bewegungsunschärfe für die 3D-Welt, unabhängig von der Bildrate. HUD und Menüs bleiben scharf. | Stärke 5–100 % |
+| **Damage Tint** | Farbige Vignette am Bildschirmrand bei wenig Leben (mit Herzschlag) und ein Aufblitzen bei Treffern. | Schwelle (Herzen), Stärke, 8 Farben, eigene Trefferfarbe für Spieler & Mobs |
+| **Totem Tweaks** | Kleinere oder keine Pop-Animation, weniger Partikel, Pop-Sound aus und ein Pop-Zähler im Chat („Steve hat 3 Totems gepoppt“, „… ist nach 3 Totems gestorben“). | Animationsgröße, Partikelmenge, Sound, Zähler, Zähler zurücksetzen |
+
+Alles ist rein clientseitig – auf dem Server muss nichts installiert werden.
+
+## Installation
+
+1. [Fabric Loader](https://fabricmc.net/use/) (0.16.10 oder neuer) für Minecraft 1.21.11 installieren.
+2. [Fabric API](https://modrinth.com/mod/fabric-api) für 1.21.11 in den `mods`-Ordner legen.
+3. `cpvp-essentials-1.0.0.jar` in den `mods`-Ordner legen.
+4. Optional: [Mod Menu](https://modrinth.com/mod/modmenu) – dann gibt es das Menü auch über die Mod-Liste.
+
+## Bedienung
+
+- **Rechte Umschalttaste** (änderbar unter *Optionen → Steuerung → CPVP Essentials*) oder **`/cpvp`** öffnet das Menü.
+- Links ein Modul auswählen, oben rechts an- und ausschalten, darunter die Feineinstellungen.
+- Tastatur: **↑ / ↓** wechselt das Modul, **Enter** schaltet es an/aus, die Menütaste schließt das Menü wieder.
+- **Modul zurücksetzen** stellt die Standardwerte des gewählten Moduls wieder her.
+- Die Einstellungen werden automatisch in `config/cpvp-essentials.json` gespeichert.
+- Das Menü ist auf Deutsch und Englisch (folgt der Spielsprache).
+
+## Selbst bauen
+
+Benötigt Java 21.
+
+```bash
+./gradlew build
+```
+
+Die fertige Mod liegt danach unter `build/libs/cpvp-essentials-1.0.0.jar`.
+
+## Automatischer Test im Spiel
+
+Die Mod hat einen Fabric-Client-Gametest (`src/gametest`), der ein echtes Minecraft startet, das Menü bedient
+(Tastatur, Maus, Schalter, Slider) und in einer Testwelt End-Kristalle sprengt, den Spieler anzündet, Schaden
+macht und Totems poppen lässt. Dabei wird geprüft, dass die Explosionspartikel und -sounds wirklich weg sind,
+der Pop-Zähler stimmt usw.; Screenshots landen in `build/run/clientGameTest/screenshots`.
+
+```bash
+./gradlew runClientGameTest
+```
+
+Auf einem Linux-Server ohne Bildschirm:
+
+```bash
+xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest
+```
+
+Der GitHub-Actions-Workflow `.github/workflows/cpvp-essentials.yml` baut die Mod bei jedem Push, führt den
+Test im Spiel aus und lädt Jar und Screenshots als Artefakte hoch. Ein Tag `cpvp-v1.0.0` erstellt ein Release.
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE).

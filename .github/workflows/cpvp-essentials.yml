@@ -1,0 +1,113 @@
+name: CPVP Essentials
+
+on:
+  push:
+    paths:
+      - 'cpvp-essentials/**'
+      - '.github/workflows/cpvp-essentials.yml'
+    tags:
+      - 'cpvp-v*'
+  pull_request:
+    paths:
+      - 'cpvp-essentials/**'
+      - '.github/workflows/cpvp-essentials.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build mod
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: cpvp-essentials
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: ./gradlew build
+
+      - name: Upload mod jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpvp-essentials
+          path: cpvp-essentials/build/libs/*.jar
+          if-no-files-found: error
+
+  ingame-test:
+    name: Test in Minecraft (headless)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: cpvp-essentials
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install virtual display and software OpenGL
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri
+
+      - name: Run client gametests
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpvp-essentials-screenshots
+          path: cpvp-essentials/build/run/clientGameTest/screenshots/
+          if-no-files-found: ignore
+
+  release:
+    name: GitHub release
+    if: startsWith(github.ref, 'refs/tags/cpvp-v')
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download mod jar
+        uses: actions/download-artifact@v4
+        with:
+          name: cpvp-essentials
+          path: artifacts
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: CPVP Essentials ${{ github.ref_name }}
+          files: artifacts/*.jar
+          body: |
+            **CPVP Essentials** for Minecraft 1.21.11 (Fabric)
+
+            Needs Fabric Loader 0.16.10+ and Fabric API. Put the jar into your `mods` folder,
+            then press Right Shift in game or type `/cpvp`.
