@@ -2,11 +2,15 @@ name: CPVP Essentials
 
 on:
   push:
+    # With only "tags" listed, GitHub would ignore pushes to branches, so both are named.
+    # The path filter applies to branch pushes; tag pushes (releases) always run.
+    branches:
+      - '**'
+    tags:
+      - 'cpvp-v*'
     paths:
       - 'cpvp-essentials/**'
       - '.github/workflows/cpvp-essentials.yml'
-    tags:
-      - 'cpvp-v*'
   pull_request:
     paths:
       - 'cpvp-essentials/**'
