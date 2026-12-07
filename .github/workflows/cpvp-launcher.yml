@@ -144,6 +144,9 @@ jobs:
   bundle:
     name: Installer (${{ matrix.name }})
     needs: mod
+    # GitHub's macOS runners are sometimes not available for a while ("not acquired by Runner ... capacity
+    # constraints"); that must not turn the whole run red.
+    continue-on-error: ${{ matrix.name == 'macOS' }}
     strategy:
       fail-fast: false
       matrix:
