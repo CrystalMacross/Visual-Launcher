@@ -365,29 +365,60 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 		LOG.info("[CPVP-TEST] fire overlay screenshots taken");
 	}
 
+	/**
+	 * Getting hurt must not paint the edges of the screen red: CPVP Essentials has no hurt vignette (it was removed
+	 * in 1.2.0), and vanilla has none either.
+	 */
 	private void damageTint(ClientGameTestContext context, TestServerContext server) {
-		context.runOnClient(mc -> {
-			CpvpConfig c = CpvpConfig.get();
-			c.damageTint = true;
-			c.damageTintScreen = true;
-			c.damageTintFlash = true;
-		});
+		context.runOnClient(mc -> CpvpConfig.get().damageTint = true);
+		settle(context, 500);
+		double before = edgeRedness(context.takeScreenshot("hurt-before"));
 		server.runCommand("damage @p 14 minecraft:generic");
 		context.waitTicks(2);
-		context.takeScreenshot("damage-tint-hit");
+		double hit = edgeRedness(context.takeScreenshot("hurt-hit"));
 		settle(context, 1500);
-		context.takeScreenshot("damage-tint-low-health");
+		double low = edgeRedness(context.takeScreenshot("hurt-low-health"));
 		float health = context.computeOnClient(mc -> mc.player.getHealth());
-		check(health < CpvpConfig.get().damageTintHealth, "the player is below the vignette threshold (" + health + " HP)");
+		check(health <= 6f, "the player is low on health (" + health + " HP)");
+		check(hit - before < 12 && low - before < 12,
+				String.format("the screen edges stay free of red when hurt (redness %.1f -> %.1f / %.1f)", before, hit, low));
 		server.runCommand("effect give @a instant_health 1 5 true");
 		context.waitTicks(20);
-		LOG.info("[CPVP-TEST] damage tint screenshots taken");
+	}
+
+	/** How red the outer tenth of a screenshot is: mean of red minus the mean of green and blue, 0-255. */
+	private static double edgeRedness(java.nio.file.Path screenshot) {
+		try {
+			java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(screenshot.toFile());
+			int w = image.getWidth();
+			int h = image.getHeight();
+			int mx = w / 10;
+			int my = h / 10;
+			double sum = 0;
+			int n = 0;
+			for (int y = 0; y < h; y += 4) {
+				for (int x = 0; x < w; x += 4) {
+					if (x >= mx && x < w - mx && y >= my && y < h - my) {
+						continue;
+					}
+					int rgb = image.getRGB(x, y);
+					int r = rgb >> 16 & 0xFF;
+					int g = rgb >> 8 & 0xFF;
+					int b = rgb & 0xFF;
+					sum += r - (g + b) / 2.0;
+					n++;
+				}
+			}
+			return n == 0 ? 0 : sum / n;
+		} catch (java.io.IOException e) {
+			throw new RuntimeException(e);
+		}
 	}
 
 	private void hitColor(ClientGameTestContext context, TestServerContext server) {
 		context.runOnClient(mc -> {
 			CpvpConfig c = CpvpConfig.get();
-			c.damageTintEntities = true;
+			c.damageTint = true;
 			c.hitColor = 0x39FF6A;
 			c.hitStrength = 45;
 		});
@@ -396,7 +427,7 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 		server.runCommand("damage @e[type=husk,limit=1] 1 minecraft:generic");
 		context.waitTicks(2);
 		context.takeScreenshot("hit-color-green");
-		context.runOnClient(mc -> CpvpConfig.get().damageTintEntities = false);
+		context.runOnClient(mc -> CpvpConfig.get().damageTint = false);
 		context.waitTicks(12);
 		server.runCommand("damage @e[type=husk,limit=1] 1 minecraft:generic");
 		context.waitTicks(2);

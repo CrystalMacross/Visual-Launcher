@@ -1,7 +1,10 @@
 # CPVP Essentials
 
-Fabric-Mod für **Minecraft 1.21.11** mit allem, was man im Crystal PvP braucht – in einem modernen Menü mit
-einem echten, schwebenden End-Kristall als Logo oben links.
+Fabric-Mod für **Minecraft 1.21.11** mit allem, was man im Crystal PvP braucht – in einem modernen Glas-Menü
+mit einem echten, schwebenden End-Kristall als Logo oben links und animiertem Hintergrund (wandernde
+Aurora-Lichter, Lichtstrahlen, aufsteigende Kristallsplitter und Lichtpunkte, die um das Fenster laufen).
+
+Im [CPVP Launcher](../cpvp-launcher) ist die Mod bereits eingebaut.
 
 ![CPVP Essentials Menü](docs/menu.png)
 
@@ -16,7 +19,7 @@ einem echten, schwebenden End-Kristall als Logo oben links.
 | **No Explosion Particles** | Entfernt die Explosionswolken (Kristalle, Anker, TNT). Windkugeln und andere Partikel bleiben. | Rauch & Trümmer zusätzlich ausblenden |
 | **No Fire** | Blendet das Feuer auf deinem Bildschirm komplett aus. | Optional auch Flammen auf Spielern & Mobs ausblenden |
 | **Motion Blur** | Bewegungsunschärfe für die 3D-Welt, unabhängig von der Bildrate. HUD und Menüs bleiben scharf. | Stärke 5–100 % |
-| **Damage Tint** | Farbige Vignette am Bildschirmrand bei wenig Leben (mit Herzschlag) und ein Aufblitzen bei Treffern. | Schwelle (Herzen), Stärke, 8 Farben, eigene Trefferfarbe für Spieler & Mobs |
+| **Damage Tint** | Färbt das rote Aufblitzen getroffener Spieler und Mobs in deiner Wunschfarbe. Keine rote Vignette am Bildschirmrand. | 8 Trefferfarben, Stärke 0–100 % |
 | **Totem Tweaks** | Kleinere oder keine Pop-Animation, weniger Partikel, Pop-Sound aus und ein Pop-Zähler im Chat („Steve hat 3 Totems gepoppt“, „… ist nach 3 Totems gestorben“). | Animationsgröße, Partikelmenge, Sound, Zähler, Zähler zurücksetzen |
 
 Alles ist rein clientseitig – auf dem Server muss nichts installiert werden.
@@ -42,7 +45,7 @@ Optimizer nehmen Kristall bzw. Anker sofort weg und richten das Fadenkreuz neu a
 
 1. [Fabric Loader](https://fabricmc.net/use/) (0.16.10 oder neuer) für Minecraft 1.21.11 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 1.21.11 in den `mods`-Ordner legen.
-3. `cpvp-essentials-1.1.0.jar` in den `mods`-Ordner legen.
+3. `cpvp-essentials-1.2.0.jar` in den `mods`-Ordner legen.
 4. Optional: [Mod Menu](https://modrinth.com/mod/modmenu) – dann gibt es das Menü auch über die Mod-Liste.
 
 ## Bedienung
@@ -63,14 +66,14 @@ Benötigt Java 21.
 ./gradlew build
 ```
 
-Die fertige Mod liegt danach unter `build/libs/cpvp-essentials-1.1.0.jar`.
+Die fertige Mod liegt danach unter `build/libs/cpvp-essentials-1.2.0.jar`.
 
 ## Automatischer Test im Spiel
 
 Die Mod hat einen Fabric-Client-Gametest (`src/gametest`), der ein echtes Minecraft startet, das Menü bedient
 (Tastatur, Maus, Schalter, Slider) und in einer Testwelt End-Kristalle sprengt, den Spieler anzündet, Schaden
 macht und Totems poppen lässt. Dabei wird geprüft, dass die Explosionspartikel und -sounds wirklich weg sind,
-der Pop-Zähler stimmt usw. Für die Optimizer klickt der Test wie ein schneller Spieler: Kristall schlagen und
+der Bildschirmrand bei Treffern nicht rot wird, der Pop-Zähler stimmt usw. Für die Optimizer klickt der Test wie ein schneller Spieler: Kristall schlagen und
 den nächsten setzen im selben Tick (mit und ohne Optimizer), Schwäche mit leerer Hand und mit Schwert, ein
 unzerstörbarer Kristall für den Geister-Schutz, Anker zünden und neu setzen im selben Tick und ein Anker, den
 der Server ablehnt. Screenshots landen in `build/run/clientGameTest/screenshots`.
@@ -86,7 +89,14 @@ xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest
 ```
 
 Der GitHub-Actions-Workflow `.github/workflows/cpvp-essentials.yml` baut die Mod bei jedem Push, führt den
-Test im Spiel aus und lädt Jar und Screenshots als Artefakte hoch. Ein Tag `cpvp-v1.1.0` erstellt ein Release.
+Test im Spiel aus und lädt Jar und Screenshots als Artefakte hoch. Ein Tag `cpvp-v1.2.0` erstellt ein Release.
+
+## Änderungen
+
+- **1.2.0** – Neues Menü-Design mit animiertem Hintergrund. Die rote Vignette am Bildschirmrand (Damage Tint)
+  ist entfernt; Damage Tint ändert nur noch die Trefferfarbe von Spielern und Mobs.
+- **1.1.0** – Crystal Optimizer und Anchor Optimizer.
+- **1.0.0** – Erste Version.
 
 ## Lizenz
 

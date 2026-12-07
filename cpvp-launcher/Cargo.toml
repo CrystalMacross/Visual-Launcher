@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = ["core", "src-tauri"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.92"
+
+[profile.release]
+# Small and fast: the launcher itself should start instantly.
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "unwind"
+strip = true
+
+[profile.dev.package."*"]
+# Dependencies (image decoding, hashing, lzma) are far too slow unoptimised.
+opt-level = 2

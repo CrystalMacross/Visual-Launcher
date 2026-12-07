@@ -11,7 +11,6 @@ import net.minecraft.world.item.Items;
 /** Builds the module pages of the menu and binds them to {@link CpvpConfig}. */
 final class Modules {
 	/** Tint colours: red, crimson, orange, gold, crystal pink, violet, cyan, white. */
-	private static final int[] TINT_COLORS = { 0xFF1E2D, 0xC8102E, 0xFF7A1A, 0xFFC531, 0xE24BFF, 0x8B5CF6, 0x22D3EE, 0xFFFFFF };
 	/** Hit flash colours on entities: vanilla red first. */
 	private static final int[] HIT_COLORS = { 0xFF0000, 0xFF4FA3, 0xFF8A00, 0xFFE600, 0x39FF6A, 0x22D3EE, 0x7C5CFF, 0xFFFFFF };
 
@@ -83,26 +82,11 @@ final class Modules {
 		Module damageTint = new Module("damage_tint", () -> new ItemStack(Items.RED_DYE),
 				() -> c.damageTint, v -> c.damageTint = v, (cfg, def) -> {
 					cfg.damageTint = def.damageTint;
-					cfg.damageTintScreen = def.damageTintScreen;
-					cfg.damageTintHealth = def.damageTintHealth;
-					cfg.damageTintStrength = def.damageTintStrength;
-					cfg.damageTintFlash = def.damageTintFlash;
-					cfg.damageTintColor = def.damageTintColor;
-					cfg.damageTintEntities = def.damageTintEntities;
 					cfg.hitColor = def.hitColor;
 					cfg.hitStrength = def.hitStrength;
 				})
-				.toggle("damage_tint_screen", () -> c.damageTintScreen, v -> c.damageTintScreen = v)
-				.slider("damage_tint_health", 1, 20, () -> c.damageTintHealth, v -> c.damageTintHealth = v,
-						v -> (v % 2 == 0 ? Integer.toString(v / 2) : (v / 2) + ".5") + " ❤")
-				.onlyIf(() -> c.damageTintScreen)
-				.toggle("damage_tint_flash", () -> c.damageTintFlash, v -> c.damageTintFlash = v)
-				.slider("damage_tint_strength", 10, 100, () -> c.damageTintStrength, v -> c.damageTintStrength = v, Modules::percent)
-				.color("damage_tint_color", TINT_COLORS, () -> c.damageTintColor, v -> c.damageTintColor = v)
-				.toggle("damage_tint_entities", () -> c.damageTintEntities, v -> c.damageTintEntities = v)
-				.color("hit_color", HIT_COLORS, () -> c.hitColor, v -> c.hitColor = v).onlyIf(() -> c.damageTintEntities)
-				.slider("hit_strength", 0, 100, () -> c.hitStrength, v -> c.hitStrength = v, Modules::percent)
-				.onlyIf(() -> c.damageTintEntities);
+				.color("hit_color", HIT_COLORS, () -> c.hitColor, v -> c.hitColor = v)
+				.slider("hit_strength", 0, 100, () -> c.hitStrength, v -> c.hitStrength = v, Modules::percent);
 
 		Module totemTweaks = new Module("totem_tweaks", () -> new ItemStack(Items.TOTEM_OF_UNDYING),
 				() -> c.totemTweaks, v -> c.totemTweaks = v, (cfg, def) -> {

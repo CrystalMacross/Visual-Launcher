@@ -18,15 +18,13 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
 public final class CpvpEssentials implements ClientModInitializer {
 	public static final String MOD_ID = "cpvpessentials";
-	public static final String VERSION = "1.1.0";
+	public static final String VERSION = "1.2.0";
 	public static final Logger LOGGER = LoggerFactory.getLogger("CPVP Essentials");
 
 	private static KeyMapping openKey;
@@ -55,8 +53,6 @@ public final class CpvpEssentials implements ClientModInitializer {
 					openRequested = true;
 					return 1;
 				})));
-
-		HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, id("damage_tint"), DamageTint::renderHud);
 
 		ClientTickEvents.END_CLIENT_TICK.register(CpvpEssentials::onEndTick);
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {

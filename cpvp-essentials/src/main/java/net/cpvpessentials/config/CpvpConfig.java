@@ -64,23 +64,12 @@ public final class CpvpConfig {
 	public int motionBlurStrength = 45;
 
 	// ---- Damage Tint ------------------------------------------------------------------------------
-	public boolean damageTint = true;
-	/** Red vignette that grows while your health is low. */
-	public boolean damageTintScreen = true;
-	/** The tint starts below this many health points (2 points = 1 heart). */
-	public int damageTintHealth = 10;
-	/** Maximum strength of the screen tint in percent. */
-	public int damageTintStrength = 70;
-	/** Short flash of the tint whenever you take damage. */
-	public boolean damageTintFlash = true;
-	/** RGB colour of the screen tint. */
-	public int damageTintColor = 0xFF1E2D;
 	/** Recolour the red flash that hurt players and mobs get. */
-	public boolean damageTintEntities = false;
+	public boolean damageTint = true;
 	/** RGB colour of the hit flash on entities. */
 	public int hitColor = 0xFF0000;
 	/** Strength of the hit flash on entities in percent (vanilla is 30). */
-	public int hitStrength = 30;
+	public int hitStrength = 40;
 
 	// ---- Totem Tweaks -----------------------------------------------------------------------------
 	public boolean totemTweaks = true;
@@ -164,9 +153,6 @@ public final class CpvpConfig {
 		fireLowering = clamp(fireLowering, 0, 100);
 		fireOpacity = clamp(fireOpacity, 10, 100);
 		motionBlurStrength = clamp(motionBlurStrength, 5, 100);
-		damageTintHealth = clamp(damageTintHealth, 1, 20);
-		damageTintStrength = clamp(damageTintStrength, 10, 100);
-		damageTintColor &= 0xFFFFFF;
 		hitColor &= 0xFFFFFF;
 		hitStrength = clamp(hitStrength, 0, 100);
 		totemAnimationScale = clamp(totemAnimationScale, 10, 100);

@@ -1,0 +1,138 @@
+# CPVP Launcher
+
+Ein schneller, datenschutzfreundlicher Minecraft-Launcher für Crystal PvP – geschrieben in **Rust**, mit einer
+modernen Oberfläche (Glas-Design, animierte Aurora und schwebende Kristall-Splitter im Hintergrund) und
+**CPVP Essentials** fest eingebaut.
+
+![Startseite](docs/home.jpg)
+
+## Was er kann
+
+- **Anmeldung mit Microsoft** – im eigenen Browser (OAuth 2.0 mit PKCE). Der Launcher sieht dein Passwort nie.
+- **Schneller Start** – ist alles einmal geladen, startet „Spielen“ Java in wenigen Millisekunden: kein
+  Netzwerk, keine Prüfsummen, nur ein kurzer Blick, ob die Dateien noch da sind (gemessen: 5–9 ms vom Klick
+  bis zum laufenden Java-Prozess). Mojangs Java-Laufzeit wird automatisch geladen und bekommt einmalig ihr
+  Class-Data-Sharing-Archiv.
+- **Instanzen** – beliebig viele, jede mit eigenen Mods, Paketen, Welten und Einstellungen (Arbeitsspeicher,
+  Garbage Collector, Java-Argumente, Fenstergröße, direkt auf einen Server verbinden).
+- **Eigene Instanzbilder** – Bild hochladen (PNG, JPG, WebP, GIF) oder eines der eingebauten Motive wählen.
+  Hochgeladene Bilder werden neu kodiert, dabei fallen Metadaten wie GPS-Position weg.
+- **Modrinth-Bibliothek** – Mods, Ressourcenpakete und Shader suchen, filtern und mit einem Klick installieren,
+  inklusive benötigter Abhängigkeiten. Jede Datei wird per SHA-512 geprüft.
+- **Dateien hochladen** – Mods und Texturepacks, die es nicht auf Modrinth gibt: per Knopf oder einfach ins
+  Fenster ziehen. Der Launcher schaut in die Datei und erkennt, ob es eine Fabric-Mod, ein Ressourcenpaket oder
+  ein Shader ist (Forge-Mods, Datenpakete und Modpacks werden mit einer verständlichen Meldung abgelehnt).
+- **CPVP Essentials eingebaut** – jede Fabric-Instanz für 1.21.11 bekommt die Mod automatisch, immer in der
+  Version, die zum Launcher gehört (plus Fabric API von Modrinth).
+- **Konsole** mit der Ausgabe des Spiels und Absturzerkennung.
+- Deutsch und Englisch.
+
+| Instanz | Bibliothek |
+|---|---|
+| ![Instanz](docs/instance.jpg) | ![Bibliothek](docs/library.jpg) |
+
+## Datenschutz (DSGVO)
+
+![Datenschutz](docs/privacy.jpg)
+
+- **Keine Telemetrie, keine Werbung, keine Analyse.** Die Oberfläche lädt keine Schriften, Skripte oder Bilder
+  von fremden Servern (strenge Content-Security-Policy); Bilder aus der Bibliothek holt der Rust-Teil und reicht
+  sie als Daten durch.
+- **Tokens nur im Schlüsselbund des Systems** (Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund,
+  Secret Service unter Linux) – nie in Dateien. Ohne Schlüsselbund bleiben sie nur im Arbeitsspeicher.
+- **Das Zugangstoken steht nie auf der Befehlszeile**, wo jedes Programm auf dem Rechner es lesen könnte: Es
+  geht über eine Java-Argumentdatei, die nur der Benutzer lesen kann und die gelöscht wird, sobald Java sie
+  gelesen hat. `--clientId` und `--xuid` (nur für Mojangs Telemetrie) werden gar nicht übergeben.
+- **Tokens werden in Logs geschwärzt** – im Launcher-Log und in der Spielausgabe.
+- **Spielerköpfe** werden lokal aus dem Skin ausgeschnitten statt über Drittdienste geladen.
+- **Rechte nach DSGVO direkt in der App:** Datenexport als ZIP (Art. 15/20), „Persönliche Daten löschen“ und
+  „Alles löschen“ (Art. 17), einstellbare Aufbewahrung der Logs (Art. 5) und beim ersten Start ein kurzer
+  Datenschutzhinweis (Art. 13).
+- Die Seite **Datenschutz** im Launcher listet jeden Server, mit dem er spricht, und wozu:
+  Microsoft/Xbox (Anmeldung), Mojang (Spiel, Bibliotheken, Sounds, Java, Profil), Fabric und Modrinth.
+
+## Download
+
+Jeder Push baut den Launcher für Windows, Linux und macOS (GitHub Actions, Workflow **CPVP Launcher**).
+Die Dateien liegen beim jeweiligen Lauf unter *Artifacts*:
+
+- **Windows:** `cpvp-launcher-Windows` → `CPVP Launcher_…_x64-setup.exe` (Installer, kein Admin nötig),
+  `.msi` oder `CPVP-Launcher-portable.exe`
+- **Linux:** `cpvp-launcher-Linux` → `.AppImage` oder `.deb`
+- **macOS:** `cpvp-launcher-macOS` → `.dmg`
+
+Ein Tag `launcher-v1.0.0` erstellt daraus ein GitHub-Release. Die Builds sind nicht signiert: Windows
+SmartScreen („Weitere Informationen → Trotzdem ausführen“) bzw. macOS Gatekeeper (Rechtsklick → Öffnen) fragen
+deshalb beim ersten Start nach.
+
+## Microsoft-Anmeldung einrichten
+
+Jeder Minecraft-Launcher braucht eine eigene, von Mojang freigeschaltete Azure-App. Fremde IDs (etwa die des
+offiziellen Launchers) zu benutzen ist nicht erlaubt.
+
+1. Im [Azure-Portal](https://portal.azure.com) unter **App-Registrierungen → Neue Registrierung**:
+   - Name: `CPVP Launcher`
+   - Unterstützte Kontotypen: **Nur persönliche Microsoft-Konten**
+   - Umleitungs-URI: Plattform **Öffentlicher Client/nativ (mobil und Desktop)**, Adresse `http://localhost`
+2. Die **Anwendungs-ID (Client)** kopieren.
+3. Die Freischaltung für die Minecraft-API beantragen: <https://aka.ms/mce-reviewappid>. Bis Mojang die App
+   freigibt, meldet der Launcher „Minecraft akzeptiert diese Launcher-App noch nicht“.
+4. Die ID eintragen – eins von beiden:
+   - **Für alle Builds:** im GitHub-Repository unter *Settings → Secrets and variables → Actions → Variables*
+     eine Variable `CPVP_MSA_CLIENT_ID` anlegen. Die nächsten Builds haben die ID eingebaut.
+   - **Nur auf deinem PC:** im Launcher unter *Einstellungen → Microsoft-Anmeldung*.
+
+Die Client-ID ist kein Geheimnis (öffentlicher Client, PKCE); ein Client-Secret wird nicht benutzt.
+
+## Selbst bauen
+
+Benötigt Rust (stable) und – für das Installationspaket – Node.js. Unter Linux zusätzlich:
+`libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev`.
+
+```bash
+cd cpvp-essentials && ./gradlew build && cd ..   # die Mod, die eingebaut wird
+cd cpvp-launcher
+cargo build --release -p cpvp-launcher           # nur die Programmdatei
+npx @tauri-apps/cli@^2 build                     # Installer (NSIS/MSI, AppImage/deb, dmg)
+```
+
+Ohne gebaute Mod entsteht ein Launcher ohne eingebautes CPVP Essentials. Mit `CPVP_ESSENTIALS_JAR=<pfad>` lässt
+sich ein bestimmtes Jar einbauen, mit `CPVP_MSA_CLIENT_ID=<id>` die Azure-App-ID.
+
+## Tests
+
+```bash
+cargo test -p cpvp-core                 # Regeln, Downloads, Argumente, Upload-Erkennung, Login-Ablauf, DSGVO …
+cargo test -p cpvp-core -- --ignored    # zusätzlich gegen die echte Modrinth-API
+```
+
+Der echte Start: `examples/smoke.rs` installiert Minecraft 1.21.11 mit Fabric, Fabric API und CPVP Essentials in
+einen Testordner und startet das Spiel mit einer Test-Identität (ohne Microsoft-Konto, also ohne Mehrspieler).
+Er schlägt fehl, wenn das Token in der Ausgabe auftaucht, die Argumentdatei liegen bleibt oder das Spiel nicht
+hochkommt:
+
+```bash
+CPVP_LAUNCHER_HOME=/tmp/cpvp-smoke cargo run --release --example smoke -- --strict
+```
+
+Die CI führt das bei jedem Push unter Linux (bis zum Titelbildschirm) und Windows (Java + Fabric) aus – jeweils
+zweimal, der zweite Start muss den schnellen Weg nehmen.
+
+## Aufbau
+
+```
+cpvp-launcher/
+├── core/        cpvp-core: Downloads, Mojang/Fabric/Java, Start, Login, Konten, Instanzen,
+│                Upload-Erkennung, Modrinth, Instanzbilder, DSGVO – ohne Fenster, gut testbar
+├── src-tauri/   die App: Tauri-Befehle zwischen Oberfläche und Kern
+└── ui/          Oberfläche: HTML/CSS/JavaScript ohne externe Abhängigkeiten
+    └── js/bg.js     Hintergrund: Aurora (WebGL-Shader) und Kristall-Partikel
+```
+
+Daten liegen unter `%APPDATA%\CPVP Launcher` (Windows), `~/Library/Application Support/CPVP Launcher` (macOS)
+bzw. `~/.local/share/cpvp-launcher` (Linux) – ein Ordner, also restlos löschbar.
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE). Minecraft ist eine Marke von Mojang Studios; dieser Launcher ist kein
+offizielles Minecraft-Produkt und nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.

@@ -80,6 +80,9 @@ public final class CpvpScreen extends Screen {
 	private int dragW;
 
 	private final EndCrystalRenderState crystal = new EndCrystalRenderState();
+	private final Backdrop backdrop = new Backdrop();
+	private double mouseX;
+	private double mouseY;
 
 	private record Hit(int x, int y, int w, int h, @Nullable Runnable click, Setting.@Nullable Slider slider) {
 		boolean contains(double mx, double my) {
@@ -166,12 +169,18 @@ public final class CpvpScreen extends Screen {
 		}
 		this.renderBlurredBackground(g);
 		float a = Math.max(0.35f, open);
-		g.fillGradient(0, 0, this.width, this.height, Ui.withAlpha(0x0A0612, (int) (150 * a)), Ui.withAlpha(0x140A22, (int) (200 * a)));
+		g.fillGradient(0, 0, this.width, this.height, Ui.withAlpha(0x0A0612, (int) (170 * a)), Ui.withAlpha(0x12081F, (int) (215 * a)));
+		backdrop.render(g, this.width, this.height, time, dt, a, this.mouseX, this.mouseY);
+		// darker corners keep the eye on the window
+		g.fillGradient(0, 0, this.width, this.height / 4, Ui.withAlpha(0x05030A, (int) (90 * a)), 0);
+		g.fillGradient(0, this.height * 3 / 4, this.width, this.height, 0, Ui.withAlpha(0x05030A, (int) (110 * a)));
 		this.minecraft.gui.renderDeferredSubtitles();
 	}
 
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		this.mouseX += (mouseX - this.mouseX) * 0.08;
+		this.mouseY += (mouseY - this.mouseY) * 0.08;
 		long now = System.nanoTime();
 		dt = lastNanos == 0L ? 0f : Math.min(0.1f, (now - lastNanos) / 1_000_000_000f);
 		lastNanos = now;
@@ -210,13 +219,46 @@ public final class CpvpScreen extends Screen {
 		Ui.glow(g, wx + ww - 40, wy + wh - 30, 240, Ui.fade(0x407C5CFF, a));
 		Ui.shadow(g, wx, wy, ww, wh, 20, Ui.fade(0xA0000000, a));
 
-		Ui.round(g, wx, wy, ww, wh, RADIUS, Ui.fade(0xF20F0B19, a));
+		Ui.round(g, wx, wy, ww, wh, RADIUS, Ui.fade(0xEC0E0A18, a));
+		g.fillGradient(wx + RADIUS, wy + 1, wx + ww - RADIUS, wy + HEADER_H, Ui.fade(0x12FFFFFF, a), 0);
 		Ui.outline(g, wx, wy, ww, wh, RADIUS, Ui.fade(0x2EFFFFFF, a));
+		drawEdgeLights(g, a);
 
 		int ly = wy + HEADER_H - 1;
 		int mid = wx + ww / 2;
 		Ui.gradientH(g, wx + 14, ly, mid, ly + 1, Ui.fade(Ui.ACCENT, a * 0.9f), Ui.fade(Ui.ACCENT_2, a * 0.55f));
 		Ui.gradientH(g, mid, ly, wx + ww - 14, ly + 1, Ui.fade(Ui.ACCENT_2, a * 0.55f), Ui.fade(Ui.ACCENT_3, 0f));
+	}
+
+	/** Two small comets of light that travel along the window border, pink and cyan. */
+	private void drawEdgeLights(GuiGraphics g, float a) {
+		float perimeter = 2f * (ww + wh);
+		for (int k = 0; k < 2; k++) {
+			int color = k == 0 ? 0xE24BFF : 0x39D5FF;
+			float head = (time * 0.075f + k * 0.5f) % 1f * perimeter;
+			for (int i = 0; i < 16; i++) {
+				float q = head - i * 4.5f;
+				float[] p = edgePoint(q < 0 ? q + perimeter : q);
+				float fade = 1f - i / 16f;
+				Ui.glow(g, Math.round(p[0]), Math.round(p[1]), Math.round(10 + 16 * fade), Ui.withAlpha(color, Math.round(150 * a * fade * fade)));
+			}
+		}
+	}
+
+	private float[] edgePoint(float q) {
+		if (q < ww) {
+			return new float[] { wx + q, wy };
+		}
+		q -= ww;
+		if (q < wh) {
+			return new float[] { wx + ww, wy + q };
+		}
+		q -= wh;
+		if (q < ww) {
+			return new float[] { wx + ww - q, wy + wh };
+		}
+		q -= ww;
+		return new float[] { wx, wy + wh - q };
 	}
 
 	private void drawHeader(GuiGraphics g, int mx, int my, float a, int slide) {
@@ -237,7 +279,9 @@ public final class CpvpScreen extends Screen {
 		pose.pushMatrix();
 		pose.translate(titleX, ty + 5);
 		pose.scale(1.5f, 1.5f);
-		int w = Ui.gradientText(g, this.font, "CPVP", 0, 0, Ui.fade(Ui.ACCENT, a), Ui.fade(Ui.ACCENT_2, a), true, false);
+		float shimmer = 0.5f + 0.5f * (float) Math.sin(time * 1.3f);
+		int w = Ui.gradientText(g, this.font, "CPVP", 0, 0, Ui.fade(Ui.lerp(Ui.ACCENT, 0xFFFF8BF0, shimmer * 0.5f), a),
+				Ui.fade(Ui.lerp(Ui.ACCENT_2, Ui.ACCENT_3, shimmer), a), true, false);
 		Ui.text(g, this.font, Component.literal(" Essentials").withStyle(s -> s.withBold(true)), w, 0, Ui.fade(Ui.TEXT, a));
 		pose.popMatrix();
 		Ui.text(g, this.font, Component.translatable("cpvpessentials.subtitle", CpvpEssentials.VERSION), titleX, ty + 23, Ui.fade(Ui.TEXT_3, a));
@@ -349,7 +393,9 @@ public final class CpvpScreen extends Screen {
 			float hs = hover(m, hov);
 			float ss = anim(m.id + "#sel", sel ? 1f : 0f, 14f);
 			if (ss > 0.01f) {
-				Ui.round(g, ex, ey, ew, entryH, 6, Ui.fade(0x2EE24BFF, a * ss));
+				Ui.round(g, ex, ey, ew, entryH, 6, Ui.fade(0x1CE24BFF, a * ss));
+				Ui.gradientH(g, ex + 3, ey, ex + ew - 3, ey + entryH, Ui.fade(0x38E24BFF, a * ss), Ui.fade(0x007C5CFF, 0f));
+				Ui.glow(g, ex + 1, ey + entryH / 2, 26, Ui.fade(0xB0E24BFF, a * ss));
 				Ui.round(g, ex, ey + 5, 2, entryH - 10, 1, Ui.fade(Ui.ACCENT, a * ss));
 			}
 			if (hs > 0.01f) {
