@@ -7,7 +7,7 @@ export function render(root) {
   const draw = () => {
     clear(root);
     root.append(h('div.page-head',
-      h('div', h('div.eyebrow', `${store.instances.length} ${t('inst.title')}`), h('h1', t('inst.title')), h('p.muted', { style: { margin: '6px 0 0' } }, t('inst.sub'))),
+      h('div', h('div.eyebrow', t(store.instances.length === 1 ? 'inst.countOne' : 'inst.countMany', { n: store.instances.length })), h('h1', t('inst.title')), h('p.muted', { style: { margin: '6px 0 0' } }, t('inst.sub'))),
       h('button.btn.primary', { onclick: () => openCreateInstance((i) => { location.hash = `#/instance/${i.id}`; }) }, ic('plus'), t('inst.new'))));
     const grid = h('div.inst-row', { style: { gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))' } });
     for (const inst of store.instances) {

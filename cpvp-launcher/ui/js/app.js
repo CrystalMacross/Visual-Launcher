@@ -54,6 +54,7 @@ function route(force = false) {
   view.scrollTop = 0;
   app.cleanup = VIEWS[name].render(container, params, app) || null;
   drawNav();
+  drawProgress();
 }
 
 function drawNav() {
@@ -125,17 +126,47 @@ function accountMenu(anchor) {
   return close;
 }
 
-// ---- progress dock (downloads that run outside the instance view) ----
+// ---- progress dock (downloads that run outside the view showing them) ----
+const pills = new Map();
+
+function progressVisibleElsewhere(task) {
+  const { name, params } = parseHash();
+  if (name === 'instance' && params[0] === task) return true;
+  if (name === 'home' && store.selectedInstance()?.id === task) return true;
+  return false;
+}
+
 function drawProgress() {
-  const dock = clear(document.getElementById('progress-dock'));
+  const dock = document.getElementById('progress-dock');
   for (const [task, p] of store.progress) {
-    if (p.stage === 'running') continue;
-    const inst = store.instance(task);
-    const title = inst ? inst.name : task.startsWith('install:') ? t('lib.installing') : task;
+    if (p.stage === 'running' || progressVisibleElsewhere(task)) {
+      pills.get(task)?.el.remove();
+      pills.delete(task);
+      continue;
+    }
+    let pill = pills.get(task);
+    if (!pill) {
+      const inst = store.instance(task);
+      const title = h('div.p-title', inst ? inst.name : task.startsWith('install:') ? t('lib.installing') : task);
+      const text = h('div.dim');
+      const fill = h('i');
+      const bar = h('div.bar', fill);
+      const el = h('div.pill', h('div.spinner'), h('div.p-text', title, text, bar),
+        inst ? h('button.btn.ghost.sm.icon', { title: t('common.cancel'), onclick: () => { call('cancel_task', { task: `prepare:${task}` }); call('cancel_task', { task: `launch:${task}` }); } }, ic('close')) : null);
+      dock.append(el);
+      pill = { el, text, fill, bar };
+      pills.set(task, pill);
+    }
     const fraction = progressFraction(p);
-    const bar = h(`div.bar${fraction ? '' : '.indet'}`, h('i', { style: { width: `${Math.round(fraction * 100)}%` } }));
-    dock.append(h('div.pill', h('div.spinner'), h('div.p-text', h('div.p-title', title), h('div.dim', progressText(p)), bar),
-      inst ? h('button.btn.ghost.sm.icon', { title: t('common.cancel'), onclick: () => { call('cancel_task', { task: `prepare:${task}` }); call('cancel_task', { task: `launch:${task}` }); } }, ic('close')) : null));
+    pill.text.textContent = progressText(p);
+    pill.bar.classList.toggle('indet', !fraction);
+    pill.fill.style.width = `${Math.round(fraction * 100)}%`;
+  }
+  for (const [task, pill] of pills) {
+    if (!store.progress.has(task)) {
+      pill.el.remove();
+      pills.delete(task);
+    }
   }
 }
 

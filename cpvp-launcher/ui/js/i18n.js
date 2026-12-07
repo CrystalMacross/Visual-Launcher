@@ -17,7 +17,7 @@ const de = {
   'stage.metadata': 'Versionsdaten', 'stage.java': 'Java wird geladen', 'stage.libraries': 'Spieldateien', 'stage.assets': 'Sounds & Texturen', 'stage.mods': 'Mods', 'stage.starting': 'Startet', 'stage.running': 'Läuft',
   'stats.playtime': 'Spielzeit', 'stats.never': 'Noch nie gespielt', 'stats.last': 'Zuletzt {when}',
 
-  'inst.title': 'Instanzen', 'inst.sub': 'Jede Instanz hat ihre eigenen Mods, Pakete, Welten und Einstellungen.', 'inst.new': 'Neue Instanz',
+  'inst.title': 'Instanzen', 'inst.countOne': '1 Instanz', 'inst.countMany': '{n} Instanzen', 'inst.sub': 'Jede Instanz hat ihre eigenen Mods, Pakete, Welten und Einstellungen.', 'inst.new': 'Neue Instanz',
   'inst.back': 'Alle Instanzen', 'inst.folder': 'Ordner', 'inst.duplicate': 'Duplizieren', 'inst.delete': 'Löschen', 'inst.repair': 'Dateien prüfen & reparieren',
   'inst.changeIcon': 'Bild ändern', 'inst.uploadIcon': 'Eigenes Bild hochladen', 'inst.iconHint': 'PNG, JPG, WebP oder GIF. Wird quadratisch zugeschnitten; Metadaten (z. B. GPS) werden entfernt.',
   'inst.presets': 'Oder ein eingebautes Motiv',
@@ -147,7 +147,7 @@ const en = {
   'play.firstStart': 'The first start downloads Minecraft (~600 MB)', 'play.startedIn': 'Started in {ms}', 'play.choose': 'Choose instance',
   'stage.metadata': 'Version data', 'stage.java': 'Getting Java', 'stage.libraries': 'Game files', 'stage.assets': 'Sounds & textures', 'stage.mods': 'Mods', 'stage.starting': 'Starting', 'stage.running': 'Running',
   'stats.playtime': 'Play time', 'stats.never': 'Never played', 'stats.last': 'Last played {when}',
-  'inst.title': 'Instances', 'inst.sub': 'Every instance has its own mods, packs, worlds and settings.', 'inst.new': 'New instance', 'inst.back': 'All instances', 'inst.folder': 'Folder',
+  'inst.title': 'Instances', 'inst.countOne': '1 instance', 'inst.countMany': '{n} instances', 'inst.sub': 'Every instance has its own mods, packs, worlds and settings.', 'inst.new': 'New instance', 'inst.back': 'All instances', 'inst.folder': 'Folder',
   'inst.duplicate': 'Duplicate', 'inst.delete': 'Delete', 'inst.repair': 'Check & repair files', 'inst.changeIcon': 'Change picture', 'inst.uploadIcon': 'Upload your own picture',
   'inst.iconHint': 'PNG, JPG, WebP or GIF. Cropped to a square; metadata (e.g. GPS) is removed.', 'inst.presets': 'Or a built-in one',
   'tab.mods': 'Mods', 'tab.resourcepacks': 'Resource packs', 'tab.shaders': 'Shaders', 'tab.settings': 'Settings', 'tab.console': 'Console',

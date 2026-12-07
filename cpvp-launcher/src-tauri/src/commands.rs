@@ -400,20 +400,21 @@ pub fn spawn_prepare(app: AppHandle, id: String, force: bool) {
         let reporter = Reporter::new(id.clone(), Some(progress_sink(&app)));
         let result = async {
             let loader = play::ensure_loader(&ctx, &mut instance).await?;
-            play::ensure_mods(&ctx, &instance, &reporter, &cancel).await?;
+            // The game first, the mods second: if Modrinth cannot be reached right now, Minecraft and Java are
+            // still downloaded, and the mods are fetched again when the game starts.
             let key = prepare::key(&instance.game_version, loader.as_deref());
-            let prepared = if force || prepare::quick(&ctx.paths, &key).is_none() {
-                prepare::prepare(&ctx, &instance.game_version, loader.as_deref(), &reporter, &cancel).await?
-            } else {
-                return Ok(());
-            };
-            if settings.java_path.is_none() {
-                let java =
-                    java::ensure(&ctx, &prepared.java_component, prepared.java_major, &reporter, &cancel).await?;
-                if settings.fast_start {
-                    java::ensure_cds_base(&java).await;
+            if force || prepare::quick(&ctx.paths, &key).is_none() {
+                let prepared =
+                    prepare::prepare(&ctx, &instance.game_version, loader.as_deref(), &reporter, &cancel).await?;
+                if settings.java_path.is_none() {
+                    let java =
+                        java::ensure(&ctx, &prepared.java_component, prepared.java_major, &reporter, &cancel).await?;
+                    if settings.fast_start {
+                        java::ensure_cds_base(&java).await;
+                    }
                 }
             }
+            play::ensure_mods(&ctx, &instance, &reporter, &cancel).await?;
             Ok::<_, cpvp_core::Error>(())
         }
         .await;
