@@ -4,11 +4,16 @@
   "package": "net.cpvpessentials.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "ClientLevelAccessor",
     "ClientPacketListenerMixin",
+    "EntityInvoker",
     "EntityRendererMixin",
     "GameRendererMixin",
+    "MinecraftMixin",
+    "MultiPlayerGameModeMixin",
     "OverlayTextureMixin",
     "ParticleEngineMixin",
+    "RespawnAnchorBlockMixin",
     "ScreenEffectRendererMixin",
     "SoundEngineMixin"
   ],

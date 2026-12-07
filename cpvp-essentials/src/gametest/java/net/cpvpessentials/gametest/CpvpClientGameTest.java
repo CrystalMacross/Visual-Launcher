@@ -5,6 +5,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
@@ -13,17 +16,32 @@ import org.slf4j.LoggerFactory;
 import net.cpvpessentials.config.CpvpConfig;
 import net.cpvpessentials.feature.TotemTweaks;
 import net.cpvpessentials.gui.CpvpScreen;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.GuiMessage;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.sounds.SoundEventListener;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RespawnAnchorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Starts a real client and checks every feature of CPVP Essentials in a test world. Screenshots end up in
@@ -37,11 +55,24 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 	/** Every sound the sound engine was asked to play (filled on the client thread). */
 	private final List<String> sounds = Collections.synchronizedList(new ArrayList<>());
 
+	/**
+	 * Runs once at the end of the next client tick (on the client thread): after the clicks of that tick, before the
+	 * server has answered them. The test server only handles packets after the client tick.
+	 */
+	private static Consumer<Minecraft> endOfTick;
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		context.waitForScreen(TitleScreen.class);
 		context.runOnClient(mc -> mc.getSoundManager().addListener(
 				(SoundEventListener) (sound, accessor, range) -> sounds.add(sound.getIdentifier().toString())));
+		context.runOnClient(mc -> ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			Consumer<Minecraft> probe = endOfTick;
+			if (probe != null) {
+				endOfTick = null;
+				probe.accept(client);
+			}
+		}));
 
 		menuOnTitleScreen(context);
 		inWorld(context);
@@ -65,10 +96,12 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 
 		// Walk through all pages with the keyboard.
 		setGuiScale(context, 3);
-		context.runOnClient(mc -> CpvpConfig.get().lastPage = "no_explosion_sounds");
+		context.runOnClient(mc -> CpvpConfig.get().lastPage = "crystal_optimizer");
 		context.setScreen(() -> new CpvpScreen(null));
 		settle(context, 700);
-		String[] pages = { "low_fire", "no_explosion_particles", "no_fire", "motion_blur", "damage_tint", "totem_tweaks" };
+		context.takeScreenshot("page-crystal_optimizer");
+		String[] pages = { "anchor_optimizer", "no_explosion_sounds", "low_fire", "no_explosion_particles", "no_fire",
+				"motion_blur", "damage_tint", "totem_tweaks" };
 		for (String page : pages) {
 			input.pressKey(GLFW.GLFW_KEY_DOWN);
 			settle(context, 450);
@@ -76,9 +109,9 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("page-" + page);
 		}
 
-		// Mouse: click the first sidebar entry, then the master switch and drag a slider.
+		// Mouse: click a sidebar entry (No Explosion Sounds, the third one), then the master switch and drag a slider.
 		Layout l = layout(context);
-		click(context, l.sidebarX() + 40, l.entryY(0) + 10);
+		click(context, l.sidebarX() + 40, l.entryY(2) + l.entryH() / 2);
 		settle(context, 400);
 		check("no_explosion_sounds".equals(context.computeOnClient(mc -> CpvpConfig.get().lastPage)), "click on sidebar entry selects the page");
 
@@ -131,8 +164,12 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 		settle(context, 900);
 		context.takeScreenshot("menu-german");
 
-		// scroll the page: the description scrolls away together with the settings
+		// Nine modules do not fit into this small menu: the module list is scrolled so that the last one is visible.
 		Layout l = layout(context);
+		check(l.sideScroll() > 0 && l.entryY(8) + l.entryH() <= l.listBottom() && l.entryY(8) >= l.listTop(),
+				"the module list scrolls to the selected module (scrolled " + l.sideScroll() + " px)");
+
+		// scroll the page: the description scrolls away together with the settings
 		double scale = guiScale(context);
 		context.getInput().setCursorPos((l.contentX() + l.contentW() / 2.0) * scale, (l.wy() + l.wh() - 60) * scale);
 		context.getInput().scroll(-4);
@@ -145,6 +182,14 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 		context.setScreen(() -> new CpvpScreen(null));
 		settle(context, 900);
 		context.takeScreenshot("menu-german-particles");
+		context.setScreen(() -> null);
+
+		// the first page: the module list starts at the top again
+		context.runOnClient(mc -> CpvpConfig.get().lastPage = "crystal_optimizer");
+		context.setScreen(() -> new CpvpScreen(null));
+		settle(context, 900);
+		context.takeScreenshot("menu-german-crystal");
+		check(layout(context).sideScroll() == 0, "the module list is not scrolled on the first page");
 		context.setScreen(() -> null);
 
 		// the smallest menu Minecraft can have: 320 x 240
@@ -196,6 +241,7 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 			hitColor(context, server);
 			totems(context, server);
 			motionBlur(context);
+			optimizers(context, server);
 		}
 	}
 
@@ -445,6 +491,258 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 		LOG.info("[CPVP-TEST] motion blur screenshots taken");
 	}
 
+	// ---- optimizers ----------------------------------------------------------------------------------
+
+	/** Where crystals and anchors are put: on the obsidian floor, two blocks in front of the player. */
+	private static final BlockPos TARGET = new BlockPos(8, -60, 10);
+	/** A respawn anchor too far away for the server to accept a click on it. */
+	private static final BlockPos FAR = new BlockPos(8, -60, 21);
+	private static final AABB ARENA = new AABB(-6, -61, -6, 23, -50, 25);
+
+	/** What the client shows: whether a crystal is there, what the crosshair points at and the block at TARGET. */
+	private record Seen(boolean crystal, String target, BlockState block) {
+	}
+
+	private void optimizers(ClientGameTestContext context, TestServerContext server) {
+		// An obsidian floor: crystal and anchor explosions cannot break it, so the test spot stays the same.
+		server.runCommand("kill @e[type=!player]");
+		server.runCommand("fill -6 -61 -6 22 -61 24 obsidian");
+		server.runCommand("fill -6 -60 -6 22 -52 24 air");
+		server.runCommand("effect clear @a");
+		server.runCommand("attribute @p minecraft:explosion_knockback_resistance base set 1");
+		// A click into the game grabs the mouse, and grabbing it blocks attacks until the button is let go once.
+		// Grab it now, so that the clicks of the tests count right away.
+		context.runOnClient(mc -> mc.mouseHandler.grabMouse());
+		context.waitTicks(5);
+
+		crystalOptimizer(context, server);
+		anchorOptimizer(context, server);
+
+		server.runCommand("kill @e[type=!player]");
+		server.runCommand("fill -6 -60 -6 22 -52 24 air");
+		context.runOnClient(mc -> {
+			CpvpConfig c = CpvpConfig.get();
+			c.crystalOptimizer = true;
+			c.crystalGhostProtection = true;
+			c.anchorOptimizer = true;
+		});
+		context.waitTicks(5);
+	}
+
+	private void crystalOptimizer(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode creative @a");
+		server.runCommand("item replace entity @p weapon.mainhand with end_crystal 64");
+		server.runCommand("item replace entity @p weapon.offhand with air");
+		standInFront(context, server);
+
+		// 1) Optimizer on: hit the crystal and place the next one in the same tick, as with 0 ping.
+		setCrystalOptimizer(context, true, true);
+		int first = summonCrystal(context, server, "");
+		Seen seen = clicksInOneTick(context, 1, 1, mc -> seen(mc, first));
+		check(!seen.crystal(), "Crystal Optimizer: the hit crystal is gone in the same tick");
+		check(seen.target().equals("block " + TARGET.below().toShortString()),
+				"Crystal Optimizer: the crosshair moves on to the obsidian at once (" + seen.target() + ")");
+		context.waitTicks(2);
+		List<Integer> placed = serverCrystals(server);
+		check(placed.size() == 1 && placed.getFirst() != first,
+				"Crystal Optimizer: hit and place in the same tick puts down the next crystal (" + placed + ")");
+		context.takeScreenshot("crystal-optimizer");
+		// The server confirmed the hit, so the old crystal must not come back as a ghost.
+		context.waitTicks(30);
+		check(clientCrystals(context).equals(placed), "a crystal the server broke does not come back");
+
+		// 2) Optimizer off: the right click in the same tick still hits the old crystal and places nothing.
+		setCrystalOptimizer(context, false, true);
+		int second = summonCrystal(context, server, "");
+		seen = clicksInOneTick(context, 1, 1, mc -> seen(mc, second));
+		check(seen.crystal(), "without the optimizer the crystal stays until the server answers");
+		context.waitTicks(2);
+		check(serverCrystals(server).isEmpty(), "without the optimizer no crystal is placed in the same tick");
+
+		// 3) A hit that deals no damage does not break a crystal: Weakness and a bare crystal in hand.
+		setCrystalOptimizer(context, true, true);
+		server.runCommand("effect give @p weakness infinite 0 true");
+		int weak = summonCrystal(context, server, "");
+		seen = clicksInOneTick(context, 1, 0, mc -> seen(mc, weak));
+		check(seen.crystal(), "a hit without damage (Weakness) is not taken for a break");
+		context.waitTicks(2);
+		check(serverCrystals(server).equals(List.of(weak)), "the server does not break the crystal either");
+
+		// 4) With a sword the hit deals damage despite Weakness.
+		server.runCommand("item replace entity @p weapon.mainhand with diamond_sword");
+		context.waitTicks(3);
+		seen = clicksInOneTick(context, 1, 0, mc -> seen(mc, weak));
+		check(!seen.crystal(), "a sword breaks the crystal despite Weakness: it is gone at once");
+		context.waitTicks(2);
+		check(serverCrystals(server).isEmpty(), "the server breaks it too");
+		server.runCommand("effect clear @a");
+
+		// 5) Ghost crystal protection: the server does not break an invulnerable crystal (survival mode), the client
+		// shows it again.
+		server.runCommand("gamemode survival @a");
+		server.runCommand("item replace entity @p weapon.mainhand with end_crystal 64");
+		context.waitTicks(3);
+		int ghost = summonCrystal(context, server, "Invulnerable:1b");
+		seen = clicksInOneTick(context, 1, 0, mc -> seen(mc, ghost));
+		check(!seen.crystal(), "the hit crystal is gone at once");
+		context.waitTicks(5);
+		check(serverCrystals(server).equals(List.of(ghost)), "the server does not break an invulnerable crystal");
+		check(!clientHas(context, ghost), "the client waits for the server before it shows the crystal again");
+		context.waitFor(mc -> mc.level.getEntity(ghost) != null, 60);
+		context.waitTicks(2);
+		check(target(context).equals("entity " + ghost), "ghost crystal protection brings the crystal back and it can be hit again");
+
+		// 6) Without ghost crystal protection it stays hidden.
+		setCrystalOptimizer(context, true, false);
+		seen = clicksInOneTick(context, 1, 0, mc -> seen(mc, ghost));
+		check(!seen.crystal(), "the hit crystal is gone at once");
+		context.waitTicks(40);
+		check(!clientHas(context, ghost), "without ghost crystal protection the crystal stays hidden");
+		server.runCommand("kill @e[type=end_crystal]");
+		server.runCommand("gamemode creative @a");
+		setCrystalOptimizer(context, true, true);
+		context.waitTicks(3);
+		LOG.info("[CPVP-TEST] crystal optimizer OK");
+	}
+
+	private void anchorOptimizer(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode creative @a");
+		server.runCommand("item replace entity @p weapon.mainhand with respawn_anchor 64");
+		standInFront(context, server);
+
+		// 1) Optimizer on: blow the anchor up and put the next one down in the same tick. The test world is the
+		// overworld, where a charged anchor explodes when it is used.
+		context.runOnClient(mc -> CpvpConfig.get().anchorOptimizer = true);
+		placeChargedAnchor(context, server, TARGET);
+		check(target(context).equals("block " + TARGET.toShortString()), "the crosshair is on the anchor");
+		Seen seen = clicksInOneTick(context, 0, 2, mc -> seen(mc, -1));
+		check(anchorCharge(seen.block()) == 0,
+				"Anchor Optimizer: the anchor is gone at once and the next one is placed in the same tick (" + seen.block() + ")");
+		context.waitTicks(3);
+		BlockState onServer = serverBlock(server, TARGET);
+		check(anchorCharge(onServer) == 0, "the server blew the charged anchor up and placed the new one (" + onServer + ")");
+		check(clientBlock(context, TARGET) == onServer, "client and server agree on the anchor");
+		context.takeScreenshot("anchor-optimizer");
+
+		// 2) Optimizer off: the anchor stays on the client until the server answers.
+		context.runOnClient(mc -> CpvpConfig.get().anchorOptimizer = false);
+		placeChargedAnchor(context, server, TARGET);
+		seen = clicksInOneTick(context, 0, 1, mc -> seen(mc, -1));
+		check(anchorCharge(seen.block()) == 1, "without the optimizer the charged anchor stays until the server answers");
+		context.waitTicks(3);
+		check(anchorCharge(serverBlock(server, TARGET)) == -1, "the server blew it up");
+
+		// 3) The server refuses a click from too far away: the client puts the anchor back.
+		context.runOnClient(mc -> CpvpConfig.get().anchorOptimizer = true);
+		placeChargedAnchor(context, server, FAR);
+		BlockState predicted = context.computeOnClient(mc -> {
+			Vec3 face = Vec3.atCenterOf(FAR).add(0.0, 0.0, -0.5);
+			mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(face, Direction.NORTH, FAR, false));
+			return mc.level.getBlockState(FAR);
+		});
+		check(predicted.isAir(), "the anchor is gone on the client at once (" + predicted + ")");
+		context.waitTicks(3);
+		check(anchorCharge(serverBlock(server, FAR)) == 1, "the server refuses to blow up an anchor out of reach");
+		check(anchorCharge(clientBlock(context, FAR)) == 1, "the client shows the anchor again when the server refuses");
+		LOG.info("[CPVP-TEST] anchor optimizer OK");
+	}
+
+	/** Puts the player in front of TARGET, looking down at it. */
+	private static void standInFront(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("tp @p 8.5 -60 8.5 0 40");
+		context.waitTicks(5);
+	}
+
+	private static void setCrystalOptimizer(ClientGameTestContext context, boolean on, boolean ghostProtection) {
+		context.runOnClient(mc -> {
+			CpvpConfig c = CpvpConfig.get();
+			c.crystalOptimizer = on;
+			c.crystalGhostProtection = ghostProtection;
+		});
+	}
+
+	/** Summons an end crystal on TARGET and returns its id once it is under the crosshair on the client. */
+	private static int summonCrystal(ClientGameTestContext context, TestServerContext server, String nbt) {
+		server.runCommand("kill @e[type=end_crystal]");
+		server.runCommand("summon end_crystal 8.5 -60 10.5 {ShowBottom:0b" + (nbt.isEmpty() ? "" : "," + nbt) + "}");
+		context.waitFor(mc -> mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof EndCrystal, 60);
+		context.waitTicks(2);
+		return context.computeOnClient(mc -> ((EntityHitResult) mc.hitResult).getEntity().getId());
+	}
+
+	private static void placeChargedAnchor(ClientGameTestContext context, TestServerContext server, BlockPos pos) {
+		server.runCommand("setblock " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " respawn_anchor[charges=1]");
+		context.waitFor(mc -> anchorCharge(mc.level.getBlockState(pos)) == 1, 60);
+		context.waitTicks(2);
+	}
+
+	/**
+	 * Clicks attack and use as often as given within one client tick, the way a fast player does, and returns what
+	 * {@code probe} saw at the end of that tick: after the clicks, before the server answered them.
+	 */
+	private static <T> T clicksInOneTick(ClientGameTestContext context, int attacks, int uses, Function<Minecraft, T> probe) {
+		AtomicReference<T> seen = new AtomicReference<>();
+		context.runOnClient(mc -> endOfTick = client -> seen.set(probe.apply(client)));
+		TestInput input = context.getInput();
+		for (int i = 0; i < attacks; i++) {
+			input.holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+			input.releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		}
+		for (int i = 0; i < uses; i++) {
+			input.holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+			input.releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		}
+		context.waitTick();
+		T value = seen.get();
+		if (value == null) {
+			throw new AssertionError("the end of tick probe did not run");
+		}
+		return value;
+	}
+
+	private static Seen seen(Minecraft mc, int crystal) {
+		return new Seen(mc.level.getEntity(crystal) != null, describe(mc.hitResult), mc.level.getBlockState(TARGET));
+	}
+
+	private static String target(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> describe(mc.hitResult));
+	}
+
+	private static String describe(HitResult hit) {
+		if (hit instanceof EntityHitResult entityHit) {
+			return "entity " + entityHit.getEntity().getId();
+		}
+		if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK) {
+			return "block " + blockHit.getBlockPos().toShortString();
+		}
+		return "nothing";
+	}
+
+	/** The charge of a respawn anchor, -1 for any other block. */
+	private static int anchorCharge(BlockState state) {
+		return state.is(Blocks.RESPAWN_ANCHOR) ? state.getValue(RespawnAnchorBlock.CHARGE) : -1;
+	}
+
+	private static boolean clientHas(ClientGameTestContext context, int entityId) {
+		return context.computeOnClient(mc -> mc.level.getEntity(entityId) != null);
+	}
+
+	private static List<Integer> clientCrystals(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> mc.level.getEntitiesOfClass(EndCrystal.class, ARENA).stream().map(Entity::getId).toList());
+	}
+
+	private static List<Integer> serverCrystals(TestServerContext server) {
+		return server.computeOnServer(s -> s.overworld().getEntitiesOfClass(EndCrystal.class, ARENA).stream().map(Entity::getId).toList());
+	}
+
+	private static BlockState clientBlock(ClientGameTestContext context, BlockPos pos) {
+		return context.computeOnClient(mc -> mc.level.getBlockState(pos));
+	}
+
+	private static BlockState serverBlock(TestServerContext server, BlockPos pos) {
+		return server.computeOnServer(s -> s.overworld().getBlockState(pos));
+	}
+
 	// ---- helpers -------------------------------------------------------------------------------------
 
 	private static void check(boolean ok, String what) {
@@ -502,15 +800,24 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 	}
 
 	/** Positions read from the open menu (private fields of {@link CpvpScreen}). */
-	private record Layout(int wx, int wy, int ww, int wh, int sideW, int contentX, int contentW, int rowsTop) {
+	private record Layout(int wx, int wy, int ww, int wh, int sideW, int contentX, int contentW, int rowsTop, int entryH,
+			int sideScroll) {
 		int sidebarX() {
 			return wx + 12;
 		}
 
+		/** Top of a module entry in the sidebar, where it is drawn right now (the list scrolls in small menus). */
 		int entryY(int index) {
-			int sh = wh - 52 - 30 - 9;
-			int entryH = Math.max(16, Math.min(24, (sh - 8) / 7 - 2));
-			return wy + 52 + 7 + 4 + index * (entryH + 2);
+			return listTop() + index * (entryH + 2) - sideScroll;
+		}
+
+		/** The part of the sidebar the module list is drawn in. */
+		int listTop() {
+			return wy + 52 + 7 + 4;
+		}
+
+		int listBottom() {
+			return wy + wh - 30 - 6;
 		}
 
 		int switchX() {
@@ -541,7 +848,8 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 				throw new AssertionError("the CPVP menu is not open");
 			}
 			return new Layout(field(screen, "wx"), field(screen, "wy"), field(screen, "ww"), field(screen, "wh"),
-					field(screen, "sideW"), field(screen, "contentX"), field(screen, "contentW"), field(screen, "rowsTop"));
+					field(screen, "sideW"), field(screen, "contentX"), field(screen, "contentW"), field(screen, "rowsTop"),
+					field(screen, "entryH"), field(screen, "sideScrollPx"));
 		});
 	}
 

@@ -11,6 +11,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 
+import net.cpvpessentials.feature.CrystalOptimizer;
 import net.cpvpessentials.feature.ExplosionTweaks;
 import net.cpvpessentials.feature.TotemTweaks;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -20,6 +21,7 @@ import net.minecraft.core.particles.ExplosionParticleInfo;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.random.WeightedList;
@@ -74,5 +76,13 @@ public abstract class ClientPacketListenerMixin {
 				TotemTweaks.onEntityEvent(entity, event);
 			}
 		}
+	}
+
+	// ---- Crystal Optimizer ------------------------------------------------------------------------------
+
+	/** The server confirmed that these entities are gone (only reached on the main thread). */
+	@Inject(method = "handleRemoveEntities", at = @At("TAIL"))
+	private void cpvpessentials$entitiesRemoved(ClientboundRemoveEntitiesPacket packet, CallbackInfo ci) {
+		CrystalOptimizer.onEntitiesRemoved(packet.getEntityIds());
 	}
 }

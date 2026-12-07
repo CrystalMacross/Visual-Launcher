@@ -65,6 +65,11 @@ public final class CpvpScreen extends Screen {
 	private int viewBottom;
 	/** Where the first setting row starts when the page is not scrolled. */
 	private int rowsTop;
+	/** Sidebar: height of one module entry, and how far the module list is scrolled (it scrolls in small windows). */
+	private int entryH;
+	private float sideScroll;
+	private float sideScrollTarget;
+	private int sideScrollPx;
 	private int contentX;
 	private int contentW;
 
@@ -309,13 +314,38 @@ public final class CpvpScreen extends Screen {
 		Ui.outline(g, sx, sy, sw, sh, 8, Ui.fade(0x10FFFFFF, a));
 
 		int n = modules.size();
-		int entryH = Math.max(16, Math.min(24, (sh - 8) / n - 2));
-		int ey = sy + 4;
+		entryH = Math.max(16, Math.min(24, (sh - 8) / n - 2));
+		// When the window is too small for all modules the list scrolls, always keeping the selected module in view
+		// (the mouse wheel and the arrow keys move the selection).
+		int listTop = sy + 4;
+		int listBottom = sy + sh - 4;
+		int viewH = listBottom - listTop;
+		int maxSideScroll = Math.max(0, n * (entryH + 2) - 2 - viewH);
+		int selTop = modules.indexOf(selected) * (entryH + 2);
+		if (selTop < sideScrollTarget) {
+			sideScrollTarget = selTop;
+		} else if (selTop + entryH > sideScrollTarget + viewH) {
+			sideScrollTarget = selTop + entryH - viewH;
+		}
+		sideScrollTarget = Math.max(0, Math.min(maxSideScroll, sideScrollTarget));
+		sideScroll += (sideScrollTarget - sideScroll) * (1f - (float) Math.exp(-16f * dt));
+		if (Math.abs(sideScrollTarget - sideScroll) < 0.05f) {
+			sideScroll = sideScrollTarget;
+		}
+		sideScrollPx = Math.round(sideScroll);
+		boolean scrolling = maxSideScroll > 0;
+		if (scrolling) {
+			g.enableScissor(sx, listTop, sx + sw, listBottom);
+		}
+		int ey = listTop - sideScrollPx;
 		int ex = sx + 4;
 		int ew = sw - 8;
 		for (Module m : modules) {
 			boolean sel = m == selected;
-			boolean hov = in(mx, my, ex, ey, ew, entryH);
+			int visibleTop = Math.max(ey, listTop);
+			int visibleBottom = Math.min(ey + entryH, listBottom);
+			boolean visible = visibleBottom > visibleTop;
+			boolean hov = visible && in(mx, my, ex, visibleTop, ew, visibleBottom - visibleTop);
 			float hs = hover(m, hov);
 			float ss = anim(m.id + "#sel", sel ? 1f : 0f, 14f);
 			if (ss > 0.01f) {
@@ -358,8 +388,24 @@ public final class CpvpScreen extends Screen {
 			Ui.circle(g, dotX, dy, 6, Ui.fade(Ui.lerp(OFF_DOT, ON_DOT, onT), a));
 
 			Module target = m;
-			hits.add(new Hit(ex, ey, ew, entryH, () -> select(target), null));
+			if (visible) {
+				hits.add(new Hit(ex, visibleTop, ew, visibleBottom - visibleTop, () -> select(target), null));
+			}
 			ey += entryH + 2;
+		}
+		if (scrolling) {
+			g.disableScissor();
+			// soft edges where the list runs out of view, and a thin scroll bar at the edge of the panel
+			if (sideScrollPx > 0) {
+				g.fillGradient(ex, listTop, ex + ew, listTop + 10, Ui.fade(0xE00C0914, a), 0);
+			}
+			if (sideScrollPx < maxSideScroll) {
+				g.fillGradient(ex, listBottom - 10, ex + ew, listBottom, 0, Ui.fade(0xE00C0914, a));
+			}
+			int total = n * (entryH + 2) - 2;
+			int barH = Math.max(12, viewH * viewH / total);
+			int barY = listTop + Math.round((viewH - barH) * (sideScroll / maxSideScroll));
+			Ui.round(g, sx + sw - 3, barY, 2, barH, 1, Ui.fade(0x50FFFFFF, a));
 		}
 	}
 

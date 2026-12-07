@@ -16,6 +16,10 @@
   "cpvpessentials.footer.hint_short": "%s oder /cpvp",
   "cpvpessentials.value.muted": "Stumm",
 
+  "cpvpessentials.module.crystal_optimizer": "Crystal Optimizer",
+  "cpvpessentials.module.crystal_optimizer.desc": "Geschlagene Kristalle verschwinden sofort statt erst nach der Antwort vom Server, den nächsten kannst du direkt setzen. Crystal PvP fühlt sich an wie 0 Ping.",
+  "cpvpessentials.module.anchor_optimizer": "Anchor Optimizer",
+  "cpvpessentials.module.anchor_optimizer.desc": "Seelenanker explodieren bei dir genau in dem Moment, in dem du klickst, den nächsten Anker kannst du direkt setzen. Ankern fühlt sich an wie 0 Ping.",
   "cpvpessentials.module.no_explosion_sounds": "No Explosion Sounds",
   "cpvpessentials.module.no_explosion_sounds.desc": "Schaltet den lauten Explosionssound von End-Kristallen, Seelenankern und TNT stumm oder macht ihn leiser. Alle anderen Sounds bleiben unverändert.",
   "cpvpessentials.module.low_fire": "Low Fire",
@@ -31,6 +35,7 @@
   "cpvpessentials.module.totem_tweaks": "Totem Tweaks",
   "cpvpessentials.module.totem_tweaks.desc": "Verkleinere oder verstecke die Totem-Animation, reduziere die Partikel, schalte den Sound stumm und zähle, wie oft jeder Spieler gepoppt hat.",
 
+  "cpvpessentials.setting.crystal_ghost_protection": "Schutz vor Geister-Kristallen",
   "cpvpessentials.setting.explosion_volume": "Explosionslautstärke",
   "cpvpessentials.setting.hide_explosion_debris": "Explosionsrauch & Trümmer ausblenden",
   "cpvpessentials.setting.fire_lowering": "Feuer absenken um",
@@ -53,6 +58,8 @@
   "cpvpessentials.setting.pop_counter": "Pop-Zähler im Chat",
   "cpvpessentials.setting.pop_counter_reset": "Pop-Zähler zurücksetzen",
 
+  "cpvpessentials.hint.crystal_optimizer": "Es verschwinden nur Kristalle, die dein Schlag wirklich zerstört: Waffe, Stärke und Schwäche werden berücksichtigt. Mit dem Schutz vor Geister-Kristallen kommt ein Kristall, den der Server nicht zerstört hat, nach etwa einer Sekunde zurück. Es wird nichts zusätzlich an den Server geschickt.",
+  "cpvpessentials.hint.anchor_optimizer": "Aufladen mit Leuchtstein geht in Vanilla schon sofort, das hier macht auch die Explosion sofort. Gilt außerhalb des Nethers, wo aufgeladene Anker explodieren. Ist der Server anderer Meinung, kommt der Anker von selbst zurück.",
   "cpvpessentials.hint.explosion_sounds": "Stell die Lautstärke auf 0, um Explosionen komplett stummzuschalten, oder lass eine leise Version an, damit du noch hörst, wo Kristalle hochgehen.",
   "cpvpessentials.hint.explosion_particles": "Nur Explosionseffekte werden entfernt. Windkugel-Stöße und alle anderen Partikel bleiben sichtbar.",
   "cpvpessentials.hint.low_fire_overridden": "No Fire ist an und blendet das Feuer komplett aus, daher wirken diese Einstellungen gerade nicht.",

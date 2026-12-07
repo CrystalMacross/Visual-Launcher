@@ -16,6 +16,10 @@
   "cpvpessentials.footer.hint_short": "%s or /cpvp",
   "cpvpessentials.value.muted": "Muted",
 
+  "cpvpessentials.module.crystal_optimizer": "Crystal Optimizer",
+  "cpvpessentials.module.crystal_optimizer.desc": "Crystals you hit vanish instantly instead of a round trip to the server later, so the next one goes down right away. Crystal PvP feels like 0 ping.",
+  "cpvpessentials.module.anchor_optimizer": "Anchor Optimizer",
+  "cpvpessentials.module.anchor_optimizer.desc": "Respawn anchors blow up on your screen the moment you click them, so the next anchor goes down right away. Anchoring feels like 0 ping.",
   "cpvpessentials.module.no_explosion_sounds": "No Explosion Sounds",
   "cpvpessentials.module.no_explosion_sounds.desc": "Mutes or quiets the loud explosion sound of end crystals, respawn anchors and TNT. Every other sound stays untouched.",
   "cpvpessentials.module.low_fire": "Low Fire",
@@ -31,6 +35,7 @@
   "cpvpessentials.module.totem_tweaks": "Totem Tweaks",
   "cpvpessentials.module.totem_tweaks.desc": "Shrink or hide the totem pop animation, cut down the particles, mute the sound and count how often every player popped.",
 
+  "cpvpessentials.setting.crystal_ghost_protection": "Ghost crystal protection",
   "cpvpessentials.setting.explosion_volume": "Explosion volume",
   "cpvpessentials.setting.hide_explosion_debris": "Hide explosion smoke & debris",
   "cpvpessentials.setting.fire_lowering": "Lower fire by",
@@ -53,6 +58,8 @@
   "cpvpessentials.setting.pop_counter": "Pop counter in chat",
   "cpvpessentials.setting.pop_counter_reset": "Reset pop counter",
 
+  "cpvpessentials.hint.crystal_optimizer": "Only crystals your hit really breaks disappear: your weapon, Strength and Weakness are taken into account. With ghost crystal protection, a crystal the server did not break comes back after about a second. Nothing extra is sent to the server.",
+  "cpvpessentials.hint.anchor_optimizer": "Charging with glowstone is already instant in vanilla, this makes the explosion instant too. Works outside the Nether, where charged anchors explode. If the server disagrees, the anchor comes back by itself.",
   "cpvpessentials.hint.explosion_sounds": "Set the volume to 0 to mute explosions completely, or keep a quiet version so you still hear where crystals go off.",
   "cpvpessentials.hint.explosion_particles": "Only explosion effects are removed. Wind charge bursts and all other particles stay visible.",
   "cpvpessentials.hint.low_fire_overridden": "No Fire is on and hides the fire overlay completely, so these settings do nothing right now.",

@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import net.cpvpessentials.config.CpvpConfig;
+import net.cpvpessentials.feature.CrystalOptimizer;
 import net.cpvpessentials.feature.DamageTint;
 import net.cpvpessentials.feature.TotemTweaks;
 import net.cpvpessentials.gui.CpvpScreen;
@@ -25,7 +26,7 @@ import net.minecraft.resources.Identifier;
 
 public final class CpvpEssentials implements ClientModInitializer {
 	public static final String MOD_ID = "cpvpessentials";
-	public static final String VERSION = "1.0.0";
+	public static final String VERSION = "1.1.0";
 	public static final Logger LOGGER = LoggerFactory.getLogger("CPVP Essentials");
 
 	private static KeyMapping openKey;
@@ -58,8 +59,14 @@ public final class CpvpEssentials implements ClientModInitializer {
 		HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, id("damage_tint"), DamageTint::renderHud);
 
 		ClientTickEvents.END_CLIENT_TICK.register(CpvpEssentials::onEndTick);
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> TotemTweaks.reset());
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> TotemTweaks.reset());
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+			TotemTweaks.reset();
+			CrystalOptimizer.reset();
+		});
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			TotemTweaks.reset();
+			CrystalOptimizer.reset();
+		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> CpvpConfig.saveNow());
 
 		LOGGER.info("CPVP Essentials {} loaded - press Right Shift in game or type /cpvp", VERSION);
@@ -78,6 +85,7 @@ public final class CpvpEssentials implements ClientModInitializer {
 			}
 		}
 		DamageTint.tick();
+		CrystalOptimizer.tick(client);
 		CpvpConfig.tick();
 	}
 }

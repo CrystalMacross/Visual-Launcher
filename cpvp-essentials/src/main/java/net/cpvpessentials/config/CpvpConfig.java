@@ -26,6 +26,16 @@ public final class CpvpConfig {
 	private static boolean dirty;
 	private static long dirtySince;
 
+	// ---- Crystal Optimizer ------------------------------------------------------------------------
+	/** Remove a crystal on the client as soon as a hit that breaks it is sent. */
+	public boolean crystalOptimizer = true;
+	/** Put a crystal back if the server did not confirm that it broke. */
+	public boolean crystalGhostProtection = true;
+
+	// ---- Anchor Optimizer -------------------------------------------------------------------------
+	/** Remove a charged respawn anchor on the client as soon as it is used to blow it up. */
+	public boolean anchorOptimizer = true;
+
 	// ---- No Explosion Sounds ----------------------------------------------------------------------
 	public boolean noExplosionSounds = true;
 	/** Volume of explosion sounds in percent while the module is on. 0 = completely silent. */
@@ -87,7 +97,7 @@ public final class CpvpConfig {
 
 	// ---- GUI --------------------------------------------------------------------------------------
 	/** Module page that was open last time. */
-	public String lastPage = "no_explosion_sounds";
+	public String lastPage = "crystal_optimizer";
 
 	public static CpvpConfig get() {
 		return instance;
@@ -162,7 +172,7 @@ public final class CpvpConfig {
 		totemAnimationScale = clamp(totemAnimationScale, 10, 100);
 		totemParticleAmount = clamp(totemParticleAmount, 5, 100);
 		if (lastPage == null) {
-			lastPage = "no_explosion_sounds";
+			lastPage = "crystal_optimizer";
 		}
 	}
 

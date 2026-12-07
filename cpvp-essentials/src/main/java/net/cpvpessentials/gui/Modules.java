@@ -25,6 +25,18 @@ final class Modules {
 	static List<Module> create() {
 		CpvpConfig c = CpvpConfig.get();
 
+		Module crystalOptimizer = new Module("crystal_optimizer", () -> new ItemStack(Items.END_CRYSTAL),
+				() -> c.crystalOptimizer, v -> c.crystalOptimizer = v, (cfg, def) -> {
+					cfg.crystalOptimizer = def.crystalOptimizer;
+					cfg.crystalGhostProtection = def.crystalGhostProtection;
+				})
+				.toggle("crystal_ghost_protection", () -> c.crystalGhostProtection, v -> c.crystalGhostProtection = v)
+				.info("crystal_optimizer");
+
+		Module anchorOptimizer = new Module("anchor_optimizer", () -> new ItemStack(Items.RESPAWN_ANCHOR),
+				() -> c.anchorOptimizer, v -> c.anchorOptimizer = v, (cfg, def) -> cfg.anchorOptimizer = def.anchorOptimizer)
+				.info("anchor_optimizer");
+
 		Module explosionSounds = new Module("no_explosion_sounds", () -> new ItemStack(Items.NOTE_BLOCK),
 				() -> c.noExplosionSounds, v -> c.noExplosionSounds = v, (cfg, def) -> {
 					cfg.noExplosionSounds = def.noExplosionSounds;
@@ -115,7 +127,8 @@ final class Modules {
 					TotemTweaks.chat(Component.translatable("cpvpessentials.pop.reset"));
 				});
 
-		// Same order as the feature list of the mod.
-		return List.of(explosionSounds, lowFire, explosionParticles, noFire, motionBlur, damageTint, totemTweaks);
+		// The two optimizers (gameplay) first, then the visual tweaks in the order of the mod's feature list.
+		return List.of(crystalOptimizer, anchorOptimizer, explosionSounds, lowFire, explosionParticles, noFire, motionBlur,
+				damageTint, totemTweaks);
 	}
 }
