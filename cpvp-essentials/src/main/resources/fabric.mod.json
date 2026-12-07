@@ -3,7 +3,7 @@
   "id": "cpvpessentials",
   "version": "${version}",
   "name": "CPVP Essentials",
-  "description": "Crystal PvP essentials with a modern menu: No Explosion Sounds, No Explosion Particles, Low Fire, No Fire, Motion Blur, Damage Tint and Totem Tweaks. Press Right Shift in game or type /cpvp.",
+  "description": "Crystal PvP essentials with a modern menu: Crystal Optimizer and Anchor Optimizer (0 ping feel), No Explosion Sounds, No Explosion Particles, Low Fire, No Fire, Motion Blur, Damage Tint and Totem Tweaks. Press Right Shift in game or type /cpvp.",
   "authors": [
     "CrystalMacross"
   ],
