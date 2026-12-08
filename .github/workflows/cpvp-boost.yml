@@ -1,0 +1,176 @@
+name: CPVP Boost
+
+on:
+  push:
+    # With only "tags" listed, GitHub would ignore pushes to branches, so both are named.
+    # The path filter applies to branch pushes; tag pushes (releases) always run.
+    branches:
+      - '**'
+    tags:
+      - 'boost-v*'
+    paths:
+      - 'cpvp-boost/**'
+      - '.github/workflows/cpvp-boost.yml'
+  pull_request:
+    paths:
+      - 'cpvp-boost/**'
+      - '.github/workflows/cpvp-boost.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build mod
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: cpvp-boost
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: ./gradlew build
+
+      - name: Upload mod jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpvp-boost
+          path: cpvp-boost/build/libs/*.jar
+          if-no-files-found: error
+
+  ingame-test:
+    name: Test and benchmark in Minecraft (headless)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: cpvp-boost
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install virtual display and software OpenGL
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri
+
+      - name: Run client gametests
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+
+      - name: Benchmark summary
+        if: always()
+        run: |
+          {
+            echo '### CPVP Boost in-game benchmark (software rendering, CI runner)'
+            echo
+            sed 's/^/- /' build/run/clientGameTest/cpvp-boost-benchmark.txt 2>/dev/null || echo '- no results'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload screenshots and benchmark
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpvp-boost-test-results
+          path: |
+            cpvp-boost/build/run/clientGameTest/screenshots/
+            cpvp-boost/build/run/clientGameTest/cpvp-boost-benchmark.txt
+          if-no-files-found: ignore
+
+  with-essentials:
+    name: CPVP Essentials tests with CPVP Boost installed
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install virtual display and software OpenGL
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri
+
+      - name: Download CPVP Boost
+        uses: actions/download-artifact@v4
+        with:
+          name: cpvp-boost
+          path: boost-jar
+
+      # The launcher installs both mods together: the Essentials tests (menu, explosions, fire, totems, optimizers)
+      # must pass with CPVP Boost in the mods folder too.
+      - name: Run the CPVP Essentials gametests together with CPVP Boost
+        working-directory: cpvp-essentials
+        run: |
+          mkdir -p build/run/clientGameTest/mods
+          cp $(ls ../boost-jar/*.jar | grep -E '/cpvp-boost-[0-9.]+\.jar$') build/run/clientGameTest/mods/
+          xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpvp-essentials-with-boost-screenshots
+          path: cpvp-essentials/build/run/clientGameTest/screenshots/
+          if-no-files-found: ignore
+
+  release:
+    name: GitHub release
+    if: startsWith(github.ref, 'refs/tags/boost-v')
+    needs: [build, ingame-test]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download mod jar
+        uses: actions/download-artifact@v4
+        with:
+          name: cpvp-boost
+          path: artifacts
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: CPVP Boost ${{ github.ref_name }}
+          files: artifacts/*.jar
+          body: |
+            **CPVP Boost** for Minecraft 1.21.11 (Fabric): client performance mod.
+
+            Needs Fabric Loader 0.16.10+ (no Fabric API needed). Put the jar into your `mods` folder.
+            Settings: `config/cpvp-boost.json`. The CPVP Launcher installs it automatically.

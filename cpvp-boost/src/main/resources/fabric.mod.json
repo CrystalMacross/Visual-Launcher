@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "cpvpboost",
+  "version": "${version}",
+  "name": "CPVP Boost",
+  "description": "Client performance mod from the CPVP Launcher: hides entities and particles behind walls, sends chunk draws with fewer OpenGL calls and allocates less per frame. Settings: config/cpvp-boost.json.",
+  "authors": [
+    "CrystalMacross"
+  ],
+  "contact": {
+    "sources": "https://github.com/CrystalMacross/Visual-Launcher"
+  },
+  "license": "MIT",
+  "icon": "assets/cpvpboost/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "net.cpvpboost.CpvpBoost"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "cpvpboost.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.11",
+    "java": ">=21"
+  }
+}

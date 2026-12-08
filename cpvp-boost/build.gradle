@@ -1,0 +1,70 @@
+plugins {
+	// Minecraft 1.21.11 is still obfuscated -> "remap" flavour of Loom, official Mojang names.
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	// CPVP Boost itself only needs the loader. Fabric API is only used by the in-game tests.
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+	inputs.property "version", project.version
+	filesMatching("fabric.mod.json") {
+		expand "version": inputs.properties.version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+	from("LICENSE") {
+		rename { "${it}_${project.base.archivesName.get()}" }
+	}
+}
+
+// Automated in-game tests (Fabric client gametests): ./gradlew runClientGameTest
+// They start a real Minecraft client, build test scenes and check that culling never hides anything visible
+// (screenshots with the optimisations on and off must be identical), then measure the frame time with every
+// optimisation on and off. Needs a display; on Linux servers use xvfb-run. The test mod lives in src/gametest and
+// is never part of the released jar.
+// The test scenes are heavy (hundreds of entities, software rendering). On a slow machine the gametest network
+// synchronizer can give up waiting for packets, so it is switched off; the tests wait a few ticks instead.
+loom {
+	runs.configureEach {
+		if (name == 'clientGameTest') {
+			vmArg '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+		}
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "cpvpboost-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}

@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.cpvpboost.mixin",
+  "plugin": "net.cpvpboost.mixin.BoostMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "GlBufferAccessor",
+    "GlCommandEncoderMixin",
+    "GlRenderPassAccessor",
+    "LevelRendererMixin",
+    "QuadParticleGroupMixin",
+    "VertexArrayCacheMixin",
+    "ViewAreaAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

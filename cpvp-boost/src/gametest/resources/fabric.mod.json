@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "cpvpboost-gametest",
+  "version": "1.0.0",
+  "name": "CPVP Boost Gametests",
+  "description": "Automated in-game tests and benchmark for CPVP Boost.",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "net.cpvpboost.gametest.BoostClientGameTest"
+    ]
+  },
+  "depends": {
+    "cpvpboost": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}
