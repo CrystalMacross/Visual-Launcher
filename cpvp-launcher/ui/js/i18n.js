@@ -9,7 +9,7 @@ const de = {
   'home.eyebrow': 'Bereit zum Spielen', 'home.welcome': 'Willkommen zurück, {name}', 'home.welcomeAnon': 'Willkommen beim CPVP Launcher',
   'home.instances': 'Deine Instanzen', 'home.all': 'Alle anzeigen', 'home.new': 'Neue Instanz',
   'home.essentials': 'CPVP Essentials ist eingebaut', 'home.essentialsText': 'Jede 1.21.11-Instanz bekommt die Mod automatisch, immer in der neuesten Version.',
-  'home.essentialsKey': 'Im Spiel öffnen mit', 'home.privacyTitle': 'Privat by Design', 'home.privacyText': 'Keine Telemetrie, keine Werbung. Anmeldedaten liegen nur im Schlüsselbund deines Systems.',
+  'home.essentialsKey': 'Im Spiel öffnen mit', 'home.rightShift': 'Rechte ⇧','home.privacyTitle': 'Privat by Design', 'home.privacyText': 'Keine Telemetrie, keine Werbung. Anmeldedaten liegen nur im Schlüsselbund deines Systems.',
   'home.privacyMore': 'Mehr erfahren',
   'play.play': 'Spielen', 'play.preparing': 'Wird vorbereitet', 'play.running': 'Läuft', 'play.stop': 'Beenden', 'play.signin': 'Anmelden & spielen',
   'play.ready': 'Bereit · Start ohne Wartezeit', 'play.firstStart': 'Erster Start lädt Minecraft herunter (~600 MB)', 'play.startedIn': 'Gestartet in {ms}',
@@ -135,6 +135,7 @@ const de = {
   'err.modrinth.not_found': 'Auf Modrinth nicht gefunden.', 'err.modrinth.rate_limited': 'Modrinth bittet um eine kurze Pause.', 'err.modrinth.no_version': 'Keine passende Version für diese Instanz.',
   'err.modrinth.untrusted': 'Die Datei liegt nicht auf Modrinth.', 'err.modrinth.no_hash': 'Die Datei hat keine Prüfsumme.', 'err.modrinth.unsupported': 'Dieser Projekttyp kann nicht installiert werden.',
   'err.instance.invalid': 'Ungültige Instanz.', 'err.instance.missing': 'Die Instanz gibt es nicht mehr.', 'err.cancelled': 'Abgebrochen.',
+  'err.data': 'Unerwartete Daten vom Server oder eine beschädigte Datei. Bitte erneut versuchen.', 'err.zip': 'Ein Archiv ist beschädigt.',
 };
 
 const en = {
@@ -142,7 +143,7 @@ const en = {
   'account.signin': 'Sign in', 'account.none': 'Not signed in', 'account.microsoft': 'Microsoft account', 'account.expired': 'Sign-in expired',
   'account.add': 'Add another account', 'account.logout': 'Sign out', 'account.switch': 'Switch account', 'account.title': 'Accounts', 'running.one': '{name} is running',
   'home.eyebrow': 'Ready to play', 'home.welcome': 'Welcome back, {name}', 'home.welcomeAnon': 'Welcome to the CPVP Launcher', 'home.instances': 'Your instances', 'home.all': 'Show all', 'home.new': 'New instance',
-  'home.essentials': 'CPVP Essentials is built in', 'home.essentialsText': 'Every 1.21.11 instance gets the mod automatically, always up to date.', 'home.essentialsKey': 'Open in game with',
+  'home.essentials': 'CPVP Essentials is built in', 'home.essentialsText': 'Every 1.21.11 instance gets the mod automatically, always up to date.', 'home.essentialsKey': 'Open in game with', 'home.rightShift': 'Right ⇧',
   'home.privacyTitle': 'Private by design', 'home.privacyText': 'No telemetry, no ads. Sign-in data stays in your system keychain.', 'home.privacyMore': 'Learn more',
   'play.play': 'Play', 'play.preparing': 'Preparing', 'play.running': 'Running', 'play.stop': 'Stop', 'play.signin': 'Sign in & play', 'play.ready': 'Ready · starts instantly',
   'play.firstStart': 'The first start downloads Minecraft (~600 MB)', 'play.startedIn': 'Started in {ms}', 'play.choose': 'Choose instance',
@@ -234,6 +235,7 @@ const en = {
   'err.modrinth.not_found': 'Not found on Modrinth.', 'err.modrinth.rate_limited': 'Modrinth asks for a short break.', 'err.modrinth.no_version': 'No version fits this instance.',
   'err.modrinth.untrusted': 'The file is not hosted on Modrinth.', 'err.modrinth.no_hash': 'The file has no checksum.', 'err.modrinth.unsupported': 'This kind of project cannot be installed.',
   'err.instance.invalid': 'Invalid instance.', 'err.instance.missing': 'The instance no longer exists.', 'err.cancelled': 'Cancelled.',
+  'err.data': 'Unexpected data from a server, or a broken file. Please try again.', 'err.zip': 'An archive is broken.',
 };
 
 const DICTS = { de, en };

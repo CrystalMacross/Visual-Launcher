@@ -63,7 +63,7 @@ export function render(root) {
             h('div.card-title', ic('sparkles'), h('h3', t('home.essentials'))),
             h('p.muted.small', { style: { marginTop: 0 } }, t('home.essentialsText')),
             h('div.feature-list', modules.map((m) => h('div.feature', h('i'), m))),
-            h('div.small.dim.row', t('home.essentialsKey'), h('span.kbd', 'Rechte ⇧'), h('span.kbd', '/cpvp'))) : null,
+            h('div.small.dim.row', t('home.essentialsKey'), h('span.kbd', t('home.rightShift')), h('span.kbd', '/cpvp'))) : null,
           h('div.card',
             h('div.privacy-mini', h('div.shield', ic('shield')),
               h('div', h('h3', t('home.privacyTitle')), h('p.muted.small', { style: { margin: '4px 0 8px' } }, t('home.privacyText')),
