@@ -93,7 +93,9 @@ Test im Spiel aus und lädt Jar und Screenshots als Artefakte hoch. Ein Tag `cpv
 
 ## Änderungen
 
-- **1.2.0** – Neues Menü-Design mit animiertem Hintergrund. Die rote Vignette am Bildschirmrand (Damage Tint)
+- **1.2.0** – Neues Menü-Design mit animiertem Hintergrund; das Fenster passt sich jeder Seite an, sodass alle
+  Optionen ohne Scrollen und ohne leere Flächen hineinpassen. Einstellungen, die der CPVP Launcher ändert,
+  werden auch während des Spiels sofort übernommen. Die rote Vignette am Bildschirmrand (Damage Tint)
   ist entfernt; Damage Tint ändert nur noch die Trefferfarbe von Spielern und Mobs.
 - **1.1.0** – Crystal Optimizer und Anchor Optimizer.
 - **1.0.0** – Erste Version.

@@ -25,6 +25,9 @@ public final class CpvpConfig {
 	private static CpvpConfig instance = new CpvpConfig();
 	private static boolean dirty;
 	private static long dirtySince;
+	/** Modification time of the file as we last read or wrote it; another change came from outside. */
+	private static long knownModified = -1L;
+	private static long lastCheck;
 
 	// ---- Crystal Optimizer ------------------------------------------------------------------------
 	/** Remove a crystal on the client as soon as a hit that breaks it is sent. */
@@ -123,8 +126,48 @@ public final class CpvpConfig {
 
 	/** Called every client tick: saves at most once per second while settings are being changed. */
 	public static void tick() {
-		if (dirty && System.currentTimeMillis() - dirtySince > 1000L) {
+		long now = System.currentTimeMillis();
+		if (dirty && now - dirtySince > 1000L) {
 			saveNow();
+		} else if (!dirty && now - lastCheck > 1000L) {
+			lastCheck = now;
+			reloadIfChanged();
+		}
+	}
+
+	private static long modified(Path path) {
+		try {
+			return Files.getLastModifiedTime(path).toMillis();
+		} catch (IOException e) {
+			return -1L;
+		}
+	}
+
+	/**
+	 * The CPVP Launcher can change the settings while the game runs: when the file changed on disk, the new
+	 * values are copied into the live settings (so open menus and all features see them at once).
+	 */
+	private static void reloadIfChanged() {
+		Path path = path();
+		long modified = modified(path);
+		if (modified < 0 || modified == knownModified) {
+			return;
+		}
+		knownModified = modified;
+		try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+			CpvpConfig loaded = GSON.fromJson(reader, CpvpConfig.class);
+			if (loaded == null) {
+				return;
+			}
+			loaded.sanitize();
+			for (java.lang.reflect.Field field : CpvpConfig.class.getFields()) {
+				if (!java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+					field.set(instance, field.get(loaded));
+				}
+			}
+			CpvpEssentials.LOGGER.info("Settings changed outside the game (CPVP Launcher), reloaded them");
+		} catch (Exception e) {
+			CpvpEssentials.LOGGER.warn("Could not reload {}", path, e);
 		}
 	}
 
@@ -142,6 +185,7 @@ public final class CpvpConfig {
 			} catch (IOException atomicNotSupported) {
 				Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
 			}
+			knownModified = modified(path);
 		} catch (IOException e) {
 			CpvpEssentials.LOGGER.warn("Could not save {}", path, e);
 		}

@@ -54,6 +54,10 @@ public final class CpvpScreen extends Screen {
 	/** Horizontal offset of the page while it slides in; added to the page's hit boxes. */
 	private int hitDx;
 	private int maxScroll;
+	/** Height of the current page's description and settings, measured while drawing it. */
+	private int pageContentH = -1;
+	/** Animated window height: the window grows and shrinks to fit the page, so nothing is left empty. */
+	private float fitH = -1f;
 
 	// layout
 	private int wx;
@@ -107,10 +111,9 @@ public final class CpvpScreen extends Screen {
 
 	@Override
 	protected void init() {
-		ww = Math.min(this.width - 16, 520);
-		wh = Math.min(this.height - 16, 320);
+		ww = Math.min(this.width - 16, 480);
 		wx = (this.width - ww) / 2;
-		wy = (this.height - wh) / 2;
+		fitHeight(true);
 		// The sidebar is made wide enough for the longest module name (icon, gaps and the on/off dot take 49 px),
 		// but never takes more than 40 % of the window, so very small windows shorten the names instead.
 		int widest = 0;
@@ -138,6 +141,26 @@ public final class CpvpScreen extends Screen {
 	@Override
 	public void removed() {
 		CpvpConfig.saveNow();
+	}
+
+	/**
+	 * The window is exactly as tall as it needs to be: enough for the module list (20 px per entry) or the
+	 * current page, whichever is taller, and never taller than the screen (then the parts scroll).
+	 */
+	private void fitHeight(boolean snap) {
+		int sideNeed = 8 + modules.size() * 22;
+		int pageNeed = Math.max(0, pageContentH) + 33;
+		int target = Math.min(this.height - 16, HEADER_H + FOOTER_H + 9 + Math.max(sideNeed, pageNeed));
+		if (snap || fitH < 0f) {
+			fitH = target;
+		} else {
+			fitH += (target - fitH) * (1f - (float) Math.exp(-16f * dt));
+			if (Math.abs(target - fitH) < 0.5f) {
+				fitH = target;
+			}
+		}
+		wh = Math.round(fitH);
+		wy = (this.height - wh) / 2;
 	}
 
 	// ---- animation helpers ------------------------------------------------------------------------
@@ -185,6 +208,7 @@ public final class CpvpScreen extends Screen {
 		dt = lastNanos == 0L ? 0f : Math.min(0.1f, (now - lastNanos) / 1_000_000_000f);
 		lastNanos = now;
 		time += dt;
+		fitHeight(pageContentH < 0);
 		open += (1f - open) * (1f - (float) Math.exp(-10f * dt));
 		if (open > 0.999f) {
 			open = 1f;
@@ -531,6 +555,7 @@ public final class CpvpScreen extends Screen {
 			Ui.text(g, this.font, Component.translatable("cpvpessentials.no_settings"), cx, y + 6, Ui.fade(Ui.TEXT_3, pa));
 		}
 		int total = y + Math.round(scroll) - viewTop;
+		pageContentH = total;
 		g.disableScissor();
 		int viewH = viewBottom - viewTop;
 		maxScroll = Math.max(0, total - viewH + 4);
@@ -560,7 +585,7 @@ public final class CpvpScreen extends Screen {
 			// long labels wrap onto a second (or third) line in narrow windows instead of being cut off
 			int labelW = w - 40;
 			int lines = Math.max(1, Math.min(3, this.font.split(s.label(), labelW).size()));
-			int h = lines == 1 ? 24 : 14 + lines * 10;
+			int h = lines == 1 ? 20 : 10 + lines * 10;
 			boolean hov = inView && in(mx, my, x - 4, y, w + 8, h);
 			float hs = hover(s, hov);
 			Ui.round(g, x - 4, y, w + 8, h, 6, Ui.fade(0x10FFFFFF, a * hs));
@@ -576,15 +601,15 @@ public final class CpvpScreen extends Screen {
 					Math.max(this.font.width(sl.format.apply(sl.min)), this.font.width(sl.format.apply(sl.max))));
 			int labelW = w - valueW - 10;
 			int extra = Math.min(2, this.font.split(s.label(), labelW).size()) > 1 ? 10 : 0;
-			int h = 32 + extra;
+			int h = 28 + extra;
 			boolean hov = inView && in(mx, my, x - 4, y, w + 8, h);
 			boolean active = dragging == sl;
 			float hs = hover(s, hov || active);
 			Ui.round(g, x - 4, y, w + 8, h, 6, Ui.fade(0x10FFFFFF, a * hs));
-			Ui.wrapped(g, this.font, s.label(), x, y + 5, labelW, Ui.fade(Ui.TEXT, a), 2);
-			Ui.textRight(g, this.font, value, x + w, y + 5, Ui.fade(Ui.lerp(Ui.TEXT_2, Ui.ACCENT, 0.6f + 0.4f * hs), a));
+			Ui.wrapped(g, this.font, s.label(), x, y + 3, labelW, Ui.fade(Ui.TEXT, a), 2);
+			Ui.textRight(g, this.font, value, x + w, y + 3, Ui.fade(Ui.lerp(Ui.TEXT_2, Ui.ACCENT, 0.6f + 0.4f * hs), a));
 
-			int ty = y + 20 + extra;
+			int ty = y + 17 + extra;
 			float f = anim(s.key + "#fill", sl.fraction(), active ? 40f : 18f);
 			int fillW = Math.round(f * w);
 			Ui.round(g, x, ty, w, 4, 2, Ui.fade(0x24FFFFFF, a));
@@ -595,7 +620,7 @@ public final class CpvpScreen extends Screen {
 			int kx = x + fillW - knob / 2;
 			Ui.glow(g, kx + knob / 2, ty + 2, 28, Ui.fade(0x90E24BFF, a * (0.35f + 0.65f * hs)));
 			Ui.circle(g, kx, ty + 2 - knob / 2, knob, Ui.fade(0xFFFFFFFF, a));
-			addHit(x - 4, y + 12 + extra, w + 8, 18, null, sl);
+			addHit(x - 4, y + 9 + extra, w + 8, 18, null, sl);
 			return h + 2;
 		}
 		if (s instanceof Setting.ColorPick cp) {
@@ -628,15 +653,15 @@ public final class CpvpScreen extends Screen {
 			return h + 2;
 		}
 		if (s instanceof Setting.Button b) {
-			int h = 26;
+			int h = 22;
 			Component label = s.label();
 			int bw = this.font.width(label) + 22;
-			boolean hov = inView && in(mx, my, x, y + 3, bw, 18);
+			boolean hov = inView && in(mx, my, x, y + 2, bw, 18);
 			float hs = hover(s, hov);
-			Ui.round(g, x, y + 3, bw, 18, 6, Ui.fade(Ui.lerp(0x1AFFFFFF, 0x38E24BFF, hs), a));
-			Ui.outline(g, x, y + 3, bw, 18, 6, Ui.fade(Ui.lerp(0x24FFFFFF, 0x80E24BFF, hs), a));
-			Ui.textCentered(g, this.font, label, x + bw / 2, y + 8, Ui.fade(Ui.TEXT, a));
-			addHit(x, y + 3, bw, 18, b.action, null);
+			Ui.round(g, x, y + 2, bw, 18, 6, Ui.fade(Ui.lerp(0x1AFFFFFF, 0x38E24BFF, hs), a));
+			Ui.outline(g, x, y + 2, bw, 18, 6, Ui.fade(Ui.lerp(0x24FFFFFF, 0x80E24BFF, hs), a));
+			Ui.textCentered(g, this.font, label, x + bw / 2, y + 7, Ui.fade(Ui.TEXT, a));
+			addHit(x, y + 2, bw, 18, b.action, null);
 			return h + 2;
 		}
 		if (s instanceof Setting.Info info) {

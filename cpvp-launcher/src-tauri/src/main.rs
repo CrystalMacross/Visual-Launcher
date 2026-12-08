@@ -59,6 +59,8 @@ fn main() {
             commands::mr_installed,
             commands::mr_image,
             commands::mr_identify,
+            commands::essentials_settings,
+            commands::save_essentials_settings,
             commands::launch,
             commands::cancel_task,
             commands::kill_game,

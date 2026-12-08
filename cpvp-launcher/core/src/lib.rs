@@ -13,6 +13,7 @@ pub mod bundled;
 pub mod content;
 pub mod download;
 pub mod error;
+pub mod essentials;
 pub mod fabric;
 pub mod fsutil;
 pub mod hash;

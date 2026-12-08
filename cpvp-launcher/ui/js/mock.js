@@ -1,6 +1,7 @@
 // Design preview without the Rust side: answers commands with sample data. Never used inside the app.
 
 const listeners = new Map();
+const essentials = { damageTint: true, hitColor: 0x22d3ee, hitStrength: 55, motionBlur: false };
 export function on(event, handler) {
   if (!listeners.has(event)) listeners.set(event, new Set());
   listeners.get(event).add(handler);
@@ -113,6 +114,8 @@ export async function call(cmd, args) {
     case 'pick_content': return [];
     case 'mr_installed': return ['P7dR8mSH'];
     case 'mr_identify': return 0;
+    case 'essentials_settings': return { ...essentials };
+    case 'save_essentials_settings': Object.assign(essentials, args.changes); return { ...essentials };
     case 'mr_search': {
       const type = args.query.projectType;
       const list = type === 'mod' ? hits : type === 'shader' ? [hits[4]] : [hits[0], hits[5]];

@@ -23,7 +23,11 @@ modernen Oberfläche (Glas-Design, animierte Aurora und schwebende Kristall-Spli
   Fenster ziehen. Der Launcher schaut in die Datei und erkennt, ob es eine Fabric-Mod, ein Ressourcenpaket oder
   ein Shader ist (Forge-Mods, Datenpakete und Modpacks werden mit einer verständlichen Meldung abgelehnt).
 - **CPVP Essentials eingebaut** – jede Fabric-Instanz für 1.21.11 bekommt die Mod automatisch, immer in der
-  Version, die zum Launcher gehört (plus Fabric API von Modrinth).
+  Version, die zum Launcher gehört (plus Fabric API von Modrinth). Alle Module (Damage Tint, Totem Tweaks, …)
+  lassen sich direkt im Launcher einstellen, im Tab **CPVP Essentials** der Instanz – Änderungen übernimmt die
+  Mod innerhalb einer Sekunde, auch während das Spiel läuft.
+- **Echte Logos** – Mods und Pakete zeigen ihr Modrinth-Logo, auch hochgeladene Dateien (sie werden einmal
+  anhand ihrer Prüfsumme auf Modrinth nachgeschlagen).
 - **Konsole** mit der Ausgabe des Spiels und Absturzerkennung.
 - Deutsch und Englisch.
 

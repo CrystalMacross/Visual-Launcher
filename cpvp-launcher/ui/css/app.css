@@ -530,3 +530,21 @@ button.chip.on { color: #fff; background: rgba(176, 107, 255, 0.28); border-colo
 }
 body.effects-reduced .hero::before, body.effects-off .hero::before, body.effects-off .hero-art .orb, body.paused * { animation-play-state: paused !important; }
 input[type=checkbox] { accent-color: #b06bff; width: 15px; height: 15px; }
+
+/* ---------- CPVP Essentials settings tab ---------- */
+.ess-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; align-items: start; }
+.ess-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 16px; background: var(--panel); border: 1px solid var(--stroke);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); transition: border-color 0.25s, opacity 0.25s; animation: itemIn 0.35s var(--ease) both; }
+.ess-card:not(.off) { border-color: rgba(207, 160, 255, 0.28); box-shadow: 0 0 30px rgba(176, 107, 255, 0.08); }
+.ess-card.off .ess-row { opacity: 0.5; }
+.ess-head { display: flex; gap: 12px; align-items: flex-start; }
+.ess-icon { width: 42px; height: 42px; border-radius: 12px; }
+.ess-desc { font-size: 12.5px; color: var(--text-3); margin-top: 3px; }
+.ess-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--stroke); font-size: 13.5px; }
+.ess-row.col { flex-direction: column; align-items: stretch; gap: 8px; }
+.ess-value { color: #e0bfff; font-weight: 650; font-size: 12.5px; }
+.ess-colors { display: flex; gap: 9px; flex-wrap: wrap; }
+.ess-swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.15); cursor: pointer; transition: transform 0.15s, box-shadow 0.2s; }
+.ess-swatch:hover { transform: scale(1.12); }
+.ess-swatch.on { border-color: #fff; box-shadow: 0 0 0 3px rgba(176, 107, 255, 0.55), 0 0 16px rgba(255, 255, 255, 0.25); }
+.ess-swatch:disabled { cursor: default; opacity: 0.6; }

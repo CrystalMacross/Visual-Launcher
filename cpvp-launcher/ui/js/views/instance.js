@@ -4,6 +4,7 @@ import { store } from '../store.js';
 import { h, ic, clear, toast, toastError, modal, menu, confirmDialog, segmented, select, toggle, letter, bytes, mib, debounce } from '../ui.js';
 import { instanceIcon, versionLabel, playButton, progressText } from '../components.js';
 import { PRESET_NAMES } from '../icons.js';
+import { essentialsTab, ESSENTIALS_AVAILABLE } from '../essentials.js';
 
 const KINDS = { mods: 'mod', resourcepacks: 'resourcePack', shaders: 'shaderPack' };
 const FOLDERS = { mod: 'mods', resourcePack: 'resourcepacks', shaderPack: 'shaderpacks' };
@@ -303,7 +304,9 @@ export function render(root, params) {
         h('div.row', more, h('div', { style: { minWidth: '200px' } }, playButton(inst, { compact: true })))));
 
     const body = h('div');
+    if (tab === 'essentials' && !ESSENTIALS_AVAILABLE(inst)) tab = 'mods';
     const tabs = segmented([
+      ...(ESSENTIALS_AVAILABLE(inst) ? [{ value: 'essentials', label: 'CPVP Essentials', icon: 'sparkles' }] : []),
       { value: 'mods', label: t('tab.mods'), icon: 'package' },
       { value: 'resourcepacks', label: t('tab.resourcepacks'), icon: 'palette' },
       { value: 'shaders', label: t('tab.shaders'), icon: 'sun' },
@@ -323,6 +326,7 @@ export function render(root, params) {
       const current = store.instance(id);
       if (KINDS[tab]) cleanup = contentTab(body, current, KINDS[tab]);
       else if (tab === 'settings') settingsTab(body, current);
+      else if (tab === 'essentials') cleanup = essentialsTab(body, current);
       else cleanup = consoleTab(body, current);
     }
     showTab();

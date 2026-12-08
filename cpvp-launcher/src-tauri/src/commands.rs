@@ -603,6 +603,25 @@ pub async fn mr_installed(state: State<'_, AppState>, instance_id: String) -> Re
     Ok(modrinth::installed_projects(&state.ctx, &instance))
 }
 
+/// The built-in CPVP Essentials' settings of an instance (empty: the mod's defaults apply).
+#[tauri::command]
+pub async fn essentials_settings(
+    state: State<'_, AppState>,
+    id: String,
+) -> Res<serde_json::Map<String, serde_json::Value>> {
+    cpvp_core::essentials::read(&state.ctx.paths, &id).map_err(info)
+}
+
+/// Changes CPVP Essentials settings; the mod applies them within a second, also while the game runs.
+#[tauri::command]
+pub async fn save_essentials_settings(
+    state: State<'_, AppState>,
+    id: String,
+    changes: serde_json::Map<String, serde_json::Value>,
+) -> Res<serde_json::Map<String, serde_json::Value>> {
+    cpvp_core::essentials::write(&state.ctx.paths, &id, &changes).map_err(info)
+}
+
 /// Gives files of an instance that came from elsewhere their Modrinth project and logo.
 #[tauri::command]
 pub async fn mr_identify(state: State<'_, AppState>, instance_id: String, kind: Kind) -> Res<usize> {

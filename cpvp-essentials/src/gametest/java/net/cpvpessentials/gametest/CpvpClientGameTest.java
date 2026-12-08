@@ -107,7 +107,30 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 			settle(context, 450);
 			check(page.equals(context.computeOnClient(mc -> CpvpConfig.get().lastPage)), "arrow down selects " + page);
 			context.takeScreenshot("page-" + page);
+			checkFits(context, page);
 		}
+
+		// Settings written by the CPVP Launcher while the game runs are picked up within about a second.
+		context.runOnClient(mc -> {
+			try {
+				java.nio.file.Path file = CpvpConfig.path();
+				com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file)).getAsJsonObject();
+				json.addProperty("hitStrength", 77);
+				json.addProperty("motionBlur", true);
+				java.nio.file.Files.writeString(file, json.toString());
+				java.nio.file.Files.setLastModifiedTime(file, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() + 5000));
+			} catch (java.io.IOException e) {
+				throw new RuntimeException(e);
+			}
+		});
+		settle(context, 2500);
+		check(context.computeOnClient(mc -> CpvpConfig.get().hitStrength == 77 && CpvpConfig.get().motionBlur),
+				"settings changed on disk (by the launcher) are reloaded while the game runs");
+		context.runOnClient(mc -> {
+			CpvpConfig.get().hitStrength = 40;
+			CpvpConfig.get().motionBlur = false;
+			CpvpConfig.saveNow();
+		});
 
 		// Mouse: click a sidebar entry (No Explosion Sounds, the third one), then the master switch and drag a slider.
 		Layout l = layout(context);
@@ -115,6 +138,8 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 		settle(context, 400);
 		check("no_explosion_sounds".equals(context.computeOnClient(mc -> CpvpConfig.get().lastPage)), "click on sidebar entry selects the page");
 
+		// the window fits each page, so its position is read again for the new page
+		l = layout(context);
 		boolean before = context.computeOnClient(mc -> CpvpConfig.get().noExplosionSounds);
 		click(context, l.switchX(), l.switchY());
 		settle(context, 300);
@@ -869,7 +894,7 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 
 		/** Centre of the track of the first slider on a page (the page must not be scrolled). */
 		int firstSliderY() {
-			return rowsTop + 20 + 2;
+			return rowsTop + 17 + 2;
 		}
 	}
 
@@ -882,6 +907,18 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 					field(screen, "sideW"), field(screen, "contentX"), field(screen, "contentW"), field(screen, "rowsTop"),
 					field(screen, "entryH"), field(screen, "sideScrollPx"));
 		});
+	}
+
+	/** At 1080p every page fits: nothing scrolls, and the window is no taller than the list or the page needs. */
+	private static void checkFits(ClientGameTestContext context, String page) {
+		String result = context.computeOnClient(mc -> {
+			CpvpScreen screen = (CpvpScreen) mc.screen;
+			int wh = field(screen, "wh");
+			int pageH = field(screen, "pageContentH");
+			int need = 52 + 30 + 9 + Math.max(8 + 9 * 22, pageH + 33);
+			return field(screen, "maxScroll") + " " + field(screen, "sideScrollPx") + " " + (wh - need);
+		});
+		check(result.equals("0 0 0"), page + " fits the window exactly (scroll, list scroll, spare height: " + result + ")");
 	}
 
 	private static int field(CpvpScreen screen, String name) {
