@@ -63,36 +63,46 @@ eigenen Mods fest eingebaut: **CPVP Essentials** (PvP-Features) und **CPVP Boost
 
 ## Download
 
-Jeder Push baut den Launcher für Windows, Linux und macOS (GitHub Actions, Workflow **CPVP Launcher**).
-Die Dateien liegen beim jeweiligen Lauf unter *Artifacts*:
+Jeder Push baut den Launcher für Windows und Linux (GitHub Actions, Workflow **CPVP Launcher**), Releases und
+manuelle Läufe („Run workflow“) zusätzlich für macOS. Die Dateien liegen beim jeweiligen Lauf unter *Artifacts*:
 
 - **Windows:** `cpvp-launcher-Windows` → `CPVP Launcher_…_x64-setup.exe` (Installer, kein Admin nötig),
   `.msi` oder `CPVP-Launcher-portable.exe`
 - **Linux:** `cpvp-launcher-Linux` → `.AppImage` oder `.deb`
-- **macOS:** `cpvp-launcher-macOS` → `.dmg`
+- **macOS:** `cpvp-launcher-macOS` → `.dmg` (nur Releases und manuelle Läufe: GitHubs Mac-Runner sind oft
+  stundenlang nicht verfügbar)
 
-Ein Tag `launcher-v1.0.0` erstellt daraus ein GitHub-Release. Die Builds sind nicht signiert: Windows
-SmartScreen („Weitere Informationen → Trotzdem ausführen“) bzw. macOS Gatekeeper (Rechtsklick → Öffnen) fragen
-deshalb beim ersten Start nach.
+Ein Tag `cpvp-launcher-v1.0.0` erstellt daraus ein GitHub-Release (`launcher-v…` gehört dem Visual Launcher). Die
+Builds sind nicht signiert: Windows SmartScreen („Weitere Informationen → Trotzdem ausführen“) bzw. macOS
+Gatekeeper (Rechtsklick → Öffnen) fragen deshalb beim ersten Start nach.
 
-## Microsoft-Anmeldung einrichten
+## Microsoft-Anmeldung
 
-Jeder Minecraft-Launcher braucht eine eigene, von Mojang freigeschaltete Azure-App. Fremde IDs (etwa die des
-offiziellen Launchers) zu benutzen ist nicht erlaubt.
+Der Launcher hat eine eigene Azure-App, ihre ID ist fest eingebaut (`core/build.rs`) – Spieler müssen nichts
+einrichten:
 
-1. Im [Azure-Portal](https://portal.azure.com) unter **App-Registrierungen → Neue Registrierung**:
-   - Name: `CPVP Launcher`
-   - Unterstützte Kontotypen: **Nur persönliche Microsoft-Konten**
-   - Umleitungs-URI: Plattform **Öffentlicher Client/nativ (mobil und Desktop)**, Adresse `http://localhost`
-2. Die **Anwendungs-ID (Client)** kopieren.
-3. Die Freischaltung für die Minecraft-API beantragen: <https://aka.ms/mce-reviewappid>. Bis Mojang die App
-   freigibt, meldet der Launcher „Minecraft akzeptiert diese Launcher-App noch nicht“.
-4. Die ID eintragen – eins von beiden:
-   - **Für alle Builds:** im GitHub-Repository unter *Settings → Secrets and variables → Actions → Variables*
-     eine Variable `CPVP_MSA_CLIENT_ID` anlegen. Die nächsten Builds haben die ID eingebaut.
-   - **Nur auf deinem PC:** im Launcher unter *Einstellungen → Microsoft-Anmeldung*.
+| | |
+|---|---|
+| App-Name | `CPVP Launcher` |
+| Anwendungs-ID (Client) | `2f228208-2bba-4b99-8409-e2cbeeb3ef1c` |
+| Verzeichnis-ID (Mandant) | `1107c253-3719-48ae-b99b-9ab98e1bc7cb` |
+| Kontotypen | nur persönliche Microsoft-Konten |
+| Umleitungs-URI | Öffentlicher Client/nativ (mobil und Desktop): `http://localhost` |
+| Öffentliche Clientflows | aktiviert |
 
 Die Client-ID ist kein Geheimnis (öffentlicher Client, PKCE); ein Client-Secret wird nicht benutzt.
+
+**Freischaltung durch Mojang:** Neue Azure-Apps dürfen die Minecraft-Dienste erst benutzen, wenn Mojang sie
+freigegeben hat (Antrag: <https://aka.ms/mce-reviewappid>, wird wöchentlich bearbeitet). Bis dahin klappt die
+Microsoft- und Xbox-Anmeldung, aber Minecraft antwortet mit 403 und der Launcher meldet „Mojang hat die Anmeldung
+über den CPVP Launcher noch nicht freigeschaltet“. Die Freigabe gilt für die App-ID: Sobald sie da ist, funktioniert
+die Anmeldung in allen schon verteilten Builds, ohne Update. Fremde IDs (etwa die des offiziellen Launchers) zu
+benutzen ist nicht erlaubt.
+
+**Eigene Builds mit eigener App** (Forks): eine App wie oben registrieren, freischalten lassen und die ID entweder
+als Repository-Variable `CPVP_MSA_CLIENT_ID` (*Settings → Secrets and variables → Actions → Variables*) oder beim
+Bauen als Umgebungsvariable setzen. Einzelne Spieler können sie auch im Launcher unter *Einstellungen →
+Microsoft-Anmeldung* eintragen.
 
 ## Selbst bauen
 
@@ -108,7 +118,7 @@ npx @tauri-apps/cli@^2 build                     # Installer (NSIS/MSI, AppImage
 ```
 
 Ohne gebaute Mods entsteht ein Launcher ohne die eingebauten Mods. Mit `CPVP_ESSENTIALS_JAR=<pfad>` und
-`CPVP_BOOST_JAR=<pfad>` lassen sich bestimmte Jars einbauen, mit `CPVP_MSA_CLIENT_ID=<id>` die Azure-App-ID.
+`CPVP_BOOST_JAR=<pfad>` lassen sich bestimmte Jars einbauen, mit `CPVP_MSA_CLIENT_ID=<id>` eine andere Azure-App-ID.
 
 ## Tests
 

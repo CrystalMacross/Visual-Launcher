@@ -62,6 +62,17 @@ fn embed(out: &Path, manifest_dir: &Path, m: &BuiltIn) {
     println!("cargo:rustc-env={}={version}", m.version_env);
 }
 
+/// The CPVP Launcher's own Azure app (Entra ID, personal Microsoft accounts only, public client with the
+/// redirect URI `http://localhost`). A client ID is not a secret. Forks set `CPVP_MSA_CLIENT_ID` to their own app.
+const DEFAULT_CLIENT_ID: &str = "2f228208-2bba-4b99-8409-e2cbeeb3ef1c";
+
+/// `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` with hex digits.
+fn is_guid(id: &str) -> bool {
+    let groups: Vec<&str> = id.split('-').collect();
+    groups.len() == 5
+        && groups.iter().zip([8, 4, 4, 4, 12]).all(|(g, len)| g.len() == len && g.chars().all(|c| c.is_ascii_hexdigit()))
+}
+
 fn main() {
     println!("cargo:rerun-if-env-changed=CPVP_MSA_CLIENT_ID");
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
@@ -69,5 +80,11 @@ fn main() {
     for m in &BUILT_IN {
         embed(&out, &manifest_dir, m);
     }
-    println!("cargo:rustc-env=CPVP_MSA_CLIENT_ID={}", env::var("CPVP_MSA_CLIENT_ID").unwrap_or_default().trim());
+    // CI passes the repository variable even when it is not set, so empty means "the default".
+    let client_id = env::var("CPVP_MSA_CLIENT_ID").map(|id| id.trim().to_owned()).unwrap_or_default();
+    let client_id = if client_id.is_empty() { DEFAULT_CLIENT_ID.to_owned() } else { client_id };
+    if !is_guid(&client_id) {
+        panic!("CPVP_MSA_CLIENT_ID must be an Azure application (client) ID like {DEFAULT_CLIENT_ID}, got {client_id:?}");
+    }
+    println!("cargo:rustc-env=CPVP_MSA_CLIENT_ID={client_id}");
 }

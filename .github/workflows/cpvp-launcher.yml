@@ -2,11 +2,12 @@ name: CPVP Launcher
 
 on:
   push:
-    # Both are listed: with only "tags", GitHub would ignore pushes to branches.
+    # Both are listed: with only "tags", GitHub would ignore pushes to branches. The tag is cpvp-launcher-v*: the
+    # Visual Launcher's own workflow (blank.yml) already reacts to launcher-v*.
     branches:
       - '**'
     tags:
-      - 'launcher-v*'
+      - 'cpvp-launcher-v*'
     paths:
       - 'cpvp-launcher/**'
       - 'cpvp-essentials/**'
@@ -152,11 +153,6 @@ jobs:
   bundle:
     name: Installer (${{ matrix.name }})
     needs: mod
-    # GitHub's macOS runners are sometimes not available for a while ("not acquired by Runner ... capacity
-    # constraints"); that must not turn the whole run red.
-    continue-on-error: ${{ matrix.name == 'macOS' }}
-    # A runner that is lost or never starts the steps is cancelled by GitHub, and continue-on-error does not cover
-    # cancellations. A time limit turns that into a failure, which is allowed for macOS.
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -168,9 +164,6 @@ jobs:
           - name: Linux
             os: ubuntu-22.04
             bundles: appimage,deb
-          - name: macOS
-            os: macos-latest
-            bundles: dmg
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -212,10 +205,55 @@ jobs:
           path: out/*
           if-no-files-found: error
 
+  bundle-macos:
+    name: Installer (macOS)
+    needs: mod
+    # Only for releases and manual runs: GitHub's macOS runners are often not available for a while ("The job was not
+    # acquired by Runner ... capacity constraints"). GitHub then cancels the job, continue-on-error does not cover
+    # cancellations, and every push would end red although Windows and Linux are fine.
+    if: startsWith(github.ref, 'refs/tags/cpvp-launcher-v') || github.event_name == 'workflow_dispatch'
+    continue-on-error: true
+    timeout-minutes: 45
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: cpvp-essentials-for-launcher
+          path: mod-jar
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: cpvp-launcher
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build
+        working-directory: cpvp-launcher
+        shell: bash
+        env:
+          CPVP_MSA_CLIENT_ID: ${{ vars.CPVP_MSA_CLIENT_ID }}
+        run: |
+          export CPVP_ESSENTIALS_JAR="$(ls "$GITHUB_WORKSPACE"/mod-jar/cpvp-essentials-*.jar | head -1)"
+          export CPVP_BOOST_JAR="$(ls "$GITHUB_WORKSPACE"/mod-jar/cpvp-boost-*.jar | head -1)"
+          npx --yes @tauri-apps/cli@^2 build --bundles dmg
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir -p out
+          find cpvp-launcher/target/release/bundle -type f -name '*.dmg' -exec cp {} out/ \;
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpvp-launcher-macOS
+          path: out/*
+          if-no-files-found: error
+
   release:
     name: GitHub release
-    if: startsWith(github.ref, 'refs/tags/launcher-v')
-    needs: [bundle, test]
+    # Also when the macOS installer could not be built (no runner): then the release has Windows and Linux only.
+    if: always() && startsWith(github.ref, 'refs/tags/cpvp-launcher-v') && needs.bundle.result == 'success' && needs.test.result == 'success'
+    needs: [bundle, bundle-macos, test]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

@@ -47,6 +47,8 @@ export async function playInstance(inst) {
     await call('kill_game', { id: inst.id }).catch(toastError);
     return;
   }
+  // A second click while the game is starting would start it twice.
+  if (store.launching.has(inst.id)) return;
   const account = store.account();
   if (!account || !account.signedIn) {
     const ok = await openLogin();

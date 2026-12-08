@@ -34,8 +34,14 @@ export function render(root, _params, app) {
 
   const clientId = h('input.input', { placeholder: '00000000-0000-0000-0000-000000000000', value: s.msaClientId, style: { width: '340px', fontFamily: 'var(--mono)', fontSize: '12.5px' } });
   clientId.addEventListener('change', async () => {
-    await save({ msaClientId: clientId.value.trim() });
-    store.info = await call('app_info');
+    const id = clientId.value.trim();
+    if (id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      toast(t('settings.clientIdInvalid'), '', 'bad');
+      clientId.value = store.settings.msaClientId || '';
+      return;
+    }
+    await save({ msaClientId: id });
+    store.info = await call('app_info').catch(() => store.info);
   });
 
   const downloads = h('input.input', { type: 'number', min: 1, max: 64, value: s.concurrentDownloads, style: { width: '90px' } });

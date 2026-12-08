@@ -357,6 +357,10 @@ pub async fn delete_instance(state: State<'_, AppState>, id: String) -> Res<()> 
 
 #[tauri::command]
 pub async fn duplicate_instance(state: State<'_, AppState>, id: String) -> Res<InstanceView> {
+    // The running game keeps its world files open (on Windows locked): the copy would fail halfway.
+    if state.is_running(&id) {
+        return Err(coded("launch.running", "close the game first").info());
+    }
     let paths = state.ctx.paths.clone();
     let copy = blocking(move || instances::duplicate(&paths, &id)).await?;
     Ok(instance_view(&state, copy))
@@ -711,6 +715,10 @@ pub async fn launch(app: AppHandle, state: State<'_, AppState>, id: String) -> R
 
     let lock = state.prep_lock(&id);
     let _guard = lock.lock().await;
+    // A second start that waited for the lock must not start the game a second time.
+    if state.is_running(&id) {
+        return Err(coded("launch.running", "the game is already running").info());
+    }
     let mut instance = instances::load(&state.ctx.paths, &id).map_err(info)?;
     {
         let mut s = state.settings.write().unwrap();
