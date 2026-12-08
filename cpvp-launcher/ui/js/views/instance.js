@@ -71,8 +71,9 @@ function sourceBadge(item) {
 function itemIcon(item) {
   const box = h('div.item-icon', letter(item.name));
   const set = (src) => { clear(box).append(h('img', { src, alt: '' })); };
+  // the logo from inside the file first, then the real one from Modrinth as soon as it is there
   if (item.icon) set(item.icon);
-  else if (item.iconUrl) call('mr_image', { url: item.iconUrl }).then(set).catch(() => {});
+  if (item.iconUrl) store.modrinthImage(item.iconUrl).then(set).catch(() => {});
   return box;
 }
 
@@ -93,9 +94,16 @@ function contentTab(body, inst, kind) {
     }, ic('upload'), t('content.upload')));
   body.append(toolbar, list);
 
+  let identified = false;
   async function load() {
     try { items = await call('list_content', { id: inst.id, kind }); } catch (e) { toastError(e); items = []; }
     draw();
+    // Files that did not come from the library (uploads, files copied by hand) are looked up on Modrinth by
+    // their hash once, so they get their project and logo too.
+    if (!identified) {
+      identified = true;
+      call('mr_identify', { instanceId: inst.id, kind }).then((found) => { if (found > 0) load(); }).catch(() => {});
+    }
   }
 
   function draw() {

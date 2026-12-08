@@ -603,6 +603,13 @@ pub async fn mr_installed(state: State<'_, AppState>, instance_id: String) -> Re
     Ok(modrinth::installed_projects(&state.ctx, &instance))
 }
 
+/// Gives files of an instance that came from elsewhere their Modrinth project and logo.
+#[tauri::command]
+pub async fn mr_identify(state: State<'_, AppState>, instance_id: String, kind: Kind) -> Res<usize> {
+    let instance = instances::load(&state.ctx.paths, &instance_id).map_err(info)?;
+    modrinth::identify(&state.ctx, &instance, kind).await.map_err(info)
+}
+
 #[tauri::command]
 pub async fn mr_image(state: State<'_, AppState>, url: String) -> Res<String> {
     if !state.settings().modrinth_images {

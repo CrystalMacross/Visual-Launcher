@@ -62,6 +62,17 @@ export const store = {
     this.avatars.set(uuid, url);
     return url;
   },
+  /** A Modrinth logo as data URL (fetched by the Rust side, kept for this session). */
+  modrinthImage(url) {
+    if (!url || !this.settings?.modrinthImages) return Promise.reject(new Error('no image'));
+    if (!this.images) this.images = new Map();
+    if (!this.images.has(url)) {
+      const p = call('mr_image', { url }).catch(() => call('mr_image', { url }));
+      p.catch(() => this.images.delete(url));
+      this.images.set(url, p);
+    }
+    return this.images.get(url);
+  },
   log(id) {
     if (!this.logs.has(id)) this.logs.set(id, []);
     return this.logs.get(id);

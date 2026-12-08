@@ -58,6 +58,7 @@ fn main() {
             commands::mr_install,
             commands::mr_installed,
             commands::mr_image,
+            commands::mr_identify,
             commands::launch,
             commands::cancel_task,
             commands::kill_game,

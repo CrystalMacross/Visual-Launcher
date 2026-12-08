@@ -21,6 +21,13 @@ use crate::{bundled, fsutil, hash, now_secs, Ctx};
 pub const API: &str = "https://api.modrinth.com/v2";
 const CDN: &str = "https://cdn.modrinth.com/";
 
+/// Pictures are only fetched from Modrinth's own CDN hosts.
+fn is_modrinth_cdn(url: &str) -> bool {
+    url::Url::parse(url).is_ok_and(|u| {
+        u.scheme() == "https" && matches!(u.host_str(), Some("cdn.modrinth.com" | "cdn-raw.modrinth.com"))
+    })
+}
+
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SearchQuery {
@@ -373,7 +380,7 @@ async fn place(
     reporter: &Arc<Reporter>,
     cancel: &Cancel,
 ) -> Result<String> {
-    if !file.url.starts_with(CDN) {
+    if !file.url.starts_with(CDN) && !is_modrinth_cdn(&file.url) {
         return Err(coded("modrinth.untrusted", "file is not hosted on Modrinth"));
     }
     let dir = ctx.paths.game_dir(&instance.id).join(kind.folder());
@@ -431,8 +438,9 @@ async fn place(
             project_id: Some(project.id.clone()),
             version_id: Some(version.id.clone()),
             title: Some(project.title.clone()),
-            icon_url: project.icon_url.clone(),
+            icon_url: project.icon_url.clone().filter(|u| !u.is_empty()),
             added: now_secs(),
+            checked: true,
         },
     );
     content::save_index(&ctx.paths, &instance.id, &index)?;
@@ -452,9 +460,78 @@ pub fn installed_projects(ctx: &Ctx, instance: &Instance) -> Vec<String> {
         .collect()
 }
 
+/// Looks up files of an instance on Modrinth by their SHA-1 (also uploaded ones and files put into the folder
+/// by hand), so that they get their project, title and logo. Every file is asked about once. Returns how many
+/// files were recognised.
+pub async fn identify(ctx: &Ctx, instance: &Instance, kind: Kind) -> Result<usize> {
+    let dir = ctx.paths.game_dir(&instance.id).join(kind.folder());
+    let index = content::load_index(&ctx.paths, &instance.id);
+    let mut todo: Vec<(String, std::path::PathBuf)> = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let path = entry.path();
+            if name.starts_with('.') || !path.is_file() || (kind == Kind::Mod && bundled::is_bundled_file(&name)) {
+                continue;
+            }
+            let base = name.strip_suffix(".disabled").unwrap_or(&name).to_owned();
+            let key = format!("{}/{base}", kind.folder());
+            if index.get(&key).is_some_and(|r| r.checked || r.project_id.is_some()) {
+                continue;
+            }
+            todo.push((key, path));
+            if todo.len() >= 200 {
+                break;
+            }
+        }
+    }
+    if todo.is_empty() {
+        return Ok(0);
+    }
+    let hashed = tokio::task::spawn_blocking(move || {
+        todo.into_iter()
+            .filter_map(|(key, path)| hash::file_hash(&path, crate::hash::HashKind::Sha1).ok().map(|h| (h, key)))
+            .collect::<Vec<_>>()
+    })
+    .await
+    .map_err(|e| coded("internal", e.to_string()))?;
+    let hashes: Vec<&String> = hashed.iter().map(|(h, _)| h).collect();
+    let body = serde_json::json!({ "hashes": hashes, "algorithm": "sha1" });
+    let response = ctx.http.post(format!("{API}/version_files")).json(&body).send().await?;
+    let versions: std::collections::HashMap<String, Version> = response.error_for_status()?.json().await?;
+    let ids: Vec<String> =
+        versions.values().map(|v| v.project_id.clone()).collect::<HashSet<_>>().into_iter().collect();
+    let projects: Vec<Project> = if ids.is_empty() {
+        Vec::new()
+    } else {
+        get(ctx, &format!("{API}/projects"), &[("ids", serde_json::to_string(&ids)?)]).await?
+    };
+    let mut index = content::load_index(&ctx.paths, &instance.id);
+    let mut found = 0;
+    for (sha1, key) in hashed {
+        let record = index.entry(key).or_insert_with(|| Record {
+            source: "upload".into(),
+            added: now_secs(),
+            ..Record::default()
+        });
+        record.checked = true;
+        if let Some(version) = versions.get(&sha1) {
+            if let Some(project) = projects.iter().find(|p| p.id == version.project_id) {
+                record.project_id = Some(project.id.clone());
+                record.version_id = Some(version.id.clone());
+                record.title = Some(project.title.clone());
+                record.icon_url = project.icon_url.clone().filter(|u| !u.is_empty());
+                found += 1;
+            }
+        }
+    }
+    content::save_index(&ctx.paths, &instance.id, &index)?;
+    Ok(found)
+}
+
 /// A picture from Modrinth's CDN as a data URL (cached on disk).
 pub async fn image(ctx: &Ctx, url: &str) -> Result<String> {
-    if !url.starts_with(CDN) || url.len() > 512 {
+    if !is_modrinth_cdn(url) || url.len() > 512 {
         return Err(coded("modrinth.untrusted", "not a Modrinth picture"));
     }
     let cache = ctx.paths.cache().join("modrinth").join(hash::sha1(url.as_bytes()));
@@ -495,6 +572,14 @@ fn sniff(bytes: &[u8]) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cdn_hosts() {
+        assert!(is_modrinth_cdn("https://cdn.modrinth.com/data/AANobbMI/icon.png"));
+        assert!(is_modrinth_cdn("https://cdn-raw.modrinth.com/data/x/icon.gif"));
+        assert!(!is_modrinth_cdn("https://cdn.modrinth.com.evil.net/x.png"));
+        assert!(!is_modrinth_cdn("http://cdn.modrinth.com/x.png"));
+    }
 
     #[test]
     fn ids_and_sniffing() {
@@ -558,5 +643,21 @@ mod tests {
         assert!(installed_projects(&ctx, &inst).contains(&"mOgUt4GM".to_string()));
         let icon = image(&ctx, found.hits[0].icon_url.as_deref().unwrap()).await.unwrap();
         assert!(icon.starts_with("data:image/"));
+
+        // A file that did not come through the library (an upload) is recognised by its hash and gets its logo.
+        let mods = ctx.paths.game_dir(&inst.id).join("mods");
+        let menu = listed.iter().find(|m| m.mod_id.as_deref() == Some("modmenu")).unwrap();
+        std::fs::copy(mods.join(&menu.file), mods.join("my-upload.jar")).unwrap();
+        assert_eq!(identify(&ctx, &inst, Kind::Mod).await.unwrap(), 1);
+        let upload = content::list(&ctx.paths, &inst, Kind::Mod)
+            .unwrap()
+            .into_iter()
+            .find(|m| m.file == "my-upload.jar")
+            .unwrap();
+        assert_eq!(upload.project_id.as_deref(), Some("mOgUt4GM"));
+        let logo = image(&ctx, upload.icon_url.as_deref().unwrap()).await.unwrap();
+        assert!(logo.starts_with("data:image/"));
+        // asked only once
+        assert_eq!(identify(&ctx, &inst, Kind::Mod).await.unwrap(), 0);
     }
 }

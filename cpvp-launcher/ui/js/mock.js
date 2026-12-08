@@ -112,6 +112,7 @@ export async function call(cmd, args) {
     case 'list_content': return args.kind === 'mod' ? mods() : args.kind === 'resourcePack' ? packs() : [];
     case 'pick_content': return [];
     case 'mr_installed': return ['P7dR8mSH'];
+    case 'mr_identify': return 0;
     case 'mr_search': {
       const type = args.query.projectType;
       const list = type === 'mod' ? hits : type === 'shader' ? [hits[4]] : [hits[0], hits[5]];

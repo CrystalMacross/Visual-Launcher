@@ -48,6 +48,8 @@ pub struct Record {
     pub title: Option<String>,
     pub icon_url: Option<String>,
     pub added: u64,
+    /// The file was already looked up on Modrinth by its hash (found or not), so it is not asked again.
+    pub checked: bool,
 }
 
 /// `folder/file name` (without `.disabled`) -> record.

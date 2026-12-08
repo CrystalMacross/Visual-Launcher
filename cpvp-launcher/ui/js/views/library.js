@@ -15,9 +15,7 @@ const state = { type: 'mod', query: '', sort: 'relevance', category: '', instanc
 
 function picture(url, cls = 'mr-icon', fallback = '?') {
   const box = h(`div.${cls}`, fallback);
-  if (url && store.settings.modrinthImages) {
-    call('mr_image', { url }).then((src) => { clear(box).append(h('img', { src, alt: '' })); }).catch(() => {});
-  }
+  if (url) store.modrinthImage(url).then((src) => { clear(box).append(h('img', { src, alt: '' })); }).catch(() => {});
   return box;
 }
 
