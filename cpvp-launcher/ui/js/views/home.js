@@ -17,6 +17,7 @@ export function heroCard(inst) {
           h('span.chip', ic('cube'), versionLabel(inst)),
           inst.loaderVersion ? h('span.chip', `Loader ${inst.loaderVersion}`) : null,
           bundled ? h('span.chip.accent', ic('sparkles'), `CPVP Essentials ${store.info.bundledVersion}`) : null,
+          inst.boostActive && store.info.boostVersion ? h('span.chip.cyan', ic('zap'), `CPVP Boost ${store.info.boostVersion}`) : null,
           inst.joinServer ? h('span.chip.cyan', ic('server'), inst.joinServer) : null),
         h('div.hero-stats',
           h('span', ic('clock'), inst.playTimeSecs ? `${t('stats.playtime')}: ${duration(inst.playTimeSecs)}` : t('stats.never')),

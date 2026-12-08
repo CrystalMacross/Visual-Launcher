@@ -1,8 +1,8 @@
 # CPVP Launcher
 
 Ein schneller, datenschutzfreundlicher Minecraft-Launcher für Crystal PvP – geschrieben in **Rust**, mit einer
-modernen Oberfläche (Glas-Design, animierte Aurora und schwebende Kristall-Splitter im Hintergrund) und
-**CPVP Essentials** fest eingebaut.
+modernen Oberfläche (Glas-Design, animierte Aurora und schwebende Kristall-Splitter im Hintergrund) und zwei
+eigenen Mods fest eingebaut: **CPVP Essentials** (PvP-Features) und **CPVP Boost** (mehr FPS).
 
 ![Startseite](docs/home.jpg)
 
@@ -26,6 +26,12 @@ modernen Oberfläche (Glas-Design, animierte Aurora und schwebende Kristall-Spli
   Version, die zum Launcher gehört (plus Fabric API von Modrinth). Alle Module (Damage Tint, Totem Tweaks, …)
   lassen sich direkt im Launcher einstellen, im Tab **CPVP Essentials** der Instanz – Änderungen übernimmt die
   Mod innerhalb einer Sekunde, auch während das Spiel läuft.
+- **FPS-Boost** – die eigene Performance-Mod [CPVP Boost](../cpvp-boost) ist ebenfalls eingebaut: Sie zeichnet
+  keine Entities und Partikel, die komplett hinter Blöcken stecken, und schickt die Chunks mit weniger
+  OpenGL-Aufrufen an die Grafikkarte (die Schalter dafür stehen in den Einstellungen der Instanz und gelten
+  sofort). Dazu ein Knopf „Grafik für maximale FPS“ (kein VSync, kein FPS-Limit, keine Wolken, weniger Partikel,
+  Sichtweite höchstens 12 Chunks) und unter Windows: Java auf der leistungsstarken Grafikkarte (Laptops mit zwei
+  GPUs) und eine höhere Priorität für das Spiel.
 - **Echte Logos** – Mods und Pakete zeigen ihr Modrinth-Logo, auch hochgeladene Dateien (sie werden einmal
   anhand ihrer Prüfsumme auf Modrinth nachgeschlagen).
 - **Konsole** mit der Ausgabe des Spiels und Absturzerkennung.
@@ -94,14 +100,15 @@ Benötigt Rust (stable) und – für das Installationspaket – Node.js. Unter L
 `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev`.
 
 ```bash
-cd cpvp-essentials && ./gradlew build && cd ..   # die Mod, die eingebaut wird
+cd cpvp-essentials && ./gradlew build && cd ..   # die eingebauten Mods
+cd cpvp-boost && ./gradlew build && cd ..
 cd cpvp-launcher
 cargo build --release -p cpvp-launcher           # nur die Programmdatei
 npx @tauri-apps/cli@^2 build                     # Installer (NSIS/MSI, AppImage/deb, dmg)
 ```
 
-Ohne gebaute Mod entsteht ein Launcher ohne eingebautes CPVP Essentials. Mit `CPVP_ESSENTIALS_JAR=<pfad>` lässt
-sich ein bestimmtes Jar einbauen, mit `CPVP_MSA_CLIENT_ID=<id>` die Azure-App-ID.
+Ohne gebaute Mods entsteht ein Launcher ohne die eingebauten Mods. Mit `CPVP_ESSENTIALS_JAR=<pfad>` und
+`CPVP_BOOST_JAR=<pfad>` lassen sich bestimmte Jars einbauen, mit `CPVP_MSA_CLIENT_ID=<id>` die Azure-App-ID.
 
 ## Tests
 
@@ -110,10 +117,10 @@ cargo test -p cpvp-core                 # Regeln, Downloads, Argumente, Upload-E
 cargo test -p cpvp-core -- --ignored    # zusätzlich gegen die echte Modrinth-API
 ```
 
-Der echte Start: `examples/smoke.rs` installiert Minecraft 1.21.11 mit Fabric, Fabric API und CPVP Essentials in
-einen Testordner und startet das Spiel mit einer Test-Identität (ohne Microsoft-Konto, also ohne Mehrspieler).
-Er schlägt fehl, wenn das Token in der Ausgabe auftaucht, die Argumentdatei liegen bleibt oder das Spiel nicht
-hochkommt:
+Der echte Start: `examples/smoke.rs` installiert Minecraft 1.21.11 mit Fabric, Fabric API, CPVP Essentials und
+CPVP Boost in einen Testordner und startet das Spiel mit einer Test-Identität (ohne Microsoft-Konto, also ohne
+Mehrspieler). Er schlägt fehl, wenn das Token in der Ausgabe auftaucht, die Argumentdatei liegen bleibt, eine der
+eingebauten Mods nicht lädt oder das Spiel nicht hochkommt:
 
 ```bash
 CPVP_LAUNCHER_HOME=/tmp/cpvp-smoke cargo run --release --example smoke -- --strict

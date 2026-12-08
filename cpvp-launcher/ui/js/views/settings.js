@@ -59,6 +59,9 @@ export function render(root, _params, app) {
         row(t('settings.memory'), t('settings.memoryDesc', { total: mib(total) }), h('div.row', mem, memLabel)),
         row(t('set.gc'), t('set.gcDesc'), select([{ value: 'g1', label: 'G1' }, { value: 'zgc', label: 'ZGC (Generational)' }], s.gc, (v) => save({ gc: v }))),
         row(t('settings.fast'), t('settings.fastDesc'), toggle(s.fastStart, (on) => save({ fastStart: on }))),
+        // both only exist on Windows
+        info.os === 'windows' ? row(t('fps.gpu'), t('fps.gpuDesc'), toggle(s.highPerformanceGpu, (on) => save({ highPerformanceGpu: on }))) : null,
+        info.os === 'windows' ? row(t('fps.priority'), t('fps.priorityDesc'), toggle(s.gamePriority, (on) => save({ gamePriority: on }))) : null,
         row(t('settings.downloads'), null, downloads),
         h('div.field', { style: { marginTop: '8px' } }, h('label.field-label', t('settings.jvm')), jvm)),
       h('div.card',
@@ -71,6 +74,6 @@ export function render(root, _params, app) {
         row(t('settings.clientId'), info.clientIdBuiltin ? t('settings.clientIdBuiltin') : null, clientId)),
       h('div.card',
         h('div.card-title', ic('info'), h('h3', t('settings.about'))),
-        row(t('settings.version', { v: info.version }), t('settings.licenses'), h('span.chip.accent', ic('sparkles'), info.bundledVersion ? `CPVP Essentials ${info.bundledVersion}` : 'CPVP Essentials –')),
+        row(t('settings.version', { v: info.version }), t('settings.licenses'), h('div.row.wrap', h('span.chip.accent', ic('sparkles'), info.bundledVersion ? `CPVP Essentials ${info.bundledVersion}` : 'CPVP Essentials –'), h('span.chip.cyan', ic('zap'), info.boostVersion ? `CPVP Boost ${info.boostVersion}` : 'CPVP Boost –'))),
         row(t('settings.dataDir'), info.dataDir, h('button.btn', { onclick: () => call('open_folder', { folder: 'data' }).catch(toastError) }, ic('folder'), t('settings.open'))))));
 }

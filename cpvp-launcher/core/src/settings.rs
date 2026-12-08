@@ -61,6 +61,10 @@ pub struct Settings {
     pub privacy_notice_seen: bool,
     /// Load project images in the Modrinth library.
     pub modrinth_images: bool,
+    /// Windows: run Java on the high-performance graphics card (laptops with two GPUs).
+    pub high_performance_gpu: bool,
+    /// Windows: start the game with a higher process priority.
+    pub game_priority: bool,
 }
 
 impl Default for Settings {
@@ -81,6 +85,8 @@ impl Default for Settings {
             selected_account: None,
             privacy_notice_seen: false,
             modrinth_images: true,
+            high_performance_gpu: true,
+            game_priority: true,
         }
     }
 }

@@ -54,6 +54,8 @@ pub struct LaunchOptions {
     pub resolution: Option<(u32, u32)>,
     pub join_server: Option<String>,
     pub fast_start: bool,
+    /// Windows: start the game with "above normal" priority.
+    pub high_priority: bool,
 }
 
 /// Everything a start needs, resolved.
@@ -77,6 +79,7 @@ pub struct GameCommand {
     pub game_dir: PathBuf,
     /// Values that must never show up in output.
     pub secrets: Vec<Zeroizing<String>>,
+    pub high_priority: bool,
 }
 
 impl GameCommand {
@@ -286,6 +289,7 @@ pub fn build_command(
         game,
         game_dir: plan.game_dir.to_path_buf(),
         secrets: vec![auth.access_token.clone()],
+        high_priority: opts.high_priority,
     })
 }
 
@@ -409,7 +413,8 @@ pub fn start(paths: &Paths, cmd: GameCommand, on_output: OutputFn) -> Result<Run
         command.env_remove("LD_LIBRARY_PATH");
     }
     #[cfg(windows)]
-    command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    // CREATE_NO_WINDOW, and ABOVE_NORMAL_PRIORITY_CLASS so that background programs do not steal frames
+    command.creation_flags(0x0800_0000 | if cmd.high_priority { 0x0000_8000 } else { 0 });
     #[cfg(unix)]
     command.process_group(0); // the game survives the launcher (and its terminal) closing
 
@@ -591,6 +596,7 @@ mod tests {
             join_server: Some("play.example.net".into()),
             fast_start: false,
             resolution: None,
+            high_priority: true,
         };
         let env = Environment { os: "linux", os_version: "6".into(), arch: "x86_64", features: Default::default() };
         let cmd = build_command(&plan, &auth, &opts, &env).unwrap();

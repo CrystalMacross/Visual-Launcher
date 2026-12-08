@@ -117,7 +117,9 @@ function contentTab(body, inst, kind) {
     visible.forEach((item, index) => {
       const current = store.instance(inst.id) || inst;
       const bundled = item.source === 'bundled';
-      const enabled = bundled ? current.cpvpEssentials : item.enabled;
+      // the two built-in mods are switched per instance: CPVP Boost (fpsBoost) and CPVP Essentials (cpvpEssentials)
+      const builtinKey = item.modId === 'cpvpboost' || item.file.startsWith('cpvp-boost-') ? 'fpsBoost' : 'cpvpEssentials';
+      const enabled = bundled ? current[builtinKey] : item.enabled;
       const row = h(`div.item${enabled ? '' : '.off'}`, { style: { animationDelay: `${Math.min(index, 12) * 25}ms` } },
         itemIcon(item),
         h('div.item-main',
@@ -127,7 +129,7 @@ function contentTab(body, inst, kind) {
           sourceBadge(item),
           toggle(enabled, async (on, input) => {
             try {
-              if (bundled) await saveInstance(inst.id, { cpvpEssentials: on });
+              if (bundled) await saveInstance(inst.id, { [builtinKey]: on });
               else await call('toggle_content', { id: inst.id, kind, file: item.file, enabled: on });
               await load();
             } catch (e) { input.checked = !on; toastError(e); }
@@ -190,7 +192,40 @@ function settingsTab(body, inst) {
   const jvm = h('textarea.input', { placeholder: '-XX:+UseStringDeduplication', value: current().jvmArgs || '' });
   jvm.addEventListener('change', () => save({ jvmArgs: jvm.value.trim() || null }));
 
+  // FPS boost: the built-in CPVP Boost (with its live switches) and the graphics preset
+  const boostSwitches = h('div.boost-switches');
+  const BOOST = [['entityCulling', 'fps.entityCulling', 'fps.entityCullingDesc'], ['particleCulling', 'fps.particleCulling', 'fps.particleCullingDesc'], ['fastChunkRendering', 'fps.fastChunks', 'fps.fastChunksDesc']];
+  const drawBoost = (values) => {
+    clear(boostSwitches);
+    for (const [key, title, desc] of BOOST) {
+      boostSwitches.append(settingRow(t(title), t(desc), toggle(values[key] !== false, async (on) => {
+        try { await call('save_boost_settings', { id: inst.id, changes: { [key]: on } }); toast(t('set.saved'), t('fps.live'), 'good', 1800); } catch (e) { toastError(e); }
+      })));
+    }
+  };
+  const loadBoost = () => call('boost_settings', { id: inst.id }).then(drawBoost).catch(() => {});
+  boostSwitches.hidden = !current().fpsBoost;
+  if (inst.supportsBoost && current().fpsBoost) loadBoost();
+  const boostVersion = store.info.boostVersion ? ` ${store.info.boostVersion}` : '';
+  const fpsCard = inst.loader !== 'fabric' ? null : h('div.card', { style: { borderColor: 'rgba(54,214,255,.28)' } },
+    h('div.card-title', ic('zap'), h('h3', t('fps.title'))),
+    inst.supportsBoost ? settingRow(`${t('fps.boost')}${boostVersion}`, t('fps.boostDesc'), toggle(current().fpsBoost, async (on) => {
+      await save({ fpsBoost: on });
+      boostSwitches.hidden = !on;
+      if (on) loadBoost();
+    })) : null,
+    inst.supportsBoost ? boostSwitches : null,
+    settingRow(t('fps.options'), t('fps.optionsDesc'), h('button.btn', {
+      onclick: async () => {
+        try {
+          const n = await call('apply_fps_options', { id: inst.id });
+          toast(n ? t('fps.applied', { n }) : t('fps.appliedNone'), inst.name, 'good');
+        } catch (e) { toastError(e); }
+      },
+    }, ic('zap'), t('fps.apply'))));
+
   body.append(h('div.stack',
+    fpsCard,
     h('div.card',
       h('div.card-title', ic('cube'), h('h3', t('set.version'))),
       settingRow('Minecraft', t('set.versionDesc'), versionSelect),
@@ -300,6 +335,7 @@ export function render(root, params) {
           h('div.row.wrap', { style: { marginTop: '8px' } },
             h('span.chip', ic('cube'), versionLabel(inst)),
             inst.bundledActive ? h('span.chip.accent', ic('sparkles'), `CPVP Essentials ${store.info.bundledVersion}`) : null,
+            inst.boostActive && store.info.boostVersion ? h('span.chip.cyan', ic('zap'), `CPVP Boost ${store.info.boostVersion}`) : null,
             progress ? h('span.chip.cyan', progressText(progress)) : null)),
         h('div.row', more, h('div', { style: { minWidth: '200px' } }, playButton(inst, { compact: true })))));
 
@@ -343,6 +379,7 @@ export function render(root, params) {
     if (chips) {
       clear(chips).append(h('span.chip', ic('cube'), versionLabel(inst)),
         inst.bundledActive ? h('span.chip.accent', ic('sparkles'), `CPVP Essentials ${store.info.bundledVersion}`) : null,
+        inst.boostActive && store.info.boostVersion ? h('span.chip.cyan', ic('zap'), `CPVP Boost ${store.info.boostVersion}`) : null,
         progress ? h('span.chip.cyan', progressText(progress)) : null);
     }
     const iconEl = head.querySelector('.inst-icon');

@@ -2,6 +2,7 @@
 
 const listeners = new Map();
 const essentials = { damageTint: true, hitColor: 0x22d3ee, hitStrength: 55, motionBlur: false };
+const boost = { entityCulling: true, particleCulling: true, fastChunkRendering: true };
 export function on(event, handler) {
   if (!listeners.has(event)) listeners.set(event, new Set());
   listeners.get(event).add(handler);
@@ -50,10 +51,10 @@ function face() {
 const settings = {
   language: params.get('lang') || 'de', memoryMb: 4096, gc: 'g1', javaPath: null, jvmArgs: '', concurrentDownloads: 32, effects: params.get('effects') || 'full',
   afterLaunch: 'keep', fastStart: true, logRetentionDays: 14, msaClientId: '', selectedInstance: 'cpvp-7f3a', selectedAccount: 'a1',
-  privacyNoticeSeen: !params.has('notice'), modrinthImages: true,
+  privacyNoticeSeen: !params.has('notice'), modrinthImages: true, highPerformanceGpu: true, gamePriority: true,
 };
 let accounts = params.has('anon') ? [] : [{ uuid: 'a1', name: 'CrystalKing', skinUrl: 'x', selected: true, signedIn: true }];
-const base = { loaderVersion: '0.20.1', memoryMb: null, jvmArgs: null, gc: null, width: null, height: null, joinServer: null, iconData: null, running: false };
+const base = { fpsBoost: true, supportsBoost: true, boostActive: true, loaderVersion: '0.20.1', memoryMb: null, jvmArgs: null, gc: null, width: null, height: null, joinServer: null, iconData: null, running: false };
 let instances = [
   { ...base, id: 'cpvp-7f3a', name: 'CPVP', gameVersion: '1.21.11', loader: 'fabric', icon: 'crystal', created: now() - 900000, lastPlayed: now() - 7200, playTimeSecs: 44280, cpvpEssentials: true, supportsBundled: true, bundledActive: true, prepared: true },
   { ...base, id: 'anchor-2b1c', name: 'Anchor Training', gameVersion: '1.21.11', loader: 'fabric', icon: 'anchor', created: now() - 500000, lastPlayed: now() - 260000, playTimeSecs: 8100, cpvpEssentials: true, supportsBundled: true, bundledActive: true, prepared: true, joinServer: 'pvp.example.net' },
@@ -64,7 +65,7 @@ let instances = [
 const mods = () => [
   { file: 'cpvp-essentials-1.2.0.jar', kind: 'mod', enabled: true, name: 'CPVP Essentials', version: '1.2.0', description: 'Crystal PvP essentials', authors: ['CrystalMacross'], modId: 'cpvpessentials', icon: square(['#ff6ef0', '#7b2cff', '◆']), size: 210000, isDir: false, source: 'bundled' },
   { file: 'fabric-api-0.141.7+1.21.11.jar', kind: 'mod', enabled: true, name: 'Fabric API', version: '0.141.7+1.21.11', description: 'Core API module providing key hooks and intercompatibility features.', authors: ['FabricMC'], icon: square(['#dbd0b4', '#8a7b5c', 'F']), size: 2400000, isDir: false, source: 'modrinth', projectId: 'P7dR8mSH' },
-  { file: 'sodium-fabric-0.8.2+mc1.21.11.jar', kind: 'mod', enabled: true, name: 'Sodium', version: '0.8.2', description: 'The fastest and most compatible rendering optimization mod for Minecraft.', authors: ['JellySquid'], icon: square(['#5ee8a0', '#139b6d', 'S']), size: 1100000, isDir: false, source: 'modrinth' },
+  { file: 'cpvp-boost-1.0.0.jar', kind: 'mod', enabled: true, name: 'CPVP Boost', version: '1.0.0', description: 'Client performance mod from the CPVP Launcher.', authors: ['CrystalMacross'], modId: 'cpvpboost', icon: square(['#36d6ff', '#7b2cff', '⚡']), size: 30000, isDir: false, source: 'bundled' },
   { file: 'modmenu-17.0.0.jar', kind: 'mod', enabled: true, name: 'Mod Menu', version: '17.0.0', description: 'Adds a mod menu to view the list of mods you have installed.', authors: ['Prospector'], icon: square(['#7aa7ff', '#3651c9', 'M']), size: 690000, isDir: false, source: 'modrinth' },
   { file: 'hitbox-colors-1.3.jar.disabled', kind: 'mod', enabled: false, name: 'Hitbox Colors', version: '1.3', description: 'Eigene Mod, nicht auf Modrinth – per Upload hinzugefügt.', authors: [], icon: null, size: 41000, isDir: false, source: 'upload' },
 ];
@@ -88,7 +89,7 @@ const hits = [
 export async function call(cmd, args) {
   await wait(cmd.startsWith('mr_') ? 380 : 60);
   switch (cmd) {
-    case 'app_info': return { version: '1.0.0', os: 'windows', arch: 'x86_64', bundledVersion: '1.2.0', bundledGameVersion: '1.21.11', keychainPersistent: true, clientIdConfigured: true, clientIdBuiltin: true, dataDir: 'C:\\Users\\Spieler\\AppData\\Roaming\\CPVP Launcher', totalMemoryMb: 16384, defaultMemoryMb: 4096, javaSupported: true };
+    case 'app_info': return { version: '1.0.0', os: 'windows', arch: 'x86_64', bundledVersion: '1.2.0', boostVersion: '1.0.0', bundledGameVersion: '1.21.11', keychainPersistent: true, clientIdConfigured: true, clientIdBuiltin: true, dataDir: 'C:\\Users\\Spieler\\AppData\\Roaming\\CPVP Launcher', totalMemoryMb: 16384, defaultMemoryMb: 4096, javaSupported: true };
     case 'get_settings': return { ...settings };
     case 'save_settings': Object.assign(settings, args.settings); return { ...settings };
     case 'list_accounts': return accounts.map((a) => ({ ...a }));
@@ -114,8 +115,11 @@ export async function call(cmd, args) {
     case 'pick_content': return [];
     case 'mr_installed': return ['P7dR8mSH'];
     case 'mr_identify': return 0;
+    case 'apply_fps_options': return 9;
     case 'essentials_settings': return { ...essentials };
     case 'save_essentials_settings': Object.assign(essentials, args.changes); return { ...essentials };
+    case 'boost_settings': return { ...boost };
+    case 'save_boost_settings': Object.assign(boost, args.changes); return { ...boost };
     case 'mr_search': {
       const type = args.query.projectType;
       const list = type === 'mod' ? hits : type === 'shader' ? [hits[4]] : [hits[0], hits[5]];

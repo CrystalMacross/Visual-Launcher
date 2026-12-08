@@ -10,11 +10,13 @@ on:
     paths:
       - 'cpvp-launcher/**'
       - 'cpvp-essentials/**'
+      - 'cpvp-boost/**'
       - '.github/workflows/cpvp-launcher.yml'
   pull_request:
     paths:
       - 'cpvp-launcher/**'
       - 'cpvp-essentials/**'
+      - 'cpvp-boost/**'
       - '.github/workflows/cpvp-launcher.yml'
   workflow_dispatch:
 
@@ -27,11 +29,8 @@ env:
 
 jobs:
   mod:
-    name: Build the built-in CPVP Essentials
+    name: Build the built-in mods (CPVP Essentials, CPVP Boost)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: cpvp-essentials
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -39,12 +38,18 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew build
-      - name: Keep only the mod jar
+      - name: Build CPVP Essentials
+        working-directory: cpvp-essentials
+        run: ./gradlew build
+      - name: Build CPVP Boost
+        working-directory: cpvp-boost
+        run: ./gradlew build
+      - name: Keep only the mod jars
         run: |
-          mkdir -p ../mod-jar
-          cp $(ls build/libs/*.jar | grep -E '/cpvp-essentials-[0-9.]+\.jar$') ../mod-jar/
-          ls -la ../mod-jar
+          mkdir -p mod-jar
+          cp $(ls cpvp-essentials/build/libs/*.jar | grep -E '/cpvp-essentials-[0-9.]+\.jar$') mod-jar/
+          cp $(ls cpvp-boost/build/libs/*.jar | grep -E '/cpvp-boost-[0-9.]+\.jar$') mod-jar/
+          ls -la mod-jar
       - uses: actions/upload-artifact@v4
         with:
           name: cpvp-essentials-for-launcher
@@ -72,12 +77,14 @@ jobs:
         run: |
           WS="${GITHUB_WORKSPACE//\\//}"  # Git Bash on Windows: D:\a\... -> D:/a/...
           export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | head -1)"
+          export CPVP_BOOST_JAR="$(ls "$WS"/mod-jar/cpvp-boost-*.jar | head -1)"
           cargo test -p cpvp-core
       - name: Network tests (Modrinth)
         working-directory: cpvp-launcher
         run: |
           WS="${GITHUB_WORKSPACE//\\//}"  # Git Bash on Windows: D:\a\... -> D:/a/...
           export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | head -1)"
+          export CPVP_BOOST_JAR="$(ls "$WS"/mod-jar/cpvp-boost-*.jar | head -1)"
           cargo test -p cpvp-core -- --ignored
 
   smoke:
@@ -110,7 +117,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: cpvp-launcher
-      - name: Install Minecraft with Fabric, Fabric API and CPVP Essentials and start it twice
+      - name: Install Minecraft with Fabric, Fabric API, CPVP Essentials and CPVP Boost and start it twice
         working-directory: cpvp-launcher
         shell: bash
         env:
@@ -120,6 +127,7 @@ jobs:
         run: |
           WS="${GITHUB_WORKSPACE//\\//}"  # Git Bash on Windows: D:\a\... -> D:/a/...
           export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | head -1)"
+          export CPVP_BOOST_JAR="$(ls "$WS"/mod-jar/cpvp-boost-*.jar | head -1)"
           cargo build --release --example smoke
           run() {
             if [ "$RUNNER_OS" = "Linux" ]; then
@@ -128,7 +136,7 @@ jobs:
               ./target/release/examples/smoke --seconds 120 ${{ matrix.strict }}
             fi
           }
-          run 2>&1 | tee first.log | grep -E '^\[smoke\]|CPVP Essentials|Loading Minecraft|FAILED' || true
+          run 2>&1 | tee first.log | grep -E '^\[smoke\]|CPVP Essentials|CPVP Boost|Loading Minecraft|FAILED' || true
           grep -q '\[smoke\] OK' first.log
           run 2>&1 | tee second.log | grep -E '^\[smoke\]|FAILED' || true
           grep -q '\[smoke\] OK' second.log
@@ -186,6 +194,7 @@ jobs:
         run: |
           WS="${GITHUB_WORKSPACE//\\//}"  # Git Bash on Windows: D:\a\... -> D:/a/...
           export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | head -1)"
+          export CPVP_BOOST_JAR="$(ls "$WS"/mod-jar/cpvp-boost-*.jar | head -1)"
           npx --yes @tauri-apps/cli@^2 build --bundles ${{ matrix.bundles }}
       - name: Collect
         shell: bash

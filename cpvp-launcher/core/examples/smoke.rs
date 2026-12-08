@@ -74,13 +74,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let title_at: Arc<Mutex<Option<Duration>>> = Arc::default();
     let mod_loaded = Arc::new(Mutex::new(false));
     let fabric_started = Arc::new(Mutex::new(false));
+    let boost_loaded = Arc::new(Mutex::new(false));
     let leaked = Arc::new(Mutex::new(false));
     let on_output = {
         let title_at = title_at.clone();
         let mod_loaded = mod_loaded.clone();
         let leaked = leaked.clone();
         let fabric_started = fabric_started.clone();
+        let boost_loaded = boost_loaded.clone();
         Arc::new(move |line: OutputLine| {
+            if line.line.contains("CPVP Boost active") {
+                *boost_loaded.lock().unwrap() = true;
+            }
             if line.line.contains("Loading Minecraft") && line.line.contains("Fabric Loader") {
                 *fabric_started.lock().unwrap() = true;
             }
@@ -149,6 +154,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     if strict && bundled::available() && !*mod_loaded.lock().unwrap() {
         failures.push("CPVP Essentials did not load");
+    }
+    let boost = *boost_loaded.lock().unwrap();
+    eprintln!("[smoke] CPVP Boost active: {boost}");
+    if strict && bundled::BOOST.available() && !boost {
+        failures.push("CPVP Boost did not load");
     }
     if failures.is_empty() {
         eprintln!("[smoke] OK");

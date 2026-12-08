@@ -15,6 +15,7 @@ pub mod download;
 pub mod error;
 pub mod essentials;
 pub mod fabric;
+pub mod fps;
 pub mod fsutil;
 pub mod hash;
 pub mod http;

@@ -11,7 +11,7 @@ use crate::prepare::{self, Prepared};
 use crate::progress::{Cancel, Reporter, Stage};
 use crate::rules::Environment;
 use crate::settings::Settings;
-use crate::{bundled, content, fabric, modrinth, mojang, Ctx};
+use crate::{bundled, content, fabric, fps, modrinth, mojang, Ctx};
 
 pub struct Started {
     pub game: RunningGame,
@@ -35,7 +35,7 @@ pub async fn ensure_loader(ctx: &Ctx, instance: &mut Instance) -> Result<Option<
     Ok(Some(version))
 }
 
-/// The built-in mod and the Fabric API it needs.
+/// The built-in mods and the Fabric API that CPVP Essentials needs.
 pub async fn ensure_mods(ctx: &Ctx, instance: &Instance, reporter: &Arc<Reporter>, cancel: &Cancel) -> Result<()> {
     if instance.loader != Loader::Fabric {
         return Ok(());
@@ -80,6 +80,7 @@ pub fn options(settings: &Settings, instance: &Instance) -> LaunchOptions {
         resolution: instance.width.zip(instance.height),
         join_server: instance.join_server.clone(),
         fast_start: settings.fast_start,
+        high_priority: settings.game_priority,
     }
 }
 
@@ -124,6 +125,11 @@ pub async fn play(
         }
     }
 
+    if settings.high_performance_gpu {
+        if let Err(e) = fps::prefer_high_performance_gpu(&java.java) {
+            log::warn!("could not ask Windows for the fast graphics card: {e}");
+        }
+    }
     reporter.stage(Stage::Starting, 0, 0);
     let plan = LaunchPlan {
         paths: &ctx.paths,

@@ -39,6 +39,8 @@ pub struct Instance {
     pub join_server: Option<String>,
     /// The built-in CPVP Essentials mod is active in this instance.
     pub cpvp_essentials: bool,
+    /// The built-in CPVP Boost performance mod is active in this instance.
+    pub fps_boost: bool,
 }
 
 impl Default for Instance {
@@ -60,6 +62,7 @@ impl Default for Instance {
             height: None,
             join_server: None,
             cpvp_essentials: true,
+            fps_boost: true,
         }
     }
 }
@@ -73,6 +76,9 @@ impl Instance {
     }
     pub fn bundled_active(&self) -> bool {
         self.cpvp_essentials && self.supports_bundled() && bundled::available()
+    }
+    pub fn boost_active(&self) -> bool {
+        self.fps_boost && self.supports_bundled() && bundled::BOOST.available()
     }
 }
 

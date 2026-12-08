@@ -56,6 +56,7 @@ pub struct AppInfo {
     os: &'static str,
     arch: &'static str,
     bundled_version: &'static str,
+    boost_version: &'static str,
     bundled_game_version: &'static str,
     keychain_persistent: bool,
     client_id_configured: bool,
@@ -73,6 +74,7 @@ pub async fn app_info(state: State<'_, AppState>) -> Res<AppInfo> {
         os: std::env::consts::OS,
         arch: std::env::consts::ARCH,
         bundled_version: bundled::VERSION,
+        boost_version: bundled::BOOST.version,
         bundled_game_version: bundled::GAME_VERSION,
         keychain_persistent: state.accounts.store().persistent(),
         client_id_configured: state.settings().client_id().is_some(),
@@ -250,6 +252,9 @@ pub struct InstanceView {
     running: bool,
     supports_bundled: bool,
     bundled_active: bool,
+    /// CPVP Boost is part of this build and the instance can run it.
+    supports_boost: bool,
+    boost_active: bool,
     prepared: bool,
 }
 
@@ -267,6 +272,8 @@ fn instance_view(state: &AppState, instance: Instance) -> InstanceView {
         running: state.is_running(&instance.id),
         supports_bundled: instance.supports_bundled() && bundled::available(),
         bundled_active: instance.bundled_active(),
+        supports_boost: instance.supports_bundled() && bundled::BOOST.available(),
+        boost_active: instance.boost_active(),
         prepared,
         instance,
     }
@@ -314,8 +321,14 @@ pub async fn update_instance(app: AppHandle, state: State<'_, AppState>, instanc
         }
     }
     let saved = updated.clone();
+    // While the game runs its mods are in use (and locked on Windows): the built-in mods follow the switches at
+    // the next start.
+    let running = state.is_running(&updated.id);
     blocking(move || {
         instances::save(&paths, &saved)?;
+        if running {
+            return Ok(());
+        }
         bundled::sync(&paths, &saved)
     })
     .await?;
@@ -603,6 +616,16 @@ pub async fn mr_installed(state: State<'_, AppState>, instance_id: String) -> Re
     Ok(modrinth::installed_projects(&state.ctx, &instance))
 }
 
+/// Sets the graphics options for high frame rates in the instance's options.txt.
+#[tauri::command]
+pub async fn apply_fps_options(state: State<'_, AppState>, id: String) -> Res<usize> {
+    if state.is_running(&id) {
+        return Err(coded("launch.running", "close the game first: it saves its options when it closes").info());
+    }
+    let paths = state.ctx.paths.clone();
+    blocking(move || cpvp_core::fps::apply_options(&paths, &id)).await
+}
+
 /// The built-in CPVP Essentials' settings of an instance (empty: the mod's defaults apply).
 #[tauri::command]
 pub async fn essentials_settings(
@@ -620,6 +643,22 @@ pub async fn save_essentials_settings(
     changes: serde_json::Map<String, serde_json::Value>,
 ) -> Res<serde_json::Map<String, serde_json::Value>> {
     cpvp_core::essentials::write(&state.ctx.paths, &id, &changes).map_err(info)
+}
+
+/// The built-in CPVP Boost's switches of an instance (never saved: all on).
+#[tauri::command]
+pub async fn boost_settings(state: State<'_, AppState>, id: String) -> Res<serde_json::Map<String, serde_json::Value>> {
+    cpvp_core::fps::boost_settings(&state.ctx.paths, &id).map_err(info)
+}
+
+/// Changes CPVP Boost's switches; the mod applies them within a second, also while the game runs.
+#[tauri::command]
+pub async fn save_boost_settings(
+    state: State<'_, AppState>,
+    id: String,
+    changes: serde_json::Map<String, serde_json::Value>,
+) -> Res<serde_json::Map<String, serde_json::Value>> {
+    cpvp_core::fps::save_boost_settings(&state.ctx.paths, &id, &changes).map_err(info)
 }
 
 /// Gives files of an instance that came from elsewhere their Modrinth project and logo.
