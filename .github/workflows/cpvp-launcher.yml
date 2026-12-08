@@ -155,6 +155,9 @@ jobs:
     # GitHub's macOS runners are sometimes not available for a while ("not acquired by Runner ... capacity
     # constraints"); that must not turn the whole run red.
     continue-on-error: ${{ matrix.name == 'macOS' }}
+    # A runner that is lost or never starts the steps is cancelled by GitHub, and continue-on-error does not cover
+    # cancellations. A time limit turns that into a failure, which is allowed for macOS.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
