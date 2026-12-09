@@ -91,8 +91,19 @@ impl Default for Settings {
     }
 }
 
-/// The Azure application (client) ID this build was made with (`CPVP_MSA_CLIENT_ID` at build time).
+/// The Azure application (client) ID this build was made with: the CPVP Launcher's own app, or
+/// `CPVP_MSA_CLIENT_ID` at build time (see `build.rs`).
 pub const BUILTIN_CLIENT_ID: &str = env!("CPVP_MSA_CLIENT_ID");
+
+/// Whether `id` looks like an Azure application (client) ID: `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` (hex).
+pub fn is_client_id(id: &str) -> bool {
+    let groups: Vec<&str> = id.split('-').collect();
+    groups.len() == 5
+        && groups
+            .iter()
+            .zip([8, 4, 4, 4, 12])
+            .all(|(g, len)| g.len() == len && g.chars().all(|c| c.is_ascii_hexdigit()))
+}
 
 /// Total memory of this computer in MiB.
 pub fn total_memory_mb() -> u64 {
@@ -139,10 +150,10 @@ impl Settings {
         self
     }
 
-    /// The client ID used for Microsoft sign-in.
+    /// The client ID used for Microsoft sign-in: the user's own (if it is a valid ID), otherwise the built-in one.
     pub fn client_id(&self) -> Option<String> {
-        let id = if self.msa_client_id.is_empty() { BUILTIN_CLIENT_ID.to_owned() } else { self.msa_client_id.clone() };
-        (!id.is_empty()).then_some(id)
+        let id = if is_client_id(&self.msa_client_id) { self.msa_client_id.as_str() } else { BUILTIN_CLIENT_ID };
+        (!id.is_empty()).then(|| id.to_owned())
     }
 }
 
@@ -165,5 +176,21 @@ mod tests {
         assert_eq!(Settings::load(&paths).effects, Effects::Reduced);
         let m = default_memory_mb();
         assert!((2048..=6144).contains(&m));
+    }
+
+    #[test]
+    fn client_ids() {
+        assert!(is_client_id(BUILTIN_CLIENT_ID), "built-in client id {BUILTIN_CLIENT_ID:?}");
+        assert!(is_client_id("2f228208-2bba-4b99-8409-e2cbeeb3ef1c"));
+        assert!(!is_client_id("2f228208-2bba-4b99-8409-e2cbeeb3ef1"));
+        assert!(!is_client_id("2f228208-2bba-4b99-8409-e2cbeeb3ef1c-0"));
+        assert!(!is_client_id("zzzzzzzz-2bba-4b99-8409-e2cbeeb3ef1c"));
+        assert!(!is_client_id(""));
+        // the user's own valid id wins, anything else falls back to the built-in one
+        let own = Settings { msa_client_id: "00000000-1111-2222-3333-444444444444".into(), ..Settings::default() };
+        assert_eq!(own.client_id().as_deref(), Some("00000000-1111-2222-3333-444444444444"));
+        let typo = Settings { msa_client_id: "not an id".into(), ..Settings::default() };
+        assert_eq!(typo.client_id().as_deref(), Some(BUILTIN_CLIENT_ID));
+        assert_eq!(Settings::default().client_id().as_deref(), Some(BUILTIN_CLIENT_ID));
     }
 }

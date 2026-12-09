@@ -9,7 +9,7 @@ const de = {
   'home.eyebrow': 'Bereit zum Spielen', 'home.welcome': 'Willkommen zurück, {name}', 'home.welcomeAnon': 'Willkommen beim CPVP Launcher',
   'home.instances': 'Deine Instanzen', 'home.all': 'Alle anzeigen', 'home.new': 'Neue Instanz',
   'home.essentials': 'CPVP Essentials ist eingebaut', 'home.essentialsText': 'Jede 1.21.11-Instanz bekommt die Mod automatisch, immer in der neuesten Version.',
-  'home.essentialsKey': 'Im Spiel öffnen mit', 'home.privacyTitle': 'Privat by Design', 'home.privacyText': 'Keine Telemetrie, keine Werbung. Anmeldedaten liegen nur im Schlüsselbund deines Systems.',
+  'home.essentialsKey': 'Im Spiel öffnen mit', 'home.rightShift': 'Rechte ⇧','home.privacyTitle': 'Privat by Design', 'home.privacyText': 'Keine Telemetrie, keine Werbung. Anmeldedaten liegen nur im Schlüsselbund deines Systems.',
   'home.privacyMore': 'Mehr erfahren',
   'play.play': 'Spielen', 'play.preparing': 'Wird vorbereitet', 'play.running': 'Läuft', 'play.stop': 'Beenden', 'play.signin': 'Anmelden & spielen',
   'play.ready': 'Bereit · Start ohne Wartezeit', 'play.firstStart': 'Erster Start lädt Minecraft herunter (~600 MB)', 'play.startedIn': 'Gestartet in {ms}',
@@ -68,7 +68,8 @@ const de = {
   'settings.downloads': 'Gleichzeitige Downloads', 'settings.jvm': 'Java-Argumente (alle Instanzen)',
   'settings.java': 'Java', 'settings.javaAuto': 'Automatisch (Mojangs Java-Laufzeit)', 'settings.javaCustom': 'Eigene Java-Installation', 'settings.javaPath': 'Pfad zu java / javaw.exe',
   'settings.javaDesc': 'Der Launcher lädt automatisch die Java-Version, die Minecraft braucht.',
-  'settings.ms': 'Microsoft-Anmeldung', 'settings.clientId': 'Azure-Anwendungs-ID (Client-ID)', 'settings.clientIdBuiltin': 'Leer lassen, um die eingebaute ID zu verwenden.',
+  'settings.ms': 'Microsoft-Anmeldung', 'settings.clientId': 'Azure-Anwendungs-ID (Client-ID)', 'settings.clientIdBuiltin': 'Leer lassen: Der Launcher nutzt seine eigene, eingebaute App. Nur für eigene Builds mit eigener Azure-App ändern.',
+  'settings.clientIdInvalid': 'Das ist keine gültige Client-ID (Format 00000000-0000-0000-0000-000000000000).',
   'settings.clientIdMissing': 'In diesem Build ist keine ID eingebaut. Trage die ID deiner Azure-App ein (siehe README: „Microsoft-Anmeldung einrichten“).',
   'settings.about': 'Über', 'settings.version': 'Version {v}', 'settings.dataDir': 'Datenordner', 'settings.open': 'Öffnen', 'settings.licenses': 'Quelloffen (MIT). Minecraft ist eine Marke von Mojang Studios; dieser Launcher ist kein offizielles Produkt.',
   'settings.saved': 'Einstellungen gespeichert', 'settings.images': 'Bilder in der Bibliothek', 'settings.imagesDesc': 'Projektbilder von cdn.modrinth.com laden (über den Launcher, nicht direkt aus dem Fenster).',
@@ -121,7 +122,7 @@ const de = {
   'err.auth.no_xbox_profile': 'Dieses Microsoft-Konto hat noch kein Xbox-Profil. Erstelle eins auf xbox.com und versuche es erneut.', 'err.auth.xbox_region': 'Xbox Live ist in deinem Land nicht verfügbar.',
   'err.auth.xbox_age_check': 'Für dieses Konto ist eine Altersverifizierung bei Xbox nötig.', 'err.auth.xbox_child': 'Kinderkonten müssen von einem Erwachsenen zu einer Microsoft-Familie hinzugefügt werden.',
   'err.auth.xbox_banned': 'Dieses Xbox-Konto ist gesperrt.', 'err.auth.xbox_terms': 'Bitte akzeptiere zuerst die Xbox-Nutzungsbedingungen auf xbox.com.', 'err.auth.xbox_parental': 'Die Jugendschutz-Einstellungen erlauben die Anmeldung nicht.',
-  'err.auth.app_not_approved': 'Minecraft akzeptiert diese Launcher-App noch nicht. Die Azure-App-ID muss von Mojang freigeschaltet werden (siehe README).',
+  'err.auth.app_not_approved': 'Mojang hat die Anmeldung über den CPVP Launcher noch nicht freigeschaltet. Sobald die Freischaltung da ist, klappt sie ohne Update – versuche es später erneut.',
   'err.auth.no_minecraft': 'Dieses Konto besitzt Minecraft: Java Edition nicht.', 'err.auth.rate_limited': 'Zu viele Anmeldeversuche – warte ein paar Minuten.',
   'err.auth.minecraft': 'Die Minecraft-Dienste haben die Anmeldung abgelehnt.', 'err.auth.browser': 'Der Browser konnte nicht geöffnet werden.', 'err.auth.no_account': 'Melde dich zuerst mit deinem Microsoft-Konto an.',
   'err.keychain.failed': 'Der Schlüsselbund des Systems hat einen Fehler gemeldet.',
@@ -134,6 +135,7 @@ const de = {
   'err.modrinth.not_found': 'Auf Modrinth nicht gefunden.', 'err.modrinth.rate_limited': 'Modrinth bittet um eine kurze Pause.', 'err.modrinth.no_version': 'Keine passende Version für diese Instanz.',
   'err.modrinth.untrusted': 'Die Datei liegt nicht auf Modrinth.', 'err.modrinth.no_hash': 'Die Datei hat keine Prüfsumme.', 'err.modrinth.unsupported': 'Dieser Projekttyp kann nicht installiert werden.',
   'err.instance.invalid': 'Ungültige Instanz.', 'err.instance.missing': 'Die Instanz gibt es nicht mehr.', 'err.cancelled': 'Abgebrochen.',
+  'err.data': 'Unerwartete Daten vom Server oder eine beschädigte Datei. Bitte erneut versuchen.', 'err.zip': 'Ein Archiv ist beschädigt.',
 };
 
 const en = {
@@ -141,7 +143,7 @@ const en = {
   'account.signin': 'Sign in', 'account.none': 'Not signed in', 'account.microsoft': 'Microsoft account', 'account.expired': 'Sign-in expired',
   'account.add': 'Add another account', 'account.logout': 'Sign out', 'account.switch': 'Switch account', 'account.title': 'Accounts', 'running.one': '{name} is running',
   'home.eyebrow': 'Ready to play', 'home.welcome': 'Welcome back, {name}', 'home.welcomeAnon': 'Welcome to the CPVP Launcher', 'home.instances': 'Your instances', 'home.all': 'Show all', 'home.new': 'New instance',
-  'home.essentials': 'CPVP Essentials is built in', 'home.essentialsText': 'Every 1.21.11 instance gets the mod automatically, always up to date.', 'home.essentialsKey': 'Open in game with',
+  'home.essentials': 'CPVP Essentials is built in', 'home.essentialsText': 'Every 1.21.11 instance gets the mod automatically, always up to date.', 'home.essentialsKey': 'Open in game with', 'home.rightShift': 'Right ⇧',
   'home.privacyTitle': 'Private by design', 'home.privacyText': 'No telemetry, no ads. Sign-in data stays in your system keychain.', 'home.privacyMore': 'Learn more',
   'play.play': 'Play', 'play.preparing': 'Preparing', 'play.running': 'Running', 'play.stop': 'Stop', 'play.signin': 'Sign in & play', 'play.ready': 'Ready · starts instantly',
   'play.firstStart': 'The first start downloads Minecraft (~600 MB)', 'play.startedIn': 'Started in {ms}', 'play.choose': 'Choose instance',
@@ -180,7 +182,8 @@ const en = {
   'settings.performance': 'Performance', 'settings.memory': 'Default memory', 'settings.memoryDesc': 'For instances without their own setting. Your PC has {total}.',
   'settings.fast': 'Fast start', 'settings.fastDesc': 'Java remembers loaded classes (class data sharing). Later starts are faster.', 'settings.downloads': 'Parallel downloads', 'settings.jvm': 'Java arguments (all instances)',
   'settings.java': 'Java', 'settings.javaAuto': 'Automatic (Mojang’s Java runtime)', 'settings.javaCustom': 'My own Java installation', 'settings.javaPath': 'Path to java / javaw.exe', 'settings.javaDesc': 'The launcher downloads the Java version Minecraft needs.',
-  'settings.ms': 'Microsoft sign-in', 'settings.clientId': 'Azure application (client) ID', 'settings.clientIdBuiltin': 'Leave empty to use the built-in ID.',
+  'settings.ms': 'Microsoft sign-in', 'settings.clientId': 'Azure application (client) ID', 'settings.clientIdBuiltin': 'Leave empty: the launcher uses its own built-in app. Only change it for your own builds with your own Azure app.',
+  'settings.clientIdInvalid': 'This is not a valid client ID (format 00000000-0000-0000-0000-000000000000).',
   'settings.clientIdMissing': 'This build has no built-in ID. Enter the ID of your Azure app (see README: “Setting up Microsoft sign-in”).', 'settings.about': 'About', 'settings.version': 'Version {v}',
   'settings.dataDir': 'Data folder', 'settings.open': 'Open', 'settings.licenses': 'Open source (MIT). Minecraft is a trademark of Mojang Studios; this launcher is not an official product.', 'settings.saved': 'Settings saved',
   'settings.images': 'Pictures in the library', 'settings.imagesDesc': 'Load project pictures from cdn.modrinth.com (through the launcher, never directly from the window).',
@@ -221,7 +224,7 @@ const en = {
   'err.auth.no_xbox_profile': 'This Microsoft account has no Xbox profile yet. Create one on xbox.com and try again.', 'err.auth.xbox_region': 'Xbox Live is not available in your country.',
   'err.auth.xbox_age_check': 'This account needs an Xbox age verification.', 'err.auth.xbox_child': 'Child accounts must be added to a Microsoft family by an adult.', 'err.auth.xbox_banned': 'This Xbox account is banned.',
   'err.auth.xbox_terms': 'Please accept the Xbox terms on xbox.com first.', 'err.auth.xbox_parental': 'Parental controls do not allow signing in.',
-  'err.auth.app_not_approved': 'Minecraft does not accept this launcher app yet. The Azure app ID has to be approved by Mojang (see README).', 'err.auth.no_minecraft': 'This account does not own Minecraft: Java Edition.',
+  'err.auth.app_not_approved': 'Mojang has not approved signing in through the CPVP Launcher yet. Once it is approved, it works without an update – please try again later.', 'err.auth.no_minecraft': 'This account does not own Minecraft: Java Edition.',
   'err.auth.rate_limited': 'Too many sign-ins – wait a few minutes.', 'err.auth.minecraft': 'The Minecraft services refused the sign-in.', 'err.auth.browser': 'The browser could not be opened.', 'err.auth.no_account': 'Sign in with your Microsoft account first.',
   'err.keychain.failed': 'The system keychain reported an error.',
   'err.content.not_archive': 'Not a .jar or .zip file.', 'err.content.unknown': 'Neither a mod, a resource pack nor a shader.', 'err.content.forge': 'Forge/NeoForge mods do not run on Fabric.', 'err.content.quilt': 'Quilt mods need the Quilt loader.',
@@ -232,6 +235,7 @@ const en = {
   'err.modrinth.not_found': 'Not found on Modrinth.', 'err.modrinth.rate_limited': 'Modrinth asks for a short break.', 'err.modrinth.no_version': 'No version fits this instance.',
   'err.modrinth.untrusted': 'The file is not hosted on Modrinth.', 'err.modrinth.no_hash': 'The file has no checksum.', 'err.modrinth.unsupported': 'This kind of project cannot be installed.',
   'err.instance.invalid': 'Invalid instance.', 'err.instance.missing': 'The instance no longer exists.', 'err.cancelled': 'Cancelled.',
+  'err.data': 'Unexpected data from a server, or a broken file. Please try again.', 'err.zip': 'An archive is broken.',
 };
 
 const DICTS = { de, en };

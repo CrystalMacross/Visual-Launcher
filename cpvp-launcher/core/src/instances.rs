@@ -239,7 +239,11 @@ pub fn duplicate(paths: &Paths, id: &str) -> Result<Instance> {
         },
     )?;
     let new_id = copy.id.clone();
-    copy_dir(&paths.instance(id), &paths.instance(&new_id))?;
+    // A copy that fails halfway (a file in use, a full disk) must not stay behind as a broken instance.
+    if let Err(e) = copy_dir(&paths.instance(id), &paths.instance(&new_id)) {
+        let _ = fsutil::remove_all(&paths.instance(&new_id));
+        return Err(e.into());
+    }
     copy =
         Instance { id: new_id, name: copy.name, created: copy.created, last_played: None, play_time_secs: 0, ..source };
     save(paths, &copy)?;
