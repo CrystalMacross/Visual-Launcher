@@ -138,7 +138,7 @@ jobs:
           path: mod-jar
       - name: System libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libssl-dev libdbus-1-dev pkg-config xvfb libgl1-mesa-dri
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev libdbus-1-dev pkg-config xvfb libgl1-mesa-dri libegl1 libegl-mesa0
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
