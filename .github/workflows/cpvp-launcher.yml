@@ -42,18 +42,20 @@ jobs:
             21
             25
       - uses: gradle/actions/setup-gradle@v4
+      # Maven Central sometimes answers GitHub's runners with "429 Too Many Requests" while many jobs start at once:
+      # retry.sh runs a build again after a pause instead of failing the whole run.
       - name: Build CPVP Essentials (1.21.11)
         working-directory: cpvp-essentials
-        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew build
+        run: JAVA_HOME="$JAVA_HOME_21_X64" ../.github/retry.sh ./gradlew build
       - name: Build CPVP Boost (1.21.11)
         working-directory: cpvp-boost
-        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew build
+        run: JAVA_HOME="$JAVA_HOME_21_X64" ../.github/retry.sh ./gradlew build
       - name: Build CPVP Essentials (26.4)
         working-directory: cpvp-essentials/versions/26.4
-        run: ./gradlew build
+        run: ../../../.github/retry.sh ./gradlew build
       - name: Build CPVP Boost (26.4)
         working-directory: cpvp-boost/versions/26.4
-        run: ./gradlew build
+        run: ../../../.github/retry.sh ./gradlew build
       - name: Keep only the mod jars
         run: |
           mkdir -p mod-jar
