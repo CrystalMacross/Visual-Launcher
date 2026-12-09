@@ -2,7 +2,7 @@
 //! folder and starts the game with a test identity (no Microsoft account, so no multiplayer).
 //!
 //! ```text
-//! CPVP_LAUNCHER_HOME=/tmp/cpvp-smoke cargo run --release --example smoke -- [--fabric-api <jar>] [--seconds 60] [--strict]
+//! CPVP_LAUNCHER_HOME=/tmp/cpvp-smoke cargo run --release --example smoke -- [--game 26.4] [--fabric-api <jar>] [--seconds 60] [--strict]
 //! ```
 //!
 //! Prints the time from "Play" to the Java process and to the title screen. Run it twice: the second start
@@ -25,19 +25,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
     let arg = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
     let seconds: u64 = arg("--seconds").and_then(|s| s.parse().ok()).unwrap_or(90);
+    let game = arg("--game").unwrap_or_else(|| bundled::GAME_VERSION.to_owned());
+    let instance_name = format!("Smoke {game}");
 
     let paths = Paths::detect()?;
     logger::init(&paths, true);
     let ctx = Ctx::new(paths.clone())?;
     let settings = Settings::default();
 
-    let mut instance = match instances::list(&paths).into_iter().find(|i| i.name == "Smoke") {
+    let mut instance = match instances::list(&paths).into_iter().find(|i| i.name == instance_name) {
         Some(instance) => instance,
         None => instances::create(
             &paths,
             NewInstance {
-                name: "Smoke".into(),
-                game_version: bundled::GAME_VERSION.into(),
+                name: instance_name.clone(),
+                game_version: game.clone(),
                 loader: Loader::Fabric,
                 loader_version: None,
                 icon: None,
@@ -152,12 +154,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if strict && title_at.lock().unwrap().is_none() {
         failures.push("the title screen was not reached");
     }
-    if strict && bundled::available() && !*mod_loaded.lock().unwrap() {
+    if strict && bundled::ESSENTIALS.build(&game).is_some() && !*mod_loaded.lock().unwrap() {
         failures.push("CPVP Essentials did not load");
     }
     let boost = *boost_loaded.lock().unwrap();
     eprintln!("[smoke] CPVP Boost active: {boost}");
-    if strict && bundled::BOOST.available() && !boost {
+    if strict && bundled::BOOST.build(&game).is_some() && !boost {
         failures.push("CPVP Boost did not load");
     }
     if failures.is_empty() {

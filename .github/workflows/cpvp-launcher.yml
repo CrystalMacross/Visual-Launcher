@@ -29,26 +29,37 @@ env:
 
 jobs:
   mod:
-    name: Build the built-in mods (CPVP Essentials, CPVP Boost)
+    name: Build the built-in mods (CPVP Essentials, CPVP Boost; 1.21.11 and 26.4)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Minecraft 1.21.11 is built with Java 21, 26.4 needs Java 25 (the last one listed is the default).
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: |
+            21
+            25
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build CPVP Essentials
+      - name: Build CPVP Essentials (1.21.11)
         working-directory: cpvp-essentials
-        run: ./gradlew build
-      - name: Build CPVP Boost
+        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew build
+      - name: Build CPVP Boost (1.21.11)
         working-directory: cpvp-boost
+        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew build
+      - name: Build CPVP Essentials (26.4)
+        working-directory: cpvp-essentials/versions/26.4
+        run: ./gradlew build
+      - name: Build CPVP Boost (26.4)
+        working-directory: cpvp-boost/versions/26.4
         run: ./gradlew build
       - name: Keep only the mod jars
         run: |
           mkdir -p mod-jar
           cp $(ls cpvp-essentials/build/libs/*.jar | grep -E '/cpvp-essentials-[0-9.]+\.jar$') mod-jar/
           cp $(ls cpvp-boost/build/libs/*.jar | grep -E '/cpvp-boost-[0-9.]+\.jar$') mod-jar/
+          cp $(ls cpvp-essentials/versions/26.4/build/libs/*.jar | grep -E '/cpvp-essentials-[0-9.]+\+26\.4\.jar$') mod-jar/
+          cp $(ls cpvp-boost/versions/26.4/build/libs/*.jar | grep -E '/cpvp-boost-[0-9.]+\+26\.4\.jar$') mod-jar/
           ls -la mod-jar
       - uses: actions/upload-artifact@v4
         with:
@@ -76,31 +87,45 @@ jobs:
         working-directory: cpvp-launcher
         run: |
           WS="${GITHUB_WORKSPACE//\\//}"  # Git Bash on Windows: D:\a\... -> D:/a/...
-          export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | head -1)"
-          export CPVP_BOOST_JAR="$(ls "$WS"/mod-jar/cpvp-boost-*.jar | head -1)"
+          export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | grep -v '+' | head -1)"
+          export CPVP_BOOST_JAR="$(ls "$WS"/mod-jar/cpvp-boost-*.jar | grep -v '+' | head -1)"
+          export CPVP_ESSENTIALS_JAR_26_4="$(ls "$WS"/mod-jar/cpvp-essentials-*+26.4.jar | head -1)"
+          export CPVP_BOOST_JAR_26_4="$(ls "$WS"/mod-jar/cpvp-boost-*+26.4.jar | head -1)"
           cargo test -p cpvp-core
       - name: Network tests (Modrinth)
         working-directory: cpvp-launcher
         run: |
           WS="${GITHUB_WORKSPACE//\\//}"  # Git Bash on Windows: D:\a\... -> D:/a/...
-          export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | head -1)"
-          export CPVP_BOOST_JAR="$(ls "$WS"/mod-jar/cpvp-boost-*.jar | head -1)"
+          export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | grep -v '+' | head -1)"
+          export CPVP_BOOST_JAR="$(ls "$WS"/mod-jar/cpvp-boost-*.jar | grep -v '+' | head -1)"
+          export CPVP_ESSENTIALS_JAR_26_4="$(ls "$WS"/mod-jar/cpvp-essentials-*+26.4.jar | head -1)"
+          export CPVP_BOOST_JAR_26_4="$(ls "$WS"/mod-jar/cpvp-boost-*+26.4.jar | head -1)"
           cargo test -p cpvp-core -- --ignored
 
   smoke:
-    name: Start Minecraft (${{ matrix.name }})
+    name: Start Minecraft ${{ matrix.game }} (${{ matrix.name }})
     needs: mod
     strategy:
       fail-fast: false
       matrix:
         include:
-          # Linux has OpenGL (Mesa under Xvfb): the game must reach the title screen with the mod loaded.
+          # Linux has OpenGL (Mesa under Xvfb): the game must reach the title screen with the mods loaded.
           - name: Linux
             os: ubuntu-latest
+            game: '1.21.11'
+            strict: '--strict'
+          - name: Linux
+            os: ubuntu-latest
+            game: '26.4'
             strict: '--strict'
           # Windows runners have no OpenGL 3: checks that Java, the argument file and Fabric start.
           - name: Windows
             os: windows-latest
+            game: '1.21.11'
+            strict: ''
+          - name: Windows
+            os: windows-latest
+            game: '26.4'
             strict: ''
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -124,16 +149,20 @@ jobs:
           CPVP_LAUNCHER_HOME: ${{ runner.temp }}/cpvp-smoke
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
+          # Minecraft 26.4 opens its window with SDL3; under Xvfb only EGL offers the OpenGL visual it asks for.
+          SDL_VIDEO_FORCE_EGL: '1'
         run: |
           WS="${GITHUB_WORKSPACE//\\//}"  # Git Bash on Windows: D:\a\... -> D:/a/...
-          export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | head -1)"
-          export CPVP_BOOST_JAR="$(ls "$WS"/mod-jar/cpvp-boost-*.jar | head -1)"
+          export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | grep -v '+' | head -1)"
+          export CPVP_BOOST_JAR="$(ls "$WS"/mod-jar/cpvp-boost-*.jar | grep -v '+' | head -1)"
+          export CPVP_ESSENTIALS_JAR_26_4="$(ls "$WS"/mod-jar/cpvp-essentials-*+26.4.jar | head -1)"
+          export CPVP_BOOST_JAR_26_4="$(ls "$WS"/mod-jar/cpvp-boost-*+26.4.jar | head -1)"
           cargo build --release --example smoke
           run() {
             if [ "$RUNNER_OS" = "Linux" ]; then
-              xvfb-run -a -s "-screen 0 1600x900x24" ./target/release/examples/smoke --seconds 240 ${{ matrix.strict }}
+              xvfb-run -a -s "-screen 0 1600x900x24" ./target/release/examples/smoke --game ${{ matrix.game }} --seconds 240 ${{ matrix.strict }}
             else
-              ./target/release/examples/smoke --seconds 120 ${{ matrix.strict }}
+              ./target/release/examples/smoke --game ${{ matrix.game }} --seconds 120 ${{ matrix.strict }}
             fi
           }
           run 2>&1 | tee first.log | grep -E '^\[smoke\]|CPVP Essentials|CPVP Boost|Loading Minecraft|FAILED' || true
@@ -145,7 +174,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: smoke-logs-${{ matrix.name }}
+          name: smoke-logs-${{ matrix.name }}-${{ matrix.game }}
           path: cpvp-launcher/*.log
           if-no-files-found: ignore
 
@@ -196,8 +225,10 @@ jobs:
           CPVP_MSA_CLIENT_ID: ${{ vars.CPVP_MSA_CLIENT_ID }}
         run: |
           WS="${GITHUB_WORKSPACE//\\//}"  # Git Bash on Windows: D:\a\... -> D:/a/...
-          export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | head -1)"
-          export CPVP_BOOST_JAR="$(ls "$WS"/mod-jar/cpvp-boost-*.jar | head -1)"
+          export CPVP_ESSENTIALS_JAR="$(ls "$WS"/mod-jar/cpvp-essentials-*.jar | grep -v '+' | head -1)"
+          export CPVP_BOOST_JAR="$(ls "$WS"/mod-jar/cpvp-boost-*.jar | grep -v '+' | head -1)"
+          export CPVP_ESSENTIALS_JAR_26_4="$(ls "$WS"/mod-jar/cpvp-essentials-*+26.4.jar | head -1)"
+          export CPVP_BOOST_JAR_26_4="$(ls "$WS"/mod-jar/cpvp-boost-*+26.4.jar | head -1)"
           npx --yes @tauri-apps/cli@^2 build --bundles ${{ matrix.bundles }}
       - name: Collect
         shell: bash

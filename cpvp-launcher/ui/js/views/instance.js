@@ -230,7 +230,7 @@ function settingsTab(body, inst) {
       h('div.card-title', ic('cube'), h('h3', t('set.version'))),
       settingRow('Minecraft', t('set.versionDesc'), versionSelect),
       settingRow(t('set.loader'), null, h('span.chip', inst.loader === 'fabric' ? `Fabric ${inst.loaderVersion || ''}` : 'Vanilla')),
-      settingRow(t('set.essentials'), inst.supportsBundled ? t('set.essentialsDesc') : t('set.essentialsNa', { version: store.info.bundledGameVersion }),
+      settingRow(t('set.essentials'), inst.supportsBundled ? t('set.essentialsDesc') : t('set.essentialsNa', { version: (store.info.bundledGameVersions || [store.info.bundledGameVersion]).join(' / ') }),
         toggle(current().cpvpEssentials && inst.supportsBundled, (on) => save({ cpvpEssentials: on }), { disabled: !inst.supportsBundled }))),
     h('div.card',
       h('div.card-title', ic('cpu'), h('h3', t('settings.performance'))),

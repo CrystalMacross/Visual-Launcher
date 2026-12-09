@@ -89,7 +89,7 @@ const hits = [
 export async function call(cmd, args) {
   await wait(cmd.startsWith('mr_') ? 380 : 60);
   switch (cmd) {
-    case 'app_info': return { version: '1.0.0', os: 'windows', arch: 'x86_64', bundledVersion: '1.2.0', boostVersion: '1.0.0', bundledGameVersion: '1.21.11', keychainPersistent: true, clientIdConfigured: true, clientIdBuiltin: true, dataDir: 'C:\\Users\\Spieler\\AppData\\Roaming\\CPVP Launcher', totalMemoryMb: 16384, defaultMemoryMb: 4096, javaSupported: true };
+    case 'app_info': return { version: '1.0.0', os: 'windows', arch: 'x86_64', bundledVersion: '1.2.0', boostVersion: '1.0.0', bundledGameVersion: '1.21.11', bundledGameVersions: ['26.4', '1.21.11'], keychainPersistent: true, clientIdConfigured: true, clientIdBuiltin: true, dataDir: 'C:\\Users\\Spieler\\AppData\\Roaming\\CPVP Launcher', totalMemoryMb: 16384, defaultMemoryMb: 4096, javaSupported: true };
     case 'get_settings': return { ...settings };
     case 'save_settings': Object.assign(settings, args.settings); return { ...settings };
     case 'list_accounts': return accounts.map((a) => ({ ...a }));

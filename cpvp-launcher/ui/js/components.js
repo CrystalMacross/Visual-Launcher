@@ -6,6 +6,9 @@ import { t, errorText } from './i18n.js';
 import { store } from './store.js';
 import { h, ic, clear, toast, toastError, modal, segmented, select, ms, bytes } from './ui.js';
 
+/** Minecraft versions the built-in mods exist for (newest first). */
+export const builtinVersions = () => store.info?.bundledGameVersions?.length ? store.info.bundledGameVersions : [store.info?.bundledGameVersion].filter(Boolean);
+
 export function instanceIcon(inst, size) {
   const el = h(`div.inst-icon.preset-${inst?.icon || 'crystal'}`);
   if (size) Object.assign(el.style, { width: `${size}px`, height: `${size}px` });
@@ -138,8 +141,8 @@ export function openCreateInstance(onCreated) {
       }
       createBtn.disabled = !version;
       note.className = 'notice info';
-      const builtin = loader === 'fabric' && version === store.info.bundledGameVersion && store.info.bundledVersion;
-      note.append(ic(builtin ? 'sparkles' : 'info'), h('span', builtin ? t('new.essentialsOn') : t('new.essentialsOff', { version: store.info.bundledGameVersion })));
+      const builtin = loader === 'fabric' && builtinVersions().includes(version) && store.info.bundledVersion;
+      note.append(ic(builtin ? 'sparkles' : 'info'), h('span', builtin ? t('new.essentialsOn') : t('new.essentialsOff', { version: builtinVersions().join(' / ') })));
     };
     const loadVersions = async () => {
       try {

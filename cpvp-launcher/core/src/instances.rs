@@ -75,10 +75,10 @@ impl Instance {
         self.loader == Loader::Fabric && bundled::supports(&self.game_version)
     }
     pub fn bundled_active(&self) -> bool {
-        self.cpvp_essentials && self.supports_bundled() && bundled::available()
+        self.cpvp_essentials && self.supports_bundled() && bundled::ESSENTIALS.build(&self.game_version).is_some()
     }
     pub fn boost_active(&self) -> bool {
-        self.fps_boost && self.supports_bundled() && bundled::BOOST.available()
+        self.fps_boost && self.supports_bundled() && bundled::BOOST.build(&self.game_version).is_some()
     }
 }
 

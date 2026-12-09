@@ -22,10 +22,11 @@ eigenen Mods fest eingebaut: **CPVP Essentials** (PvP-Features) und **CPVP Boost
 - **Dateien hochladen** – Mods und Texturepacks, die es nicht auf Modrinth gibt: per Knopf oder einfach ins
   Fenster ziehen. Der Launcher schaut in die Datei und erkennt, ob es eine Fabric-Mod, ein Ressourcenpaket oder
   ein Shader ist (Forge-Mods, Datenpakete und Modpacks werden mit einer verständlichen Meldung abgelehnt).
-- **CPVP Essentials eingebaut** – jede Fabric-Instanz für 1.21.11 bekommt die Mod automatisch, immer in der
+- **CPVP Essentials eingebaut** – jede Fabric-Instanz für 1.21.11 oder 26.4 bekommt die Mod automatisch, immer in der
   Version, die zum Launcher gehört (plus Fabric API von Modrinth). Alle Module (Damage Tint, Totem Tweaks, …)
   lassen sich direkt im Launcher einstellen, im Tab **CPVP Essentials** der Instanz – Änderungen übernimmt die
-  Mod innerhalb einer Sekunde, auch während das Spiel läuft.
+  Mod innerhalb einer Sekunde, auch während das Spiel läuft. Für Minecraft 26.4 lädt der Launcher automatisch
+  Java 25 (Mojangs Laufzeit) und setzt die 26.4-Versionen der eingebauten Mods ein.
 - **FPS-Boost** – die eigene Performance-Mod [CPVP Boost](../cpvp-boost) ist ebenfalls eingebaut: Sie zeichnet
   keine Entities und Partikel, die komplett hinter Blöcken stecken, und schickt die Chunks mit weniger
   OpenGL-Aufrufen an die Grafikkarte (die Schalter dafür stehen in den Einstellungen der Instanz und gelten
@@ -100,15 +101,17 @@ Benötigt Rust (stable) und – für das Installationspaket – Node.js. Unter L
 `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev`.
 
 ```bash
-cd cpvp-essentials && ./gradlew build && cd ..   # die eingebauten Mods
+cd cpvp-essentials && ./gradlew build && cd ..   # die eingebauten Mods (1.21.11, Java 21)
 cd cpvp-boost && ./gradlew build && cd ..
+(cd cpvp-essentials/versions/26.4 && ./gradlew build)   # und für 26.4 (Java 25)
+(cd cpvp-boost/versions/26.4 && ./gradlew build)
 cd cpvp-launcher
 cargo build --release -p cpvp-launcher           # nur die Programmdatei
 npx @tauri-apps/cli@^2 build                     # Installer (NSIS/MSI, AppImage/deb, dmg)
 ```
 
 Ohne gebaute Mods entsteht ein Launcher ohne die eingebauten Mods. Mit `CPVP_ESSENTIALS_JAR=<pfad>` und
-`CPVP_BOOST_JAR=<pfad>` lassen sich bestimmte Jars einbauen, mit `CPVP_MSA_CLIENT_ID=<id>` die Azure-App-ID.
+`CPVP_BOOST_JAR=<pfad>` (für 26.4: `CPVP_ESSENTIALS_JAR_26_4`, `CPVP_BOOST_JAR_26_4`) lassen sich bestimmte Jars einbauen, mit `CPVP_MSA_CLIENT_ID=<id>` die Azure-App-ID.
 
 ## Tests
 
