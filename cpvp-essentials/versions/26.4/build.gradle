@@ -1,0 +1,86 @@
+// CPVP Essentials for Minecraft 26.4. The sources are shared with the 1.21.11 build in ../../src; files in src/ here
+// replace the shared file of the same name where 26.4 changed something.
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = "${project.mod_version}+${project.minecraft_version}"
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+def shared = file('../../src')
+def overrides = file('src')
+
+sourceSets {
+	modmenuStub {
+		java.srcDirs = ["${shared}/modmenuStub/java"]
+		compileClasspath += configurations.compileClasspath
+	}
+	main {
+		java.srcDirs = ["${shared}/main/java", "${overrides}/main/java"]
+		// a file in src/main/java here wins over the shared file with the same path
+		java.exclude { e ->
+			!e.directory && e.file.path.startsWith(shared.path) && new File(overrides, "main/java/${e.relativePath}").exists()
+		}
+		resources.srcDirs = ["${shared}/main/resources", "${overrides}/main/resources"]
+		resources.exclude { e ->
+			!e.directory && e.file.path.startsWith(shared.path) && new File(overrides, "main/resources/${e.relativePath}").exists()
+		}
+	}
+}
+sourceSets.main.compileClasspath += sourceSets.modmenuStub.output
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+	inputs.property "version", project.version
+	filesMatching("fabric.mod.json") {
+		expand "version": inputs.properties.version
+		filter { it.replace('"~1.21.11"', '"~26.4"').replace('"java": ">=21"', '"java": ">=25"') }
+	}
+	filesMatching("*.mixins.json") {
+		filter { it.replace('"JAVA_21"', '"JAVA_25"') }
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	from("../../LICENSE") {
+		rename { "${it}_${project.base.archivesName.get()}" }
+	}
+}
+
+// In-game tests: ./gradlew runClientGameTest (needs a display; on Linux servers xvfb-run).
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "cpvpessentials-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+sourceSets {
+	gametest {
+		java.srcDirs = ["${overrides}/gametest/java"]
+		resources.srcDirs = ["${shared}/gametest/resources"]
+	}
+}
+

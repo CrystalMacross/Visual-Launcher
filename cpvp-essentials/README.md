@@ -1,6 +1,6 @@
 # CPVP Essentials
 
-Fabric-Mod für **Minecraft 1.21.11** mit allem, was man im Crystal PvP braucht – in einem modernen Glas-Menü
+Fabric-Mod für **Minecraft 1.21.11 und 26.4** mit allem, was man im Crystal PvP braucht – in einem modernen Glas-Menü
 mit einem echten, schwebenden End-Kristall als Logo oben links und animiertem Hintergrund (wandernde
 Aurora-Lichter, Lichtstrahlen, aufsteigende Kristallsplitter und Lichtpunkte, die um das Fenster laufen).
 
@@ -103,3 +103,17 @@ Test im Spiel aus und lädt Jar und Screenshots als Artefakte hoch. Ein Tag `cpv
 ## Lizenz
 
 MIT – siehe [LICENSE](LICENSE).
+
+## Minecraft 26.4
+
+Die Version für 26.4 liegt in `versions/26.4` und benutzt dieselben Quelldateien. Nur wo 26.4 etwas geändert hat
+(neue Render-Engine, SDL3 statt GLFW, umbenannte Klassen), ersetzt eine Datei in `versions/26.4/src` die
+gemeinsame. Gebaut wird mit Java 25:
+
+```bash
+cd versions/26.4 && ./gradlew build                 # build/libs/cpvp-essentials-<version>+26.4.jar
+SDL_VIDEO_FORCE_EGL=1 xvfb-run -a ./gradlew runClientGameTest   # dieselben In-Game-Tests auf 26.4
+```
+
+Unterschied zu 1.21.11: Im Hauptmenü (ohne geladene Welt) zeigt das Menü keine Item-Symbole, weil 26.4 Items
+erst mit einer Welt vollständig lädt.

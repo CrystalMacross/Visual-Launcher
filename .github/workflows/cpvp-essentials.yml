@@ -92,10 +92,85 @@ jobs:
           path: cpvp-essentials/build/run/clientGameTest/screenshots/
           if-no-files-found: ignore
 
+  build-26-4:
+    name: Build mod (Minecraft 26.4)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: cpvp-essentials/versions/26.4
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: ./gradlew build
+
+      - name: Upload mod jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpvp-essentials-26.4
+          path: cpvp-essentials/versions/26.4/build/libs/*.jar
+          if-no-files-found: error
+
+  ingame-test-26-4:
+    name: Test in Minecraft 26.4 (headless)
+    needs: build-26-4
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: cpvp-essentials/versions/26.4
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install virtual display and software OpenGL
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libegl1
+
+      - name: Run client gametests
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+          # 26.4 opens its window with SDL3; under Xvfb only EGL offers the OpenGL visual it asks for.
+          SDL_VIDEO_FORCE_EGL: '1'
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpvp-essentials-26.4-test-results
+          path: |
+            cpvp-essentials/versions/26.4/build/run/clientGameTest/screenshots/
+            cpvp-essentials/versions/26.4/build/run/clientGameTest/cpvp-boost-benchmark.txt
+          if-no-files-found: ignore
+
   release:
     name: GitHub release
     if: startsWith(github.ref, 'refs/tags/cpvp-v')
-    needs: build
+    needs: [build, build-26-4]
     runs-on: ubuntu-latest
 
     steps:
@@ -103,6 +178,12 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: cpvp-essentials
+          path: artifacts
+
+      - name: Download mod jar (26.4)
+        uses: actions/download-artifact@v4
+        with:
+          name: cpvp-essentials-26.4
           path: artifacts
 
       - name: Create GitHub Release

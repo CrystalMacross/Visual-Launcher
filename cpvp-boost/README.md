@@ -1,6 +1,6 @@
 # CPVP Boost
 
-Eigene Performance-Mod für **Minecraft 1.21.11** (Fabric) aus dem [CPVP Launcher](../cpvp-launcher). Rein
+Eigene Performance-Mod für **Minecraft 1.21.11 und 26.4** (Fabric) aus dem [CPVP Launcher](../cpvp-launcher). Rein
 clientseitig, braucht nur den Fabric Loader (keine Fabric API). Im CPVP Launcher ist sie eingebaut und pro Instanz
 abschaltbar.
 
@@ -92,6 +92,22 @@ xvfb-run -a ./gradlew runClientGameTest   # echte In-Game-Tests + Benchmark (Lin
 
 Screenshots landen in `build/run/clientGameTest/screenshots`, die Messwerte in
 `build/run/clientGameTest/cpvp-boost-benchmark.txt`.
+
+## Minecraft 26.4
+
+Die Version für 26.4 liegt in `versions/26.4` (Java 25) und teilt sich die Quelldateien mit 1.21.11. Entity- und
+Partikel-Culling funktionieren dort genauso (dieselben In-Game-Tests: 86 → 5 gezeichnete Entities, Screenshots
+pixelgleich). Das schnelle Chunk-Rendering gibt es auf 26.4 nicht: Mojang hat die Render-Engine ersetzt (neues
+Backend für OpenGL und Vulkan), der Schalter `fastChunkRendering` hat dort keine Wirkung.
+
+In 26.4 lassen sich mitten in einem Bild keine zusätzlichen Bilder rendern, deshalb misst der Benchmark dort die
+CPU-Zeit, in der das Spiel ein Bild vorbereitet (was gezeichnet wird). „Mob-Farm“ mit 486 Entities hinter der
+Wand: **1,09 ms → 0,31 ms** pro Bild (415 → 5 Entities).
+
+```bash
+cd versions/26.4 && ./gradlew build
+SDL_VIDEO_FORCE_EGL=1 xvfb-run -a ./gradlew runClientGameTest
+```
 
 ## Lizenz
 

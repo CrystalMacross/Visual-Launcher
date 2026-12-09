@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.cpvpboost.mixin",
+  "plugin": "net.cpvpboost.mixin.BoostMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "LevelExtractorMixin",
+    "QuadParticleGroupMixin",
+    "ViewAreaAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
