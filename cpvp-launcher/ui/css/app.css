@@ -530,7 +530,14 @@ button.chip.on { color: #fff; background: rgba(176, 107, 255, 0.28); border-colo
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
-body.effects-reduced .hero::before, body.effects-off .hero::before, body.effects-off .hero-art .orb, body.paused * { animation-play-state: paused !important; }
+body.effects-reduced .hero::before, body.effects-off .hero::before, body.effects-off .hero-art .orb { animation-play-state: paused !important; }
+/* While a game runs only the endless decorations stop. One-shot animations (pages, cards, dialogs, toasts) must
+   still run to the end: they start invisible, and a paused one would leave the page black. */
+body.paused .brand-logo, body.paused .hero::before, body.paused .hero-art .orb, body.paused .hero-crystal .ring,
+body.paused .hero-crystal .cube, body.paused .hero-crystal .core, body.paused .hero-main .inst-icon, body.paused .play::after,
+body.paused .skeleton::after, body.paused .dropzone-icon, body.paused .login-art .cube, body.paused .login-art .core {
+  animation-play-state: paused !important; }
+
 input[type=checkbox] { accent-color: #b06bff; width: 15px; height: 15px; }
 
 /* ---------- CPVP Essentials settings tab ---------- */
