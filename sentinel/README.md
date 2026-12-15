@@ -196,7 +196,9 @@ sentinel-cli feed add --preset malwarebazaar && sentinel-cli feed fetch  # exter
 
 Die Oberfläche prüft 20 Sekunden nach dem Start und danach im eingestellten Intervall (Standard 6 Stunden, nach Fehlern
 spätestens nach 30 Minuten) – aber nur, wenn ein Schlüssel oder ein Feed eingerichtet ist. Die Quelle ist frei wählbar
-(`https://…` oder ein Ordner, z. B. USB-Stick oder Netzlaufwerk).
+(`https://…` oder ein Ordner, z. B. USB-Stick oder Netzlaufwerk). Hinter einem Firmen-Proxy mit eigener Zertifizierungsstelle
+lässt sich über die Umgebungsvariable `SENTINEL_CA_BUNDLE=<PEM-Datei>` ein eigenes Wurzelzertifikat angeben; Proxy-Einstellungen
+(`HTTPS_PROXY`) werden beachtet.
 
 **Als Herausgeber** (Schlüssel erzeugen, Pakete bauen und signieren, täglicher GitHub-Workflow, der den Zweig `signatures`
 veröffentlicht): siehe [`feed/README.md`](feed/README.md). Den geheimen Schlüssel erzeugst und verwaltest du selbst – er liegt weder
@@ -277,7 +279,7 @@ Entwickelt wurde unter Linux; die Windows-Variante wurde so abgesichert:
 | `sentinel-gui.exe` unter Wine | startet, rendert die Oberfläche per OpenGL, überwacht die Windows-Ordner, Scan → Fund → „Isolieren“ funktioniert |
 | Fehlalarme auf **761 echten Windows-PE-Dateien** (637 MB, Wine-Systembibliotheken) | **0 Funde** auf „Normal“ und „Hoch“. Auf „Hoch“ fielen zuerst vier System-DLLs (`kernel32`, `kernelbase`, `wow64`, `msi`) knapp auf – API-Kombinationen zählen in DLLs seither nur noch etwa 40 % |
 | Selbstscan der Windows-Programme (Stufe „Hoch“) | 0 Funde. Dabei fiel auf, dass der Demo-Modus Beispiel-Schadtexte im Klartext in die `.exe` legte und der EICAR-Text zusammenhängend im Binary stand – beides ist behoben (Demo nur per Feature, Texte verschleiert) |
-| **GitHub Actions auf `windows-latest` (MSVC)** | **bestanden:** Tests, Release-Build und Selbsttest der echten `.exe` (`sentinel-cli.exe` erkennt die Testdatei, Exit-Code 1). Header-Prüfung: `sentinel-gui.exe` = *Windows GUI*, `sentinel-cli.exe` = *Console*, beide mit ASLR, DEP und High-Entropy-ASLR und **nur Windows-Systembibliotheken** – keine VC++-Laufzeit nötig (statische C-Laufzeit, siehe `.cargo/config.toml`). Tests laufen außerdem auf Ubuntu und macOS |
+| **GitHub Actions auf `windows-latest` (MSVC)** | **bestanden:** Tests, Release-Build und Selbsttest der echten `.exe` (`sentinel-cli.exe` erkennt die Testdatei, Exit-Code 1) sowie die komplette Update-Kette mit den Release-Programmen (Schlüssel erzeugen, Paket bauen/signieren/prüfen, Schlüssel vertrauen, installieren, Fund aus dem signierten Paket). Header-Prüfung: `sentinel-gui.exe` = *Windows GUI*, `sentinel-cli.exe` = *Console*, beide mit ASLR, DEP und High-Entropy-ASLR und **nur Windows-Systembibliotheken** – keine VC++-Laufzeit nötig (statische C-Laufzeit, siehe `.cargo/config.toml`). Tests laufen außerdem auf Ubuntu und macOS |
 
 **Nicht geprüft:** die GUI auf einem *echten* Windows (sie wurde nur unter Wine gestartet; der CI-Runner hat keine Grafikkarte, deshalb
 testet er nur die CLI), ein Rechner mit Defender/SmartScreen, DPI-/Mehrmonitor-Verhalten und das Verhalten unter Software-OpenGL.
@@ -291,6 +293,10 @@ Was dieser Prototyp bewusst **nicht** kann (und der Plan für ein Produkt auf Ma
 
 * **Kein Kernel-Treiber.** Der Echtzeitschutz arbeitet im User-Mode und meldet Funde *nach* dem Schreiben; er kann den
   Start einer Datei nicht blockieren und schützt sich nicht gegen Beenden durch Schadsoftware (kein PPL/ELAM).
+* **Kein Schutz der eigenen Konfiguration.** Einstellungen, Ausnahmen, die Liste vertrauenswürdiger Update-Schlüssel und installierte
+  Pakete liegen im Benutzerordner; Schadsoftware mit Benutzerrechten kann sie ändern (etwa eine Ausnahme oder einen eigenen
+  Schlüssel eintragen). Die Signaturprüfung schützt vor einer unsicheren **Quelle**, nicht vor einem Angreifer auf dem Rechner –
+  dafür bräuchte es einen geschützten Dienst.
 * **Keine Cloud-Reputation, kein Sandbox-/Telemetrie-Backend, kein ML-Modell.**
 * **Kaum Signaturen.** Es werden nur Test-Regeln und generische Indikatoren mitgeliefert – keine Signaturen echter Familien.
   Update-Mechanismus und Feeds sind vorhanden, aber **eine laufend gepflegte Datenbank gibt es nur, wenn jemand sie als

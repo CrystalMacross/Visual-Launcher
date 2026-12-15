@@ -15,7 +15,7 @@
 //! Paket erhalten ([`FeedStore::recover`]).
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use serde::{Deserialize, Serialize};
 
@@ -116,7 +116,7 @@ impl FeedStore {
                 Ok(mut f) => {
                     use std::io::Write;
                     let _ = writeln!(f, "pid {}", std::process::id());
-                    return Ok(StoreLock { path });
+                    return Ok(StoreLock { path, last_touch: std::cell::Cell::new(None) });
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
                     let age = std::fs::metadata(&path)
@@ -246,6 +246,21 @@ impl FeedStore {
 
 pub struct StoreLock {
     path: PathBuf,
+    last_touch: std::cell::Cell<Option<Instant>>,
+}
+
+impl StoreLock {
+    /// Hält die Sperre bei langen Downloads „frisch“ (höchstens alle 30 Sekunden), damit sie nicht als
+    /// verwaist gilt und von einem anderen Programm übernommen wird.
+    pub fn touch(&self) {
+        if self.last_touch.get().is_some_and(|t| t.elapsed() < Duration::from_secs(30)) {
+            return;
+        }
+        self.last_touch.set(Some(Instant::now()));
+        if let Ok(file) = std::fs::OpenOptions::new().write(true).open(&self.path) {
+            let _ = file.set_modified(SystemTime::now());
+        }
+    }
 }
 
 impl Drop for StoreLock {
@@ -474,6 +489,27 @@ mod tests {
         drop(taken);
         drop(lock2);
         assert!(!path.exists());
+    }
+
+    #[test]
+    fn long_downloads_keep_their_lock_fresh() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = FeedStore::at(dir.path().join("feed"));
+        let lock = store.lock().unwrap();
+        let path = store.dir().join("update.lock");
+        let age = |secs| {
+            let f = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
+            f.set_modified(SystemTime::now() - Duration::from_secs(secs)).unwrap();
+        };
+        // Ohne Herzschlag gilt eine Sperre nach 20 Minuten als verwaist …
+        age(3600);
+        // … mit Herzschlag nicht (der erste Aufruf frischt sofort auf).
+        lock.touch();
+        assert!(matches!(store.lock(), Err(UpdateError::Busy)), "frisch gehaltene Sperre darf nicht übernommen werden");
+        // Zu häufiges Auffrischen wird übersprungen (keine Dateizugriffe im Takt der Downloads).
+        age(3600);
+        lock.touch();
+        assert!(store.lock().is_ok(), "innerhalb von 30 Sekunden wird nicht erneut aufgefrischt");
     }
 
     #[test]

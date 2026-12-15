@@ -20,7 +20,7 @@ use super::crypto::{self, TrustStore};
 use super::error::{UpdateError, UpdateResult};
 use super::manifest::{Compression, MANIFEST_FILE, MAX_MANIFEST_BYTES, Manifest, ManifestFile, PackKind, SIGNATURE_FILE};
 use super::source::{Source, download_to_file, read_limited};
-use super::store::{FeedStore, UpdateState, VerifiedSet};
+use super::store::{FeedStore, StoreLock, UpdateState, VerifiedSet};
 use crate::filetype::FileKind;
 use crate::hashing::{self, Sha256Bytes};
 use crate::journal::now_ts;
@@ -95,7 +95,7 @@ pub fn run_update(
         return Err(UpdateError::NoTrustedKeys);
     }
     let store = FeedStore::new(paths);
-    let _lock = store.lock()?;
+    let lock = store.lock()?;
     store.recover();
     let now = now_ts();
     store.update_state(|s| {
@@ -103,7 +103,7 @@ pub fn run_update(
         s.source = source.describe();
     });
 
-    let result = update_locked(&store, trust, source, opts, cancel, on_event, now);
+    let result = update_locked(&store, &lock, trust, source, opts, cancel, on_event, now);
     store.discard_staging();
     store.update_state(|s| match &result {
         Ok(outcome) => {
@@ -123,8 +123,10 @@ fn hash_bytes(m: &Manifest) -> u64 {
     m.files.iter().filter(|f| f.kind == PackKind::Hashes).map(|f| f.raw_size).sum()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn update_locked(
     store: &FeedStore,
+    lock: &StoreLock,
     trust: &TrustStore,
     source: &dyn Source,
     opts: UpdateOptions,
@@ -205,6 +207,7 @@ fn update_locked(
         let opened = source.open(&file.remote_path())?;
         let base = bytes_done;
         fetch_file(opened, file, &dest, cancel, &mut |n| {
+            lock.touch();
             on_event(UpdateEvent::Downloading { file: file.name.clone(), done: base + n, total: download_total })
         })?;
         bytes_done += file.size;
