@@ -133,6 +133,26 @@ Wer einen eigenen Server mit demselben Antwortformat betreibt, trägt ihn beim B
 VITE_RUST_ENDPOINT=https://mein-server.example/execute npm run build
 ```
 
+## Windows-Programm (EXE)
+
+`desktop/` ist eine kleine Electron-Hülle um die fertig gebaute App – als **Setup-Installer** (`LearnCode-Setup-x.y.z.exe`, mit Startmenü- und Desktop-Verknüpfung, Installationsordner wählbar, ohne Administratorrechte) und als **portable EXE** (ohne Installation).
+Python, JavaScript und HTML laufen darin offline, Rust braucht weiterhin Internet. Der Fortschritt bleibt zwischen Starts erhalten.
+
+**Per GitHub (empfohlen):** Actions → *LearnCode Desktop (Windows EXE)* → *Run workflow*. Die EXE liegt danach beim Lauf unter *Artifacts*.
+Ein Tag wie `learncode-desktop-v1.0.0` erzeugt zusätzlich ein Release mit der EXE.
+
+**Lokal unter Windows:**
+
+```bash
+cd learncode && npm install && npm run build
+cp -r dist desktop/app          # Windows (PowerShell): Copy-Item -Recurse dist desktop/app
+cd desktop && npm install
+npm start                       # App im Fenster ausprobieren
+npm run dist                    # baut in release/ den Installer und die portable EXE
+```
+
+Die EXE ist nicht code-signiert; Windows SmartScreen kann beim ersten Start warnen („Weitere Informationen“ → „Trotzdem ausführen“).
+
 ## Bekannte Grenzen
 
 - `input()` (Python) wird noch nicht unterstützt – die Aufgaben arbeiten mit festen Werten.

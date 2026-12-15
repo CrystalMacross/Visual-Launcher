@@ -3,3 +3,6 @@ dist
 public/pyodide
 *.log
 .e2e-tmp
+
+desktop/app
+desktop/release
