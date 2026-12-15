@@ -146,10 +146,30 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item target/release/sentinel-gui.exe dist/Sentinel.exe
           Copy-Item target/release/sentinel-cli.exe dist/sentinel-cli.exe
+      - name: Installer bauen und testen
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress | Out-Null
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          $ver = (& .\target\release\sentinel-cli.exe --version).Split(" ")[1]
+          & $nsis /V2 "/DVERSION=$ver" "/DGUI_EXE=$PWD\dist\Sentinel.exe" "/DCLI_EXE=$PWD\dist\sentinel-cli.exe" "/DOUTFILE=$PWD\dist\Sentinel-Setup.exe" installer\sentinel.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis schlug fehl" }
+          # Stille Installation in ein Testverzeichnis, CLI starten, wieder deinstallieren
+          $target = Join-Path $env:RUNNER_TEMP "sentinel-install"
+          Start-Process -FilePath dist\Sentinel-Setup.exe -ArgumentList "/S", "/D=$target" -Wait
+          foreach ($f in "Sentinel.exe", "sentinel-cli.exe", "Uninstall.exe") { if (-not (Test-Path (Join-Path $target $f))) { throw "$f fehlt nach der Installation" } }
+          & (Join-Path $target "sentinel-cli.exe") --version
+          if ($LASTEXITCODE -ne 0) { throw "installierte CLI startet nicht" }
+          if (-not (Test-Path "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Sentinel")) { throw "Uninstall-Eintrag fehlt" }
+          Start-Process -FilePath (Join-Path $target "Uninstall.exe") -ArgumentList "/S", "_?=$target" -Wait
+          if (Test-Path (Join-Path $target "Sentinel.exe")) { throw "Deinstallation hat Dateien zurückgelassen" }
+          "Installer: Installation und Deinstallation getestet ✔" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          $global:LASTEXITCODE = 0
       - uses: actions/upload-artifact@v4
         with:
           name: sentinel-windows
-          path: sentinel/dist/*.exe
+          path: |
+            sentinel/dist/*.exe
           if-no-files-found: error
 
   release:

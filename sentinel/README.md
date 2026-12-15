@@ -76,6 +76,8 @@ cargo build --release -p sentinel-gui -p sentinel-cli
 # → target\release\sentinel-gui.exe (ohne Konsolenfenster) und sentinel-cli.exe
 ```
 
+Installer: `Sentinel-Setup.exe` (NSIS, Skript `installer/sentinel.nsi`) installiert nach `%ProgramFiles%\Sentinel`, legt Startmenü-Einträge und einen Deinstallations-Eintrag an; `/S` installiert still. Er liegt im Artefakt `sentinel-windows` und wird im CI-Lauf installiert und wieder deinstalliert.
+
 Ohne eigenen Build: Im GitHub-Workflow [`sentinel-ci.yml`](../.github/workflows/sentinel-ci.yml) liefert **„Run workflow“**
 (oder ein Tag `sentinel-v…`) die Dateien als Artefakt `sentinel-windows` (`Sentinel.exe`, `sentinel-cli.exe`).
 
