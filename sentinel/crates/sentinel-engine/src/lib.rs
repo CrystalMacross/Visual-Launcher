@@ -14,6 +14,7 @@
 //! denselben Code benutzen.
 
 mod archive;
+mod b64;
 pub mod config;
 pub mod engine;
 pub mod error;
@@ -29,6 +30,7 @@ pub mod signatures;
 pub mod targets;
 pub mod testfiles;
 pub mod types;
+pub mod update;
 
 pub use config::{Sensitivity, Settings};
 pub use engine::{Engine, FileOutcome, FileStatus};

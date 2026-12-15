@@ -214,6 +214,11 @@ pub fn segmented(ui: &mut Ui, selected: &mut usize, labels: &[&str]) -> Response
 
 /// Einzeiliges Eingabefeld im Glas-Stil.
 pub fn text_input(ui: &mut Ui, id_salt: &'static str, text: &mut String, hint: &str, width: f32) -> Response {
+    text_input_ex(ui, id_salt, text, hint, width, false)
+}
+
+/// Wie [`text_input`]; mit `password` werden die Zeichen verdeckt (API-Schlüssel).
+pub fn text_input_ex(ui: &mut Ui, id_salt: &'static str, text: &mut String, hint: &str, width: f32, password: bool) -> Response {
     let (rect, _) = ui.allocate_exact_size(vec2(width, 40.0), Sense::hover());
     let id = ui.scope_id().with(("input", id_salt));
     let focused = ui.ctx().memory(|m| m.has_focus(id));
@@ -226,11 +231,37 @@ pub fn text_input(ui: &mut Ui, id_salt: &'static str, text: &mut String, hint: &
         inner.size(),
         egui::TextEdit::singleline(text)
             .id(id)
+            .password(password)
             .hint_text(egui::RichText::new(hint).color(theme::TEXT_TERTIARY))
             .frame(egui::Frame::NONE)
             .font(theme::regular(14.5))
             .margin(egui::Margin::ZERO),
     )
+}
+
+/// Fortschrittsbalken im Glas-Stil. `fraction = None` zeigt einen wandernden Abschnitt (unbestimmt).
+pub fn progress_bar(ui: &mut Ui, fraction: Option<f32>, time: f64) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 10.0), Sense::hover());
+    ui.painter().extend(glass::glass_shapes(
+        rect,
+        &GlassStyle { radius: 5.0, fill: 0.05, sheen: 0.0, shadow: 0.0, glow: 0.0, rim: 0.7, ..GlassStyle::flat() },
+    ));
+    let (from, to) = match fraction {
+        Some(f) => (0.0, f.clamp(0.0, 1.0)),
+        None => {
+            let phase = ((time * 0.8) % 1.0) as f32;
+            let head = phase * 1.3;
+            ((head - 0.3).max(0.0), head.min(1.0))
+        }
+    };
+    if to - from > 0.002 {
+        let w = rect.width();
+        let bar = Rect::from_min_max(pos2(rect.min.x + w * from, rect.min.y), pos2(rect.min.x + w * to, rect.max.y)).shrink2(vec2(0.0, 0.5));
+        let radius = bar.height() / 2.0;
+        ui.painter().rect_filled(bar, radius, theme::BLUE);
+        ui.painter().rect_filled(Rect::from_min_max(bar.min, pos2(bar.max.x, bar.center().y)), radius, Color32::from_white_alpha(38));
+    }
+    resp
 }
 
 // ---------------------------------------------------------------------------------------------

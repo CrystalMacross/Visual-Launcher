@@ -6,3 +6,4 @@ mod quarantine;
 mod realtime;
 mod scan;
 mod settings;
+mod updates;

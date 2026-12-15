@@ -5,6 +5,7 @@ use sentinel_engine::types::ScanKind;
 use crate::app::{Page, SentinelApp};
 use crate::glass::GlassStyle;
 use crate::theme;
+use crate::updates::Health;
 use crate::util;
 use crate::widgets::{self, Kind, ShieldGlyph};
 
@@ -26,6 +27,20 @@ pub fn journal_icon(kind: JournalKind) -> (&'static str, Color32) {
         JournalKind::Delete => (theme::icons::TRASH, theme::RED),
         JournalKind::Realtime => (theme::icons::LIGHTNING, theme::GREEN),
         JournalKind::Settings => (theme::icons::SLIDERS_HORIZONTAL, theme::INDIGO),
+        JournalKind::Update => (theme::icons::CLOUD_ARROW_DOWN, theme::CYAN),
+    }
+}
+
+/// Kurzer Satz zum Stand der Signatur-Updates (und ob er Aufmerksamkeit braucht).
+fn update_summary(health: &Health) -> (String, bool) {
+    let now = now_ts();
+    match health {
+        Health::NotConfigured => ("Nicht eingerichtet – es gelten die eingebauten Regeln.".to_string(), false),
+        Health::Busy => ("Wird gerade aktualisiert …".to_string(), false),
+        Health::Failed(e) => (format!("Letztes Update fehlgeschlagen: {}", util::shorten_middle(e, 80)), true),
+        Health::Stale { since } => (format!("Seit {} nicht aktualisiert – bitte prüfen.", format_ago(*since, now).trim_start_matches("vor ")), true),
+        Health::Current { at } => (format!("Aktuell – zuletzt geprüft {}.", format_ago(*at, now)), false),
+        Health::Never => ("Noch nicht geprüft.".to_string(), false),
     }
 }
 
@@ -241,6 +256,12 @@ impl SentinelApp {
             changed |= widgets::toggle_row(ui, "Unerwünschte Programme", "Hacking-Werkzeuge und PUPs melden", &mut self.settings.detect_pup);
             if changed {
                 self.save_settings();
+            }
+            widgets::separator(ui);
+            let health = self.update_health(now_ts());
+            let (text, _) = update_summary(&health);
+            if widgets::toggle_row(ui, "Automatische Updates", &text, &mut self.settings.auto_update) {
+                self.save_update_settings();
             }
         });
     }

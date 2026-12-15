@@ -12,6 +12,8 @@ chacha20poly1305 = "0.11.0"
 chrono = { version = "0.4.46", default-features = false, features = ["clock", "serde", "std"] }
 crossbeam-channel = "0.5.17"
 dirs = "7.0.0"
+ed25519-dalek = "3.0.0"
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
 getrandom = "0.4.4"
 goblin = "0.10.7"
 log = "0.4.35"
@@ -22,6 +24,7 @@ serde_json = "1.0.157"
 sha2 = "0.11.3"
 sysinfo = { version = "0.40.5", default-features = false, features = ["system", "disk"] }
 thiserror = "2.0.21"
+ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
 walkdir = "3.1.1"
 zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 

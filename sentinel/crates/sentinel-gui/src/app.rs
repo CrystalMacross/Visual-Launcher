@@ -168,6 +168,7 @@ pub struct SentinelApp {
     // Einstellungen
     pub exclusion_input: String,
     pub hash_import_info: Option<String>,
+    pub updates: crate::updates::UpdateUi,
 
     // UI
     pub toasts: Vec<Toast>,
@@ -177,7 +178,7 @@ pub struct SentinelApp {
     pub count_anim: [f32; 4],
 }
 
-fn engine_for(db: &Arc<SignatureDb>, settings: &Settings, paths: &DataPaths) -> Arc<Engine> {
+pub(crate) fn engine_for(db: &Arc<SignatureDb>, settings: &Settings, paths: &DataPaths) -> Arc<Engine> {
     let mut s = settings.clone();
     // Eigene Daten (Regeldateien, Quarantäne) werden nie gescannt: sie enthalten Muster bzw. isolierte Funde.
     s.exclusions.push(paths.root().display().to_string());
@@ -193,7 +194,7 @@ impl SentinelApp {
     pub fn with_paths(paths: DataPaths) -> Self {
         paths.ensure().ok();
         let settings = Settings::load(&paths.config_file());
-        let db = Arc::new(SignatureDb::load(Some(&paths.signatures_dir())));
+        let db = Arc::new(SignatureDb::load_for(&paths));
         let engine = engine_for(&db, &settings, &paths);
         let quarantine = Arc::new(Quarantine::open(paths.quarantine_dir()).unwrap_or_else(|e| {
             log::error!("Quarantäne nicht verfügbar: {e}");
@@ -202,6 +203,7 @@ impl SentinelApp {
         }));
         let journal = Arc::new(Journal::open(paths.journal_file()));
         let stats = Stats::load(&paths.state_file());
+        let updates = crate::updates::UpdateUi::new(&paths, &settings);
         let mut app = SentinelApp {
             paths,
             settings,
@@ -229,6 +231,7 @@ impl SentinelApp {
             journal_dirty: true,
             exclusion_input: String::new(),
             hash_import_info: None,
+            updates,
             toasts: Vec::new(),
             confirm: None,
             dialog_rx: None,
@@ -282,7 +285,13 @@ impl SentinelApp {
     }
 
     pub fn reload_signatures(&mut self) {
-        self.db = Arc::new(SignatureDb::load(Some(&self.paths.signatures_dir())));
+        let db = SignatureDb::load_for(&self.paths);
+        self.adopt_db(db);
+    }
+
+    /// Setzt eine fertig geladene Signatur-Datenbank ein (Engine und Echtzeitschutz folgen).
+    pub fn adopt_db(&mut self, db: SignatureDb) {
+        self.db = Arc::new(db);
         self.engine = engine_for(&self.db, &self.settings, &self.paths);
         if self.realtime.is_some() {
             self.stop_realtime();
@@ -612,6 +621,7 @@ impl SentinelApp {
         }
         self.poll_realtime(now);
         self.poll_dialog(now);
+        self.poll_updates(ctx, now);
 
         // Dateien per Drag & Drop
         let dropped: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect());
@@ -699,7 +709,8 @@ impl SentinelApp {
         self.content(ui, content);
         self.overlay(ui, full, now);
 
-        // Wiederholung planen
+        // Wiederholung planen (der Zeitplan für Updates braucht auch bei ruhender Oberfläche einen Takt)
+        ctx.request_repaint_after(Duration::from_secs(30));
         if busy || mood_moving {
             ctx.request_repaint_after(Duration::from_millis(33));
         } else if animate && focused {
@@ -797,13 +808,11 @@ impl SentinelApp {
             theme::TEXT,
         );
         let sig = self.db.info();
-        ui.painter().text(
-            pos2(info.min.x + 20.0, info.min.y + 52.0),
-            Align2::LEFT_CENTER,
-            format!("Signaturen {}", sig.version),
-            theme::regular(12.5),
-            theme::TEXT_SECONDARY,
-        );
+        let version = match &sig.feed {
+            Some(f) => format!("Signaturen {}", sentinel_engine::update::manifest::format_version(f.version)),
+            None => format!("Signaturen {}", sig.version),
+        };
+        ui.painter().text(pos2(info.min.x + 20.0, info.min.y + 52.0), Align2::LEFT_CENTER, version, theme::regular(12.5), theme::TEXT_SECONDARY);
         ui.painter().text(
             pos2(info.min.x + 20.0, info.min.y + 72.0),
             Align2::LEFT_CENTER,

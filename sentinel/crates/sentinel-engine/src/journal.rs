@@ -45,6 +45,7 @@ pub enum JournalKind {
     Delete,
     Realtime,
     Settings,
+    Update,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

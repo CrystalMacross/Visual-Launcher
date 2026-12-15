@@ -48,6 +48,16 @@ impl DataPaths {
     pub fn state_file(&self) -> PathBuf {
         self.root.join("state.json")
     }
+
+    /// Signatur-Updates (`current/`, `previous/`, `external/`, `state.json`), siehe [`crate::update`].
+    pub fn feed_dir(&self) -> PathBuf {
+        self.root.join("feed")
+    }
+
+    /// Vom Anwender hinzugefügte Schlüssel für Update-Signaturen.
+    pub fn trusted_keys_file(&self) -> PathBuf {
+        self.root.join("trusted_keys.json")
+    }
 }
 
 /// Schreibt atomar: erst in eine Nachbardatei, dann umbenennen.

@@ -38,10 +38,15 @@ use std::sync::Arc;
 use aho_corasick::{AhoCorasick, MatchKind};
 use serde::Deserialize;
 
+use crate::b64::decode as base64_decode;
 use crate::error::{Error, Result};
 use crate::filetype::FileKind;
 use crate::hashing::{self, Sha256Bytes};
+use crate::paths::DataPaths;
 use crate::types::{Category, Verdict};
+use crate::update::crypto::TrustStore;
+use crate::update::manifest::PackKind;
+use crate::update::store::{FeedStore, VerifiedSet};
 
 const BUILTIN_JSON: &str = include_str!("../data/default_signatures.json");
 const MIN_ANCHOR_LEN: usize = 4;
@@ -201,11 +206,44 @@ pub struct HashHit {
     pub verdict: Verdict,
 }
 
+/// Woher eine Signaturquelle stammt (für die Anzeige).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Origin {
+    /// Ins Programm eingebaut.
+    Builtin,
+    /// Signiertes Update-Paket.
+    Feed,
+    /// Externer Hash-Feed (nicht signiert, z. B. MalwareBazaar).
+    External,
+    /// Eigene Dateien im Signaturordner.
+    #[default]
+    User,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct SourceInfo {
     pub name: String,
     pub rules: usize,
     pub hashes: usize,
+    pub origin: Origin,
+}
+
+/// Das geladene signierte Update-Paket.
+#[derive(Debug, Clone, Default)]
+pub struct FeedSummary {
+    pub name: String,
+    pub channel: String,
+    pub version: u64,
+    /// Unix-Sekunden der Erstellung.
+    pub created: i64,
+    pub valid_until: Option<i64>,
+    pub key_label: String,
+    pub key_id: String,
+    pub files: usize,
+    pub rules: usize,
+    pub hashes: usize,
+    /// Das aktive Paket war unbrauchbar, das vorherige wird verwendet.
+    pub fallback: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -216,6 +254,8 @@ pub struct DbInfo {
     pub hash_count: usize,
     pub allow_count: usize,
     pub sources: Vec<SourceInfo>,
+    /// Das aktive signierte Update-Paket, falls eines installiert ist.
+    pub feed: Option<FeedSummary>,
     /// Nicht-fatale Probleme beim Laden (defekte Regeln, unlesbare Dateien …).
     pub warnings: Vec<String>,
 }
@@ -238,6 +278,12 @@ impl std::fmt::Debug for SignatureDb {
     }
 }
 
+/// Ergebnis von [`SignatureDbBuilder::add_feed_set`].
+pub(crate) struct FeedLoad {
+    pub summary: FeedSummary,
+    pub errors: Vec<String>,
+}
+
 #[derive(Default)]
 pub struct SignatureDbBuilder {
     hashes: HashMap<Sha256Bytes, u32>,
@@ -249,11 +295,27 @@ pub struct SignatureDbBuilder {
     pats_nocase: Vec<Vec<u8>>,
     anchors_nocase: Vec<Anchor>,
     info: DbInfo,
+    origin: Origin,
 }
 
 impl SignatureDbBuilder {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Setzt die Herkunft für alle folgenden `add_*`-Aufrufe.
+    pub fn set_origin(&mut self, origin: Origin) {
+        self.origin = origin;
+    }
+
+    /// Fügt die eingebauten Regeln hinzu (Herkunft: eingebaut).
+    pub fn add_builtin(&mut self) {
+        let previous = std::mem::replace(&mut self.origin, Origin::Builtin);
+        if let Err(e) = self.add_json("eingebaut", BUILTIN_JSON) {
+            // Das darf nie passieren (Test sichert das ab); notfalls läuft die Engine ohne Regeln weiter.
+            log::error!("Eingebaute Regeln defekt: {e}");
+        }
+        self.origin = previous;
     }
 
     fn warn(&mut self, source: &str, msg: impl AsRef<str>) {
@@ -264,7 +326,7 @@ impl SignatureDbBuilder {
     /// ungültiges JSON ist ein Fehler.
     pub fn add_json(&mut self, source: &str, text: &str) -> Result<()> {
         let file: SigFile = serde_json::from_str(text).map_err(|e| Error::Signature { path: source.to_string(), message: e.to_string() })?;
-        let mut src = SourceInfo { name: source.to_string(), ..SourceInfo::default() };
+        let mut src = SourceInfo { name: source.to_string(), origin: self.origin, ..SourceInfo::default() };
         if source == "eingebaut" && !file.version.is_empty() {
             self.info.version = file.version.clone();
         }
@@ -384,17 +446,93 @@ impl SignatureDbBuilder {
 
     /// Fügt eine Hash-Liste (`*.hashes`) hinzu und gibt die Anzahl importierter Hashes zurück.
     pub fn add_hash_list(&mut self, source: &str, text: &str) -> usize {
-        let parsed = parse_hash_list(text);
-        let name: Arc<str> = Arc::from(parsed.name.unwrap_or_else(|| source.to_string()).as_str());
+        let (name, category) = hash_list_meta(text);
+        let name: Arc<str> = Arc::from(name.unwrap_or_else(|| source.to_string()).as_str());
         let idx = self.hash_infos.len() as u32;
-        self.hash_infos.push(HashHit { name, category: parsed.category, verdict: Verdict::Malicious });
+        self.hash_infos.push(HashHit { name, category, verdict: Verdict::Malicious });
         let before = self.hashes.len();
-        for h in &parsed.hashes {
-            self.hashes.entry(*h).or_insert(idx);
+        for h in hash_lines(text) {
+            self.hashes.entry(h).or_insert(idx);
         }
         let added = self.hashes.len() - before;
-        self.info.sources.push(SourceInfo { name: source.to_string(), rules: 0, hashes: added });
+        self.info.sources.push(SourceInfo { name: source.to_string(), rules: 0, hashes: added, origin: self.origin });
         added
+    }
+
+    /// Lädt alle `*.json`/`*.hashes`/`*.txt`/`*.csv` aus einem Ordner (alphabetisch).
+    pub fn add_dir(&mut self, dir: &Path) {
+        let Ok(entries) = std::fs::read_dir(dir) else { return };
+        let mut files: Vec<_> = entries.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_file()).collect();
+        files.sort();
+        for path in files {
+            let label = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+            match ext.as_str() {
+                "json" => match std::fs::read_to_string(&path) {
+                    Ok(text) => {
+                        if let Err(e) = self.add_json(&label, &text) {
+                            self.warn(&label, e.to_string());
+                        }
+                    }
+                    Err(e) => self.warn(&label, format!("nicht lesbar: {e}")),
+                },
+                "hashes" | "txt" | "csv" => match std::fs::read_to_string(&path) {
+                    Ok(text) => {
+                        self.add_hash_list(&label, &text);
+                    }
+                    Err(e) => self.warn(&label, format!("nicht lesbar: {e}")),
+                },
+                _ => {}
+            }
+        }
+    }
+
+    /// Lädt ein geprüftes Update-Paket. Fatale Probleme (Datei verändert, kein gültiges JSON)
+    /// kommen in `errors` zurück; die übrigen Dateien werden trotzdem geladen.
+    pub(crate) fn add_feed_set(&mut self, set: &VerifiedSet, fallback: bool) -> FeedLoad {
+        let previous_origin = std::mem::replace(&mut self.origin, Origin::Feed);
+        let m = &set.manifest;
+        let mut summary = FeedSummary {
+            name: m.name.clone(),
+            channel: m.channel.clone(),
+            version: m.version,
+            created: m.created,
+            valid_until: m.valid_until,
+            key_label: set.key.label.clone(),
+            key_id: set.key.id.clone(),
+            files: m.files.len(),
+            fallback,
+            ..FeedSummary::default()
+        };
+        let mut errors = Vec::new();
+        for f in &m.files {
+            let label = format!("Update: {}", f.name);
+            let text = match set.read_file(f).map(String::from_utf8) {
+                Ok(Ok(text)) => text,
+                Ok(Err(_)) => {
+                    errors.push(format!("{label}: kein gültiger UTF-8-Text"));
+                    continue;
+                }
+                Err(e) => {
+                    errors.push(format!("{label}: {e}"));
+                    continue;
+                }
+            };
+            match f.kind {
+                PackKind::Rules => match self.add_json(&label, &text) {
+                    Ok(()) => {
+                        if let Some(src) = self.info.sources.last() {
+                            summary.rules += src.rules;
+                            summary.hashes += src.hashes;
+                        }
+                    }
+                    Err(e) => errors.push(e.to_string()),
+                },
+                PackKind::Hashes => summary.hashes += self.add_hash_list(&label, &text),
+            }
+        }
+        self.origin = previous_origin;
+        FeedLoad { summary, errors }
     }
 
     pub fn build(mut self) -> SignatureDb {
@@ -424,30 +562,6 @@ impl SignatureDbBuilder {
             info: self.info,
         }
     }
-}
-
-fn base64_decode(s: &str) -> Option<Vec<u8>> {
-    let mut out = Vec::with_capacity(s.len() * 3 / 4);
-    let (mut buf, mut bits) = (0u32, 0u32);
-    for c in s.bytes() {
-        let v = match c {
-            b'A'..=b'Z' => c - b'A',
-            b'a'..=b'z' => c - b'a' + 26,
-            b'0'..=b'9' => c - b'0' + 52,
-            b'+' => 62,
-            b'/' => 63,
-            b'=' | b' ' | b'\n' | b'\r' => continue,
-            _ => return None,
-        };
-        buf = (buf << 6) | u32::from(v);
-        bits += 6;
-        if bits >= 8 {
-            bits -= 8;
-            out.push((buf >> bits) as u8);
-            buf &= (1 << bits) - 1;
-        }
-    }
-    Some(out)
 }
 
 fn longest_fixed_run(mask: &[u8]) -> (usize, usize) {
@@ -498,36 +612,41 @@ pub struct ParsedHashList {
     pub hashes: Vec<Sha256Bytes>,
 }
 
-/// Liest eine Hash-Liste (siehe Modul-Doku). Zeilen ohne 64-stelligen Hex-Hash werden ignoriert.
-pub fn parse_hash_list(text: &str) -> ParsedHashList {
+/// Kopfzeilen `# name: …` und `# category: …` (die letzte gewinnt).
+fn hash_list_meta(text: &str) -> (Option<String>, Category) {
     let mut name = None;
     let mut category = Category::Trojan;
-    let mut hashes = Vec::new();
-    for line in text.lines() {
-        let line = line.trim();
-        if line.is_empty() {
-            continue;
-        }
-        if let Some(comment) = line.strip_prefix('#') {
-            let comment = comment.trim();
-            if let Some(v) = comment.strip_prefix("name:") {
-                name = Some(v.trim().to_string());
-            } else if let Some(v) = comment.strip_prefix("category:")
-                && let Ok(c) = serde_json::from_str::<Category>(&format!("\"{}\"", v.trim()))
-            {
-                category = c;
-            }
-            continue;
-        }
-        let token = line
-            .split(|c: char| c == ',' || c == ';' || c.is_whitespace())
-            .map(|t| t.trim_matches(|c| c == '"' || c == '\''))
-            .find(|t| t.len() == 64 && t.bytes().all(|b| b.is_ascii_hexdigit()));
-        if let Some(h) = token.and_then(hashing::parse_sha256) {
-            hashes.push(h);
+    for line in text.lines().map(str::trim).filter(|l| l.starts_with('#')) {
+        let comment = line.trim_start_matches('#').trim();
+        if let Some(v) = comment.strip_prefix("name:") {
+            name = Some(v.trim().to_string());
+        } else if let Some(v) = comment.strip_prefix("category:")
+            && let Ok(c) = serde_json::from_str::<Category>(&format!("\"{}\"", v.trim()))
+        {
+            category = c;
         }
     }
-    ParsedHashList { name, category, hashes }
+    (name, category)
+}
+
+/// Alle Hashes einer Liste, ohne sie vorher zu sammeln (große Feeds).
+fn hash_lines(text: &str) -> impl Iterator<Item = Sha256Bytes> + '_ {
+    text.lines().filter_map(|line| {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            return None;
+        }
+        line.split(|c: char| c == ',' || c == ';' || c.is_whitespace())
+            .map(|t| t.trim_matches(|c| c == '"' || c == '\''))
+            .find(|t| t.len() == 64 && t.bytes().all(|b| b.is_ascii_hexdigit()))
+            .and_then(hashing::parse_sha256)
+    })
+}
+
+/// Liest eine Hash-Liste (siehe Modul-Doku). Zeilen ohne 64-stelligen Hex-Hash werden ignoriert.
+pub fn parse_hash_list(text: &str) -> ParsedHashList {
+    let (name, category) = hash_list_meta(text);
+    ParsedHashList { name, category, hashes: hash_lines(text).collect() }
 }
 
 /// Schreibt aus beliebigem Listentext eine saubere `.hashes`-Datei (für `sentinel-cli sigs import`).
@@ -551,10 +670,7 @@ impl SignatureDb {
     /// Nur die eingebauten Regeln.
     pub fn builtin() -> SignatureDb {
         let mut b = SignatureDbBuilder::new();
-        if let Err(e) = b.add_json("eingebaut", BUILTIN_JSON) {
-            // Das darf nie passieren (Test sichert das ab); notfalls läuft die Engine ohne Regeln weiter.
-            log::error!("Eingebaute Regeln defekt: {e}");
-        }
+        b.add_builtin();
         b.build()
     }
 
@@ -565,36 +681,36 @@ impl SignatureDb {
     /// Eingebaute Regeln plus alle `*.json`/`*.hashes` aus `user_dir`.
     pub fn load(user_dir: Option<&Path>) -> SignatureDb {
         let mut b = SignatureDbBuilder::new();
-        if let Err(e) = b.add_json("eingebaut", BUILTIN_JSON) {
-            log::error!("Eingebaute Regeln defekt: {e}");
+        b.add_builtin();
+        b.set_origin(Origin::User);
+        if let Some(dir) = user_dir {
+            b.add_dir(dir);
         }
-        if let Some(dir) = user_dir
-            && let Ok(entries) = std::fs::read_dir(dir)
-        {
-            let mut files: Vec<_> = entries.filter_map(|e| e.ok()).map(|e| e.path()).collect();
-            files.sort();
-            for path in files {
-                let label = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
-                match ext.as_str() {
-                    "json" => match std::fs::read_to_string(&path) {
-                        Ok(text) => {
-                            if let Err(e) = b.add_json(&label, &text) {
-                                b.warn(&label, e.to_string());
-                            }
-                        }
-                        Err(e) => b.warn(&label, format!("nicht lesbar: {e}")),
-                    },
-                    "hashes" | "txt" | "csv" => match std::fs::read_to_string(&path) {
-                        Ok(text) => {
-                            b.add_hash_list(&label, &text);
-                        }
-                        Err(e) => b.warn(&label, format!("nicht lesbar: {e}")),
-                    },
-                    _ => {}
-                }
-            }
+        b.build()
+    }
+
+    /// Die vollständige Datenbank der Anwendung: eingebaute Regeln, das signierte Update-Paket
+    /// (nur mit gültiger Signatur), externe Hash-Feeds und eigene Dateien im Signaturordner.
+    pub fn load_for(paths: &DataPaths) -> SignatureDb {
+        let mut b = SignatureDbBuilder::new();
+        b.add_builtin();
+
+        let trust = TrustStore::load(paths);
+        let store = FeedStore::new(paths);
+        let mut warnings = trust.warnings.clone();
+        if let Some((set, fallback)) = store.open_active(&trust, &mut warnings) {
+            let load = b.add_feed_set(&set, fallback);
+            warnings.extend(load.errors);
+            b.info.feed = Some(load.summary);
         }
+        for w in warnings {
+            b.warn("Update", w);
+        }
+
+        b.set_origin(Origin::External);
+        b.add_dir(&store.external_dir());
+        b.set_origin(Origin::User);
+        b.add_dir(&paths.signatures_dir());
         b.build()
     }
 

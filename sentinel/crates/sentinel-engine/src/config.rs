@@ -4,6 +4,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
 use crate::paths::write_atomic;
+use crate::update::feeds::FeedConfig;
+
+/// Standard-Quelle für Signatur-Updates: der Zweig `signatures` dieses Repositories (siehe
+/// `sentinel/feed/README.md`). Ohne eingerichteten Schlüssel wird sie nie abgefragt.
+pub const DEFAULT_UPDATE_URL: &str = "https://raw.githubusercontent.com/CrystalMacross/Visual-Launcher/signatures";
 
 /// Empfindlichkeit der Heuristik: ab welchem Wert eine Datei „verdächtig“ bzw. „schädlich“ ist.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -55,6 +60,13 @@ pub struct Settings {
     /// 0 = automatisch.
     pub threads: usize,
     pub reduce_motion: bool,
+    /// Quelle der signierten Signatur-Updates (`https://…` oder ein Ordner).
+    pub update_url: String,
+    /// Updates und Feeds im Hintergrund aktualisieren.
+    pub auto_update: bool,
+    pub update_interval_hours: u32,
+    /// Externe, nicht signierte Hash-Feeds (nur auf ausdrücklichen Wunsch eingetragen).
+    pub feeds: Vec<FeedConfig>,
 }
 
 impl Default for Settings {
@@ -72,6 +84,10 @@ impl Default for Settings {
             watch_dirs: Vec::new(),
             threads: 0,
             reduce_motion: false,
+            update_url: DEFAULT_UPDATE_URL.to_string(),
+            auto_update: true,
+            update_interval_hours: 6,
+            feeds: Vec::new(),
         }
     }
 }
@@ -91,6 +107,11 @@ impl Settings {
     pub fn save(&self, path: &Path) -> Result<()> {
         let json = serde_json::to_vec_pretty(self)?;
         write_atomic(path, &json).map_err(|e| Error::io(path, e))
+    }
+
+    /// Abstand der automatischen Updates in Sekunden (1 Stunde bis 7 Tage).
+    pub fn update_interval_secs(&self) -> i64 {
+        i64::from(self.update_interval_hours.clamp(1, 168)) * 3600
     }
 
     pub fn max_file_size(&self) -> u64 {

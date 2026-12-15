@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+mod updates;
+
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
 use sentinel_engine::journal::{Journal, JournalKind, Stats};
@@ -83,6 +85,18 @@ enum Cmd {
         #[command(subcommand)]
         action: SigAction,
     },
+    /// Signatur-Updates: prüfen, installieren, Schlüssel, zurücksetzen
+    Update(updates::UpdateArgs),
+    /// Externe Hash-Feeds (z. B. MalwareBazaar) verwalten
+    Feed {
+        #[command(subcommand)]
+        action: updates::FeedAction,
+    },
+    /// Für Herausgeber: Update-Pakete bauen, signieren und prüfen
+    Pack {
+        #[command(subcommand)]
+        action: updates::PackAction,
+    },
     /// SHA-256 einer Datei ausgeben
     Hash { file: PathBuf },
     /// Harmlose Testdatei schreiben (EICAR oder Sentinel-Test)
@@ -150,6 +164,9 @@ fn run(cli: Cli) -> Result<i32> {
         Cmd::Watch { dirs, quarantine } => app.watch(dirs, quarantine),
         Cmd::Quarantine { action } => app.quarantine(action),
         Cmd::Sigs { action } => app.sigs(action),
+        Cmd::Update(args) => app.update(args),
+        Cmd::Feed { action } => app.feed(action),
+        Cmd::Pack { action } => app.pack(action),
         Cmd::Hash { file } => {
             let h = sentinel_engine::hashing::sha256_file(&file).with_context(|| file.display().to_string())?;
             println!("{}  {}", sentinel_engine::hashing::to_hex(&h), file.display());
@@ -178,7 +195,7 @@ impl App {
     }
 
     fn db(&self) -> Arc<SignatureDb> {
-        Arc::new(SignatureDb::load(Some(&self.paths.signatures_dir())))
+        Arc::new(SignatureDb::load_for(&self.paths))
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -405,15 +422,34 @@ impl App {
     fn sigs(&self, action: SigAction) -> Result<i32> {
         match action {
             SigAction::Info => {
-                let db = SignatureDb::load(Some(&self.paths.signatures_dir()));
+                use sentinel_engine::signatures::Origin;
+                let db = SignatureDb::load_for(&self.paths);
                 let info = db.info();
                 println!("Basis-Regeln:    Version {}", info.version);
+                if let Some(f) = &info.feed {
+                    println!(
+                        "Signatur-Update: Version {} · Kanal {} · {} Regeln, {} Hashes{}",
+                        sentinel_engine::update::manifest::format_version(f.version),
+                        f.channel,
+                        f.rules,
+                        f.hashes,
+                        if f.fallback { " · VORHERIGES Paket" } else { "" }
+                    );
+                } else {
+                    println!("Signatur-Update: keines installiert (sentinel-cli update)");
+                }
                 println!("Regeln gesamt:   {}", info.rule_count);
                 println!("Hashes gesamt:   {}", info.hash_count);
                 println!("Ausnahmen:       {}", info.allow_count);
                 println!("Ordner für eigene Signaturen: {}", self.paths.signatures_dir().display());
                 for s in &info.sources {
-                    println!("  · {:<40} {:>5} Regeln, {:>9} Hashes", s.name, s.rules, s.hashes);
+                    let origin = match s.origin {
+                        Origin::Builtin => "eingebaut",
+                        Origin::Feed => "Update",
+                        Origin::External => "Feed",
+                        Origin::User => "eigene",
+                    };
+                    println!("  · {origin:<9} {:<40} {:>5} Regeln, {:>9} Hashes", s.name, s.rules, s.hashes);
                 }
                 for w in &info.warnings {
                     println!("  ! {w}");

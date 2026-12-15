@@ -20,6 +20,11 @@ pub fn format_decimal(v: f64, digits: usize) -> String {
 }
 
 /// `12.345` mit Punkt als Tausendertrenner.
+/// `1 Regel`, `2 Regeln`: gibt nur das passende Wort zurück.
+pub fn plural(n: u64, singular: &'static str, plural: &'static str) -> &'static str {
+    if n == 1 { singular } else { plural }
+}
+
 pub fn format_count(n: u64) -> String {
     let s = n.to_string();
     let mut out = String::new();

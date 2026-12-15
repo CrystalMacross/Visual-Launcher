@@ -8,5 +8,6 @@ pub mod glass;
 pub mod icon;
 pub mod pages;
 pub mod theme;
+pub mod updates;
 pub mod util;
 pub mod widgets;

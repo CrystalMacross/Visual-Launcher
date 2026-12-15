@@ -18,3 +18,6 @@ log = "0.4.35"
 png = "0.18.1"
 rfd = "0.18.0"
 sentinel-engine = { version = "0.1.0", path = "../sentinel-engine" }
+
+[dev-dependencies]
+tempfile = "3.27.0"

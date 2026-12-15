@@ -143,6 +143,12 @@ impl SentinelApp {
         }
         ui.add_space(16.0);
 
+        // ---- Updates und Feeds
+        self.updates_card(ui);
+        ui.add_space(16.0);
+        self.feeds_card(ui);
+        ui.add_space(16.0);
+
         // ---- Signaturen
         let mut reload = false;
         let mut import = false;
@@ -153,22 +159,47 @@ impl SentinelApp {
             widgets::secondary(
                 ui,
                 format!(
-                    "Version {} · {} Regeln · {} Hashes",
+                    "Basis-Regeln {} · {} Regeln · {} Hashes",
                     info.version,
                     util::format_count(info.rule_count as u64),
                     util::format_count(info.hash_count as u64)
                 ),
             );
             ui.add_space(6.0);
-            for s in &info.sources {
+            use sentinel_engine::signatures::Origin;
+            for (origin, label) in [
+                (Origin::Builtin, "Eingebaut"),
+                (Origin::Feed, "Signatur-Update"),
+                (Origin::External, "Externe Feeds"),
+                (Origin::User, "Eigene Dateien"),
+            ] {
+                let group: Vec<_> = info.sources.iter().filter(|s| s.origin == origin).collect();
+                if group.is_empty() {
+                    continue;
+                }
+                let (rules, hashes) = group.iter().fold((0, 0), |(r, h), s| (r + s.rules, h + s.hashes));
+                let files = if group.len() == 1 { String::new() } else { format!("{} Dateien, ", group.len()) };
                 ui.label(
-                    egui::RichText::new(format!("•  {}  –  {} Regeln, {} Hashes", s.name, s.rules, util::format_count(s.hashes as u64)))
-                        .font(theme::regular(13.0))
-                        .color(theme::TEXT_SECONDARY),
+                    egui::RichText::new(format!(
+                        "•  {label}  –  {files}{} {}, {} {}",
+                        rules,
+                        util::plural(rules as u64, "Regel", "Regeln"),
+                        util::format_count(hashes as u64),
+                        util::plural(hashes as u64, "Hash", "Hashes")
+                    ))
+                    .font(theme::regular(13.0))
+                    .color(theme::TEXT_SECONDARY),
                 );
             }
-            for w in &info.warnings {
-                ui.label(egui::RichText::new(format!("!  {w}")).font(theme::regular(12.5)).color(theme::ORANGE));
+            for w in info.warnings.iter().take(6) {
+                ui.add(egui::Label::new(egui::RichText::new(format!("!  {w}")).font(theme::regular(12.5)).color(theme::ORANGE)).wrap());
+            }
+            if info.warnings.len() > 6 {
+                ui.label(
+                    egui::RichText::new(format!("!  … und {} weitere Hinweise", info.warnings.len() - 6))
+                        .font(theme::regular(12.5))
+                        .color(theme::ORANGE),
+                );
             }
             if let Some(msg) = &self.hash_import_info {
                 ui.add_space(4.0);
