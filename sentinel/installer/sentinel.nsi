@@ -14,7 +14,6 @@ Unicode true
 Name "Sentinel ${VERSION}"
 OutFile "${OUTFILE}"
 InstallDir "$PROGRAMFILES64\Sentinel"
-InstallDirRegKey HKLM "Software\Sentinel" "InstallDir"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 VIProductVersion "${VERSION}.0"
@@ -35,6 +34,7 @@ VIAddVersionKey /LANG=1031 "FileVersion" "${VERSION}"
 
 Section "Sentinel" SecMain
   SectionIn RO
+  SetRegView 64
   ${IfNot} ${RunningX64}
     MessageBox MB_ICONSTOP "Sentinel benötigt ein 64-Bit-Windows."
     Abort
@@ -64,6 +64,7 @@ Section "Sentinel" SecMain
 SectionEnd
 
 Section "Uninstall"
+  SetRegView 64
   ; Laufende Instanzen verhindern das Löschen
   nsExec::Exec 'taskkill /F /IM Sentinel.exe'
   Sleep 500
