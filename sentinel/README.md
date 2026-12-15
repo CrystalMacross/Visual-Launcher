@@ -217,10 +217,11 @@ Entwickelt wurde unter Linux; die Windows-Variante wurde so abgesichert:
 | `sentinel-gui.exe` unter Wine | startet, rendert die Oberfläche per OpenGL, überwacht die Windows-Ordner, Scan → Fund → „Isolieren“ funktioniert |
 | Fehlalarme auf **761 echten Windows-PE-Dateien** (637 MB, Wine-Systembibliotheken) | **0 Funde** auf „Normal“ und „Hoch“. Auf „Hoch“ fielen zuerst vier System-DLLs (`kernel32`, `kernelbase`, `wow64`, `msi`) knapp auf – API-Kombinationen zählen in DLLs seither nur noch etwa 40 % |
 | Selbstscan der Windows-Programme (Stufe „Hoch“) | 0 Funde. Dabei fiel auf, dass der Demo-Modus Beispiel-Schadtexte im Klartext in die `.exe` legte und der EICAR-Text zusammenhängend im Binary stand – beides ist behoben (Demo nur per Feature, Texte verschleiert) |
-| GitHub Actions (`windows-latest`, MSVC) | siehe Workflow `Sentinel CI` |
+| **GitHub Actions auf `windows-latest` (MSVC)** | **bestanden:** Tests, Release-Build und Selbsttest der echten `.exe` (`sentinel-cli.exe` erkennt die Testdatei, Exit-Code 1). Header-Prüfung: `sentinel-gui.exe` = *Windows GUI*, `sentinel-cli.exe` = *Console*, beide mit ASLR, DEP und High-Entropy-ASLR und **nur Windows-Systembibliotheken** – keine VC++-Laufzeit nötig (statische C-Laufzeit, siehe `.cargo/config.toml`). Tests laufen außerdem auf Ubuntu und macOS |
 
-**Nicht geprüft:** ein echter Windows-Rechner mit Defender/SmartScreen, echte Autostart-Einträge in der Registry, DPI-/Mehrmonitor-Verhalten und
-Verhalten unter Software-OpenGL. Wine ist ein guter, aber kein vollständiger Ersatz für Windows.
+**Nicht geprüft:** die GUI auf einem *echten* Windows (sie wurde nur unter Wine gestartet; der CI-Runner hat keine Grafikkarte, deshalb
+testet er nur die CLI), ein Rechner mit Defender/SmartScreen, DPI-/Mehrmonitor-Verhalten und das Verhalten unter Software-OpenGL.
+Wine ist ein guter, aber kein vollständiger Ersatz für Windows.
 
 ---
 
