@@ -27,7 +27,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityTypes;
 
 /**
- * The CPVP Essentials menu: a dark glass window with the spinning end crystal as logo in the top left,
+ * The CPVP Essentials menu ("Obsidian" style, like the launcher): a matte dark window with an accent rim, the spinning end crystal as logo in the top left,
  * the modules on the left and the settings of the selected module on the right.
  */
 public final class CpvpScreen extends Screen {
@@ -35,7 +35,7 @@ public final class CpvpScreen extends Screen {
 	private static final int FOOTER_H = 30;
 	private static final int RADIUS = 10;
 	private static final int ON_DOT = Ui.ACCENT;
-	private static final int OFF_DOT = 0xFF4A4560;
+	private static final int OFF_DOT = 0xFF3A3550;
 
 	private final @Nullable Screen parent;
 	private final List<Module> modules;
@@ -193,7 +193,7 @@ public final class CpvpScreen extends Screen {
 		}
 		this.extractBlurredBackground(g);
 		float a = Math.max(0.35f, open);
-		g.fillGradient(0, 0, this.width, this.height, Ui.withAlpha(0x0A0612, (int) (170 * a)), Ui.withAlpha(0x12081F, (int) (215 * a)));
+		g.fillGradient(0, 0, this.width, this.height, Ui.withAlpha(0x07050D, (int) (185 * a)), Ui.withAlpha(0x0D0816, (int) (225 * a)));
 		backdrop.render(g, this.width, this.height, time, dt, a, this.mouseX, this.mouseY);
 		// darker corners keep the eye on the window
 		g.fillGradient(0, 0, this.width, this.height / 4, Ui.withAlpha(0x05030A, (int) (90 * a)), 0);
@@ -240,52 +240,31 @@ public final class CpvpScreen extends Screen {
 	}
 
 	private void drawWindow(GuiGraphicsExtractor g, float a) {
-		float breathe = 0.8f + 0.2f * (float) Math.sin(time * 1.4f);
-		// ambient light that the crystal throws around the window
-		Ui.glow(g, wx + 30, wy + 28, 260, Ui.fade(0x70E24BFF, a * breathe));
-		Ui.glow(g, wx + ww - 40, wy + wh - 30, 240, Ui.fade(0x407C5CFF, a));
-		Ui.shadow(g, wx, wy, ww, wh, 20, Ui.fade(0xA0000000, a));
+		// soft light behind the window; no glass, the window itself is matte
+		Ui.glow(g, wx + ww / 2, wy, Math.max(260, ww), Ui.fade(0x388F5BFF, a));
+		Ui.shadow(g, wx, wy, ww, wh, 22, Ui.fade(0xC0000000, a));
 
-		Ui.round(g, wx, wy, ww, wh, RADIUS, Ui.fade(0xEC0E0A18, a));
-		g.fillGradient(wx + RADIUS, wy + 1, wx + ww - RADIUS, wy + HEADER_H, Ui.fade(0x12FFFFFF, a), 0);
-		Ui.outline(g, wx, wy, ww, wh, RADIUS, Ui.fade(0x2EFFFFFF, a));
-		drawEdgeLights(g, a);
+		Ui.round(g, wx, wy, ww, wh, RADIUS, Ui.fade(0xFA0D0A15, a));
+		// header band and a faint highlight along the top
+		// (a rounded box cut off by a scissor, so its top corners follow the window and its bottom stays straight)
+		g.enableScissor(wx, wy, wx + ww, wy + HEADER_H - 1);
+		Ui.round(g, wx, wy, ww, HEADER_H + 2 * RADIUS, RADIUS, Ui.fade(0x0AFFFFFF, a));
+		g.disableScissor();
+		Ui.outline(g, wx, wy, ww, wh, RADIUS, Ui.fade(0x1EFFFFFF, a));
+
+		// accent rim: a static gradient line on the top edge with a little glow, as in the launcher
+		int rimY = wy;
+		int q1 = wx + ww / 4;
+		int q2 = wx + ww / 2;
+		int q3 = wx + ww * 3 / 4;
+		Ui.glow(g, q2, rimY, Math.min(ww, 220), Ui.fade(0x50E24FE0, a));
+		Ui.gradientH(g, wx + RADIUS, rimY, q1, rimY + 1, Ui.fade(0x008F5BFF, 0f), Ui.fade(Ui.ACCENT_2, a));
+		Ui.gradientH(g, q1, rimY, q2, rimY + 1, Ui.fade(Ui.ACCENT_2, a), Ui.fade(Ui.ACCENT, a));
+		Ui.gradientH(g, q2, rimY, q3, rimY + 1, Ui.fade(Ui.ACCENT, a), Ui.fade(Ui.ACCENT_3, a));
+		Ui.gradientH(g, q3, rimY, wx + ww - RADIUS, rimY + 1, Ui.fade(Ui.ACCENT_3, a), Ui.fade(0x003FE0FF, 0f));
 
 		int ly = wy + HEADER_H - 1;
-		int mid = wx + ww / 2;
-		Ui.gradientH(g, wx + 14, ly, mid, ly + 1, Ui.fade(Ui.ACCENT, a * 0.9f), Ui.fade(Ui.ACCENT_2, a * 0.55f));
-		Ui.gradientH(g, mid, ly, wx + ww - 14, ly + 1, Ui.fade(Ui.ACCENT_2, a * 0.55f), Ui.fade(Ui.ACCENT_3, 0f));
-	}
-
-	/** Two small comets of light that travel along the window border, pink and cyan. */
-	private void drawEdgeLights(GuiGraphicsExtractor g, float a) {
-		float perimeter = 2f * (ww + wh);
-		for (int k = 0; k < 2; k++) {
-			int color = k == 0 ? 0xE24BFF : 0x39D5FF;
-			float head = (time * 0.075f + k * 0.5f) % 1f * perimeter;
-			for (int i = 0; i < 16; i++) {
-				float q = head - i * 4.5f;
-				float[] p = edgePoint(q < 0 ? q + perimeter : q);
-				float fade = 1f - i / 16f;
-				Ui.glow(g, Math.round(p[0]), Math.round(p[1]), Math.round(10 + 16 * fade), Ui.withAlpha(color, Math.round(150 * a * fade * fade)));
-			}
-		}
-	}
-
-	private float[] edgePoint(float q) {
-		if (q < ww) {
-			return new float[] { wx + q, wy };
-		}
-		q -= ww;
-		if (q < wh) {
-			return new float[] { wx + ww, wy + q };
-		}
-		q -= wh;
-		if (q < ww) {
-			return new float[] { wx + ww - q, wy + wh };
-		}
-		q -= ww;
-		return new float[] { wx, wy + wh - q };
+		Ui.rect(g, wx + 1, ly, ww - 2, 1, Ui.fade(0x14FFFFFF, a));
 	}
 
 	private void drawHeader(GuiGraphicsExtractor g, int mx, int my, float a, int slide) {
@@ -295,9 +274,9 @@ public final class CpvpScreen extends Screen {
 		float pulse = 0.5f + 0.5f * (float) Math.sin(time * 2.2f);
 
 		// logo: glass tile with the spinning end crystal
-		Ui.glow(g, tx + tile / 2, ty + tile / 2, 70, Ui.fade(0xC0E24BFF, a * (0.45f + 0.4f * pulse)));
-		Ui.round(g, tx, ty, tile, tile, 9, Ui.fade(0xB0150E26, a));
-		Ui.outline(g, tx, ty, tile, tile, 9, Ui.fade(0x80E24BFF, a * (0.7f + 0.3f * pulse)));
+		Ui.glow(g, tx + tile / 2, ty + tile / 2, 64, Ui.fade(0x90E24FE0, a * (0.35f + 0.3f * pulse)));
+		Ui.round(g, tx, ty, tile, tile, 10, Ui.fade(0xFF15101F, a));
+		Ui.outline(g, tx, ty, tile, tile, 10, Ui.fade(0x60F0A0FF, a));
 		drawCrystal(g, tx, ty, tile, a, slide);
 
 		// title
@@ -318,7 +297,7 @@ public final class CpvpScreen extends Screen {
 		int cx = wx + ww - 12 - cs;
 		int cy = wy + 17;
 		float h = hover("close", in(mx, my, cx, cy, cs, cs));
-		Ui.round(g, cx, cy, cs, cs, cs / 2, Ui.fade(Ui.lerp(0x16FFFFFF, 0x55FF4D6A, h), a));
+		Ui.round(g, cx, cy, cs, cs, 5, Ui.fade(Ui.lerp(0x12FFFFFF, 0xFFE5354F, h), a));
 		drawCross(g, cx + cs / 2f, cy + cs / 2f, Ui.fade(Ui.lerp(Ui.TEXT_2, Ui.TEXT, h), a));
 		hits.add(new Hit(cx, cy, cs, cs, this::onClose, null));
 
@@ -334,8 +313,9 @@ public final class CpvpScreen extends Screen {
 		int px = cx - 8 - pw;
 		int py = cy + 1;
 		if (px > titleX + 150) {
-			Ui.round(g, px, py, pw, 16, 8, Ui.fade(0x1CFFFFFF, a));
-			Ui.glow(g, px + 9, py + 8, 16, Ui.fade(0x90E24BFF, a * pulse));
+			Ui.round(g, px, py, pw, 16, 5, Ui.fade(0x0CFFFFFF, a));
+			Ui.outline(g, px, py, pw, 16, 5, Ui.fade(0x16FFFFFF, a));
+			Ui.glow(g, px + 9, py + 8, 16, Ui.fade(0x90E24FE0, a * pulse));
 			Ui.circle(g, px + 6, py + 5, 6, Ui.fade(active > 0 ? ON_DOT : OFF_DOT, a));
 			Ui.text(g, this.font, label, px + 15, py + 4, Ui.fade(Ui.TEXT_2, a));
 		}
@@ -381,8 +361,8 @@ public final class CpvpScreen extends Screen {
 		int sy = wy + HEADER_H + 7;
 		int sw = sideW;
 		int sh = wh - HEADER_H - FOOTER_H - 9;
-		Ui.round(g, sx, sy, sw, sh, 8, Ui.fade(0x30000000, a));
-		Ui.outline(g, sx, sy, sw, sh, 8, Ui.fade(0x10FFFFFF, a));
+		Ui.round(g, sx, sy, sw, sh, 8, Ui.fade(0x70050409, a));
+		Ui.outline(g, sx, sy, sw, sh, 8, Ui.fade(0x12FFFFFF, a));
 
 		int n = modules.size();
 		entryH = Math.max(16, Math.min(24, (sh - 8) / n - 2));
@@ -420,13 +400,14 @@ public final class CpvpScreen extends Screen {
 			float hs = hover(m, hov);
 			float ss = anim(m.id + "#sel", sel ? 1f : 0f, 14f);
 			if (ss > 0.01f) {
-				Ui.round(g, ex, ey, ew, entryH, 6, Ui.fade(0x1CE24BFF, a * ss));
-				Ui.gradientH(g, ex + 3, ey, ex + ew - 3, ey + entryH, Ui.fade(0x38E24BFF, a * ss), Ui.fade(0x007C5CFF, 0f));
-				Ui.glow(g, ex + 1, ey + entryH / 2, 26, Ui.fade(0xB0E24BFF, a * ss));
-				Ui.round(g, ex, ey + 5, 2, entryH - 10, 1, Ui.fade(Ui.ACCENT, a * ss));
+				Ui.round(g, ex, ey, ew, entryH, 6, Ui.fade(0x268F5BFF, a * ss));
+				Ui.gradientH(g, ex + 3, ey, ex + ew - 3, ey + entryH, Ui.fade(0x24E24FE0, a * ss), Ui.fade(0x00E24FE0, 0f));
+				Ui.outline(g, ex, ey, ew, entryH, 6, Ui.fade(0x38F0A0FF, a * ss));
+				Ui.glow(g, ex - 1, ey + entryH / 2, 20, Ui.fade(0xA0E24FE0, a * ss));
+				Ui.round(g, ex - 1, ey + 4, 2, entryH - 8, 1, Ui.fade(Ui.ACCENT, a * ss));
 			}
 			if (hs > 0.01f) {
-				Ui.round(g, ex, ey, ew, entryH, 6, Ui.fade(0x12FFFFFF, a * hs * (1f - ss)));
+				Ui.round(g, ex, ey, ew, entryH, 6, Ui.fade(0x0EFFFFFF, a * hs * (1f - ss)));
 			}
 			if (a > 0.5f) {
 				int iy = ey + (entryH - 16) / 2;
@@ -456,7 +437,7 @@ public final class CpvpScreen extends Screen {
 			float onT = anim(m.id + "#on", on ? 1f : 0f, 12f);
 			int dy = ey + entryH / 2 - 3;
 			if (onT > 0.01f) {
-				Ui.glow(g, dotX + 3, dy + 3, 18, Ui.fade(0xA0E24BFF, a * onT));
+				Ui.glow(g, dotX + 3, dy + 3, 16, Ui.fade(0x903EE08F, a * onT));
 			}
 			Ui.circle(g, dotX, dy, 6, Ui.fade(Ui.lerp(OFF_DOT, ON_DOT, onT), a));
 
@@ -542,7 +523,8 @@ public final class CpvpScreen extends Screen {
 		int y = viewTop + 1 - Math.round(scroll);
 		y += Ui.wrapped(g, this.font, m.description(), cx, y, cw, Ui.fade(Ui.TEXT_2, pa), Integer.MAX_VALUE);
 		int sepY = y + 5;
-		Ui.gradientH(g, cx, sepY, cx + cw, sepY + 1, Ui.fade(0x30FFFFFF, pa), Ui.fade(0x00FFFFFF, 0f));
+		Ui.gradientH(g, cx, sepY, cx + cw / 3, sepY + 1, Ui.fade(0x90E24FE0, pa), Ui.fade(0x24FFFFFF, pa));
+		Ui.gradientH(g, cx + cw / 3, sepY, cx + cw, sepY + 1, Ui.fade(0x24FFFFFF, pa), Ui.fade(0x00FFFFFF, 0f));
 		y = sepY + 7;
 		rowsTop = y + Math.round(scroll);
 		float sa = pa * (on ? 1f : 0.55f);
@@ -591,7 +573,8 @@ public final class CpvpScreen extends Screen {
 			int h = lines == 1 ? 20 : 10 + lines * 10;
 			boolean hov = inView && in(mx, my, x - 4, y, w + 8, h);
 			float hs = hover(s, hov);
-			Ui.round(g, x - 4, y, w + 8, h, 6, Ui.fade(0x10FFFFFF, a * hs));
+			Ui.round(g, x - 4, y, w + 8, h, 6, Ui.fade(0x0CFFFFFF, a * hs));
+			Ui.outline(g, x - 4, y, w + 8, h, 6, Ui.fade(0x14FFFFFF, a * hs));
 			Ui.wrapped(g, this.font, s.label(), x, y + (h - lines * 10 + 2) / 2, labelW, Ui.fade(Ui.TEXT, a), 3);
 			drawSwitch(g, x + w - 26, y + (h - 12) / 2, 26, 12, t.getter.get(), s, a, hov);
 			addHit(x - 4, y, w + 8, h, () -> t.setter.set(!t.getter.get()), null);
@@ -608,20 +591,21 @@ public final class CpvpScreen extends Screen {
 			boolean hov = inView && in(mx, my, x - 4, y, w + 8, h);
 			boolean active = dragging == sl;
 			float hs = hover(s, hov || active);
-			Ui.round(g, x - 4, y, w + 8, h, 6, Ui.fade(0x10FFFFFF, a * hs));
+			Ui.round(g, x - 4, y, w + 8, h, 6, Ui.fade(0x0CFFFFFF, a * hs));
+			Ui.outline(g, x - 4, y, w + 8, h, 6, Ui.fade(0x14FFFFFF, a * hs));
 			Ui.wrapped(g, this.font, s.label(), x, y + 3, labelW, Ui.fade(Ui.TEXT, a), 2);
 			Ui.textRight(g, this.font, value, x + w, y + 3, Ui.fade(Ui.lerp(Ui.TEXT_2, Ui.ACCENT, 0.6f + 0.4f * hs), a));
 
 			int ty = y + 17 + extra;
 			float f = anim(s.key + "#fill", sl.fraction(), active ? 40f : 18f);
 			int fillW = Math.round(f * w);
-			Ui.round(g, x, ty, w, 4, 2, Ui.fade(0x24FFFFFF, a));
+			Ui.round(g, x, ty, w, 4, 2, Ui.fade(0x1CFFFFFF, a));
 			if (fillW > 0) {
 				Ui.pill(g, x, ty, Math.max(4, fillW), 4, Ui.fade(Ui.ACCENT_2, a), Ui.fade(Ui.ACCENT, a));
 			}
 			int knob = 10;
 			int kx = x + fillW - knob / 2;
-			Ui.glow(g, kx + knob / 2, ty + 2, 28, Ui.fade(0x90E24BFF, a * (0.35f + 0.65f * hs)));
+			Ui.glow(g, kx + knob / 2, ty + 2, 28, Ui.fade(0x90E24FE0, a * (0.35f + 0.65f * hs)));
 			Ui.circle(g, kx, ty + 2 - knob / 2, knob, Ui.fade(0xFFFFFFFF, a));
 			addHit(x - 4, y + 9 + extra, w + 8, 18, null, sl);
 			return h + 2;
@@ -661,8 +645,8 @@ public final class CpvpScreen extends Screen {
 			int bw = this.font.width(label) + 22;
 			boolean hov = inView && in(mx, my, x, y + 2, bw, 18);
 			float hs = hover(s, hov);
-			Ui.round(g, x, y + 2, bw, 18, 6, Ui.fade(Ui.lerp(0x1AFFFFFF, 0x38E24BFF, hs), a));
-			Ui.outline(g, x, y + 2, bw, 18, 6, Ui.fade(Ui.lerp(0x24FFFFFF, 0x80E24BFF, hs), a));
+			Ui.round(g, x, y + 2, bw, 18, 5, Ui.fade(Ui.lerp(0x10FFFFFF, 0x30E24FE0, hs), a));
+			Ui.outline(g, x, y + 2, bw, 18, 5, Ui.fade(Ui.lerp(0x22FFFFFF, 0x80F0A0FF, hs), a));
 			Ui.textCentered(g, this.font, label, x + bw / 2, y + 7, Ui.fade(Ui.TEXT, a));
 			addHit(x, y + 2, bw, 18, b.action, null);
 			return h + 2;
@@ -671,8 +655,9 @@ public final class CpvpScreen extends Screen {
 			Component text = info.text();
 			int textH = Ui.wrappedHeight(this.font, text, w - 18, Integer.MAX_VALUE);
 			int h = textH + 12;
-			Ui.round(g, x, y + 2, w, h, 6, Ui.fade(0x147C5CFF, a));
-			Ui.round(g, x, y + 2, 2, h, 1, Ui.fade(Ui.ACCENT_2, a));
+			Ui.round(g, x, y + 2, w, h, 6, Ui.fade(0x103FE0FF, a));
+			Ui.outline(g, x, y + 2, w, h, 6, Ui.fade(0x283FE0FF, a));
+			Ui.round(g, x, y + 5, 2, h - 6, 1, Ui.fade(Ui.ACCENT_3, a));
 			Ui.wrapped(g, this.font, text, x + 10, y + 8, w - 18, Ui.fade(Ui.TEXT_2, a), Integer.MAX_VALUE);
 			return h + 8;
 		}
@@ -693,10 +678,10 @@ public final class CpvpScreen extends Screen {
 		float t = anim(key + "#switch", on ? 1f : 0f, 15f);
 		float hs = hover(key + "#swhover", hovered);
 		if (t < 1f) {
-			Ui.round(g, x, y, w, h, h / 2, Ui.fade(Ui.lerp(0xFF2A2440, 0xFF352E50, hs), a));
+			Ui.round(g, x, y, w, h, h / 2, Ui.fade(Ui.lerp(0xFF221D33, 0xFF2D2742, hs), a));
 		}
 		if (t > 0f) {
-			Ui.glow(g, x + w / 2, y + h / 2, w + 18, Ui.fade(0x70E24BFF, a * t * (0.5f + 0.5f * hs)));
+			Ui.glow(g, x + w / 2, y + h / 2, w + 18, Ui.fade(0x70E24FE0, a * t * (0.5f + 0.5f * hs)));
 			Ui.pill(g, x, y, w, h, Ui.fade(Ui.ACCENT_2, a * t), Ui.fade(Ui.ACCENT, a * t));
 		}
 		int k = h - 4;
@@ -706,7 +691,10 @@ public final class CpvpScreen extends Screen {
 
 	private void drawFooter(GuiGraphicsExtractor g, int mx, int my, float a) {
 		int fy = wy + wh - FOOTER_H;
-		Ui.rect(g, wx + 12, fy, ww - 24, 1, Ui.fade(0x12FFFFFF, a));
+		Ui.rect(g, wx + 1, fy, ww - 2, 1, Ui.fade(0x12FFFFFF, a));
+		g.enableScissor(wx, fy + 1, wx + ww, wy + wh);
+		Ui.round(g, wx, fy - 2 * RADIUS, ww, FOOTER_H + 2 * RADIUS, RADIUS, Ui.fade(0x40000000, a));
+		g.disableScissor();
 
 		// "Done" button
 		Component done = Component.translatable("cpvpessentials.button.done");
@@ -715,8 +703,13 @@ public final class CpvpScreen extends Screen {
 		int dx = wx + ww - 12 - dw;
 		int dy = fy + (FOOTER_H - dh) / 2;
 		float hd = hover("done", in(mx, my, dx, dy, dw, dh));
-		Ui.glow(g, dx + dw / 2, dy + dh / 2, dw + 30, Ui.fade(0x80E24BFF, a * (0.3f + 0.7f * hd)));
-		Ui.pill(g, dx, dy, dw, dh, Ui.fade(Ui.lerp(Ui.ACCENT_2, 0xFF9277FF, hd), a), Ui.fade(Ui.lerp(Ui.ACCENT, 0xFFF07BFF, hd), a));
+		Ui.glow(g, dx + dw / 2, dy + dh / 2, dw + 30, Ui.fade(0x80E24FE0, a * (0.3f + 0.7f * hd)));
+		int left = Ui.fade(Ui.lerp(Ui.ACCENT_2, 0xFFA27BFF, hd), a);
+		int right = Ui.fade(Ui.lerp(Ui.ACCENT, 0xFFF07BEF, hd), a);
+		Ui.round(g, dx, dy, 10, dh, 5, left);
+		Ui.round(g, dx + dw - 10, dy, 10, dh, 5, right);
+		Ui.gradientH(g, dx + 5, dy, dx + dw - 5, dy + dh, left, right);
+		Ui.rect(g, dx + 5, dy, dw - 10, 1, Ui.fade(0x40FFFFFF, a));
 		Ui.textCentered(g, this.font, done.copy().withStyle(s -> s.withBold(true)), dx + dw / 2, dy + 5, Ui.fade(0xFFFFFFFF, a));
 		hits.add(new Hit(dx, dy, dw, dh, this::onClose, null));
 
@@ -725,8 +718,8 @@ public final class CpvpScreen extends Screen {
 		int rw = this.font.width(reset) + 20;
 		int rx = dx - 8 - rw;
 		float hr = hover("reset", in(mx, my, rx, dy, rw, dh));
-		Ui.round(g, rx, dy, rw, dh, dh / 2, Ui.fade(Ui.lerp(0x14FFFFFF, 0x2AFFFFFF, hr), a));
-		Ui.outline(g, rx, dy, rw, dh, dh / 2, Ui.fade(0x1CFFFFFF, a));
+		Ui.round(g, rx, dy, rw, dh, 5, Ui.fade(Ui.lerp(0x0EFFFFFF, 0x22FFFFFF, hr), a));
+		Ui.outline(g, rx, dy, rw, dh, 5, Ui.fade(0x1EFFFFFF, a));
 		Ui.textCentered(g, this.font, reset, rx + rw / 2, dy + 5, Ui.fade(Ui.lerp(Ui.TEXT_2, Ui.TEXT, hr), a));
 		hits.add(new Hit(rx, dy, rw, dh, this::resetModule, null));
 

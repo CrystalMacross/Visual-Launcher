@@ -22,12 +22,12 @@ final class Ui {
 	static final Identifier GLOW = CpvpEssentials.id("textures/gui/glow.png");
 
 	// Palette (ARGB). Accent colours are taken from the end crystal: pink core, violet glass, a hint of cyan.
-	static final int ACCENT = 0xFFE24BFF;
-	static final int ACCENT_2 = 0xFF7C5CFF;
-	static final int ACCENT_3 = 0xFF39D5FF;
+	static final int ACCENT = 0xFFE24FE0;
+	static final int ACCENT_2 = 0xFF8F5BFF;
+	static final int ACCENT_3 = 0xFF3FE0FF;
 	static final int TEXT = 0xFFF5F2FF;
-	static final int TEXT_2 = 0xFFB4AECB;
-	static final int TEXT_3 = 0xFF7D7792;
+	static final int TEXT_2 = 0xFFB3ACC8;
+	static final int TEXT_3 = 0xFF767090;
 
 	private Ui() {
 	}
