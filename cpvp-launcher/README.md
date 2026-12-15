@@ -160,3 +160,6 @@ bzw. `~/.local/share/cpvp-launcher` (Linux) – ein Ordner, also restlos löschb
 
 MIT – siehe [LICENSE](LICENSE). Minecraft ist eine Marke von Mojang Studios; dieser Launcher ist kein
 offizielles Minecraft-Produkt und nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.
+
+Die Pixel-Schrift der Überschriften ist [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) unter der SIL Open
+Font License 1.1 (`ui/fonts/PixelifySans-OFL.txt`). Sie liegt im Launcher selbst und wird nicht aus dem Netz geladen.

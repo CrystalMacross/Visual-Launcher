@@ -1,4 +1,4 @@
-// Boot, navigation, sidebar and the events coming from the launcher core.
+// Boot, navigation, top bar and the events coming from the launcher core.
 
 import { call, on, appWindow } from './api.js';
 import { Background } from './bg.js';
@@ -71,7 +71,7 @@ function drawNav() {
   chip.hidden = !runningNames.length;
   clear(chip);
   chip.title = runningNames.length ? t('running.one', { name: runningNames.join(', ') }) : '';
-  if (runningNames.length) chip.append(h('span.dot'), h('span', t('running.short')));
+  if (runningNames.length) chip.append(h('span.dot'), h('span.long', t('running.one', { name: runningNames.join(', ') })), h('span.short', t('running.short')));
 }
 
 async function drawAccount() {

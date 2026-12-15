@@ -14,8 +14,18 @@
   <div id="bg-glow" aria-hidden="true"></div>
   <div id="bg-grain" aria-hidden="true"></div>
 
-  <header id="titlebar" data-tauri-drag-region>
+  <header id="topbar" data-tauri-drag-region>
+    <div class="brand" data-tauri-drag-region>
+      <img class="brand-logo" src="img/logo.png" alt="">
+      <div class="brand-text" data-tauri-drag-region>
+        <span class="brand-name">CPVP</span>
+        <span class="brand-sub">LAUNCHER</span>
+      </div>
+    </div>
+    <nav id="nav"></nav>
     <div class="tb-title" data-tauri-drag-region></div>
+    <div id="running-chip" hidden></div>
+    <button id="account-card" class="account-card"></button>
     <div class="tb-buttons">
       <button class="tb-btn" id="tb-min" aria-label="Minimieren"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
       <button class="tb-btn" id="tb-max" aria-label="Maximieren"><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1"/></svg></button>
@@ -23,25 +33,9 @@
     </div>
   </header>
 
-  <div id="shell">
-    <aside id="sidebar">
-      <div class="brand" data-tauri-drag-region>
-        <img class="brand-logo" src="img/logo.png" alt="">
-        <div class="brand-text" data-tauri-drag-region>
-          <span class="brand-name">CPVP</span>
-          <span class="brand-sub">LAUNCHER</span>
-        </div>
-      </div>
-      <nav id="nav"></nav>
-      <div class="sidebar-bottom">
-        <div id="running-chip" hidden></div>
-        <button id="account-card" class="account-card"></button>
-      </div>
-    </aside>
-    <main id="main">
-      <div id="view"></div>
-    </main>
-  </div>
+  <main id="main">
+    <div id="view"></div>
+  </main>
 
   <div id="dropzone" hidden>
     <div class="dropzone-inner">
