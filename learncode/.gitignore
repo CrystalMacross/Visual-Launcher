@@ -1,0 +1,5 @@
+node_modules
+dist
+public/pyodide
+*.log
+.e2e-tmp

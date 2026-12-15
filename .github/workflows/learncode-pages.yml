@@ -1,0 +1,56 @@
+name: Deploy LearnCode
+
+# Startet nur manuell (Actions → Deploy LearnCode → Run workflow).
+# Einmalig nötig: Settings → Pages → Source: "GitHub Actions".
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: learncode-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: learncode
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: learncode/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check lesson content
+        run: npm run test:inhalt
+
+      - name: Build
+        run: npm run build
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: learncode/dist
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

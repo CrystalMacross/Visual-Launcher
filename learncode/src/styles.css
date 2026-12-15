@@ -1,0 +1,353 @@
+/* ───────── Farben ───────── */
+:root {
+  --bg: #f5f6fb;
+  --surface: #ffffff;
+  --text: #1a1f2e;
+  --muted: #586177;
+  --border: #e1e5f0;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-text: #ffffff;
+  --ok: #15803d;
+  --ok-bg: #e7f6ec;
+  --bad: #b91c1c;
+  --bad-bg: #fdecec;
+  --warn-bg: #fff6df;
+  --warn: #8a5a00;
+  --shadow: 0 1px 2px rgba(20, 25, 50, 0.06), 0 6px 20px rgba(20, 25, 50, 0.06);
+
+  --code-bg: #f1f3fa;
+  --code-fg: #1f2433;
+  --code-gutter: #9aa2b6;
+  --code-line: #e7eaf5;
+  --code-sel: #cdd6ff;
+  --syn-keyword: #7a3ee0;
+  --syn-string: #137a3f;
+  --syn-number: #c2410c;
+  --syn-comment: #7f889c;
+  --syn-function: #1d4fd7;
+  --syn-type: #0b7285;
+  --syn-prop: #9a5b00;
+  --syn-punct: #5a6479;
+
+  --mono: ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --akzent: var(--primary);
+  --akzent-text: #fff;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0e1120;
+  --surface: #161a2e;
+  --text: #e8ebf5;
+  --muted: #9ba5bd;
+  --border: #272d4a;
+  --primary: #8b93ff;
+  --primary-hover: #a3a9ff;
+  --primary-text: #0e1120;
+  --ok: #6ee7a0;
+  --ok-bg: #12301f;
+  --bad: #ff8d8d;
+  --bad-bg: #3a1a22;
+  --warn-bg: #3a2e12;
+  --warn: #f5c76b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+
+  --code-bg: #0b0e1b;
+  --code-fg: #d9def0;
+  --code-gutter: #5d6788;
+  --code-line: #141932;
+  --code-sel: #2c366b;
+  --syn-keyword: #c3a6ff;
+  --syn-string: #8be9a8;
+  --syn-number: #ffb784;
+  --syn-comment: #6c7699;
+  --syn-function: #82b6ff;
+  --syn-type: #6fe3f2;
+  --syn-prop: #f5cf72;
+  --syn-punct: #8e98b8;
+  color-scheme: dark;
+}
+
+/* ───────── Grundlagen ───────── */
+* {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  line-height: 1.6;
+  font-size: 16px;
+}
+h1, h2, h3 {
+  line-height: 1.25;
+  margin: 0 0 0.5em;
+}
+h1 { font-size: clamp(1.6rem, 3vw + 1rem, 2.4rem); }
+h2 { font-size: 1.25rem; }
+p { margin: 0 0 0.9em; }
+a { color: var(--primary); }
+/* Keine Ligaturen: Lernende müssen genau sehen, welche Zeichen im Code stehen (=== nicht als ≡, -> nicht als →). */
+code, pre, .cm-editor, .cm-content, .cm-line {
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
+}
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: var(--code-bg);
+  padding: 0.1em 0.4em;
+  border-radius: 5px;
+}
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Kursfarbe in gut lesbarer Form (für Schrift und Balken): mischt die Kursfarbe mit der Textfarbe. */
+.seite, .kurs-karte {
+  --akzent-lesbar: color-mix(in srgb, var(--akzent) var(--akzent-anteil, 70%), var(--text));
+}
+
+/* ───────── Kopf & Fuß ───────── */
+.kopf {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px clamp(14px, 3vw, 28px);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--text);
+  text-decoration: none;
+  letter-spacing: -0.01em;
+}
+.logo-zeichen {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--primary-text);
+  font-family: var(--mono);
+  font-size: 0.85rem;
+}
+.theme-knopf {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+  font-size: 1.1rem;
+}
+.fuss {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 28px 16px 36px;
+}
+
+/* ───────── Seiten ───────── */
+.seite { max-width: 1120px; margin: 0 auto; padding: clamp(16px, 3vw, 32px); }
+.seite.schmal { max-width: 760px; }
+.seite.breit { max-width: 1320px; }
+.klein { font-size: 0.85rem; color: var(--muted); }
+
+.hero { text-align: center; padding: 20px 0 28px; max-width: 760px; margin: 0 auto; }
+.hero p { color: var(--muted); font-size: 1.1rem; }
+
+.kurs-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
+.kurs-karte {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  color: var(--text);
+  border-top: 5px solid var(--akzent);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.kurs-karte:hover { transform: translateY(-3px); }
+.kurs-karte h2 { margin: 10px 0 4px; font-size: 1.35rem; }
+.kurs-karte p { color: var(--muted); flex: 1; font-size: 0.95rem; }
+.karte-fuss { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.abzeichen {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--akzent);
+  color: var(--akzent-text);
+  font-weight: 800;
+  font-family: var(--mono);
+  font-size: 1rem;
+}
+.abzeichen.gross { width: 64px; height: 64px; font-size: 1.3rem; border-radius: 16px; flex: none; }
+.zuruecksetzen { text-align: center; margin-top: 32px; }
+.link-knopf { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
+
+/* Fortschrittsbalken */
+.balken { height: 8px; border-radius: 99px; background: var(--border); overflow: hidden; min-width: 80px; flex: 1; }
+.balken-fuellung { height: 100%; background: var(--akzent-lesbar); border-radius: 99px; transition: width 0.3s ease; }
+
+/* Kursseite */
+.zurueck { display: inline-block; margin-bottom: 14px; text-decoration: none; color: var(--muted); }
+.kurs-kopf { display: flex; gap: 18px; align-items: center; margin-bottom: 16px; }
+.kurs-kopf h1 { margin-bottom: 4px; }
+.kurs-kopf p { margin: 0; color: var(--muted); }
+.kurs-fortschritt {
+  display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 24px;
+}
+.kurs-fortschritt .balken { flex: 1 1 160px; }
+.kapitel h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 22px 0 8px; }
+.lektionsliste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lektionsliste a {
+  display: flex; gap: 14px; align-items: center; padding: 12px 16px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none; font-weight: 600;
+}
+.lektionsliste a:hover { border-color: var(--akzent); }
+.lektionsliste .nr {
+  display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--code-bg); color: var(--muted); font-size: 0.9rem; flex: none;
+}
+.lektionsliste a.erledigt .nr { background: var(--ok-bg); color: var(--ok); }
+
+/* ───────── Buttons ───────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 16px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); cursor: pointer; text-decoration: none; font-weight: 600; font-size: 0.95rem;
+  transition: border-color 0.12s, transform 0.05s;
+}
+.btn:hover:not(:disabled) { border-color: var(--primary); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+.btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+.btn-ghost { background: transparent; }
+.knopfreihe { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+
+/* ───────── Lektion ───────── */
+.krumen { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 14px; font-size: 0.9rem; color: var(--muted); }
+.krumen a { color: var(--muted); }
+.krumen-fortschritt { margin-left: auto; display: flex; align-items: center; gap: 10px; min-width: 200px; }
+@media (max-width: 640px) {
+  .krumen-fortschritt { flex: 1 1 100%; margin-left: 0; min-width: 0; }
+}
+.lektion { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (min-width: 1000px) {
+  .lektion { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .aufgabe { position: sticky; top: 72px; max-height: calc(100vh - 88px); overflow: auto; }
+}
+.karte { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: clamp(16px, 2.5vw, 26px); box-shadow: var(--shadow); }
+.ueberschrift-klein { margin: 0 0 4px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--akzent-lesbar); font-weight: 700; }
+.intro { color: var(--muted); font-size: 1.02rem; }
+.haken { color: var(--ok); }
+.lernen h2, .aufgabe h2 { display: flex; align-items: center; gap: 10px; margin-top: 1.4em; }
+.aufgabe h2 { margin-top: 0; }
+.schritt {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--akzent); color: var(--akzent-text); font-size: 0.9rem; flex: none;
+}
+.label { margin: 14px 0 6px; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+.mini { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 14px 0 6px; }
+.aufgabentext { font-size: 1.02rem; }
+
+/* Code */
+.codeview, .editor { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--code-bg); }
+.editor .cm-editor { min-height: 190px; max-height: 480px; }
+.codeview .cm-editor { max-height: 520px; }
+.cm-editor .cm-scroller { max-height: inherit; }
+
+/* Markierte Zeilen im Beispiel */
+/* Der Balken links ist ein innerer Schatten (kein Rand), damit markierte Zeilen nicht nach rechts rutschen. */
+.cm-line.cm-expl { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--akzent) 55%, transparent); cursor: pointer; position: relative; }
+.cm-line.cm-expl-aktiv { background: color-mix(in srgb, var(--akzent) 24%, transparent); box-shadow: inset 3px 0 0 var(--akzent); }
+.cm-line.cm-expl-start::after {
+  content: attr(data-n);
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--akzent); color: var(--akzent-text); font: 700 11px/1 system-ui, sans-serif;
+}
+
+/* Erklärungen */
+.erklaerungen { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.erklaerungen button {
+  width: 100%; text-align: left; display: flex; gap: 12px; align-items: flex-start; cursor: pointer;
+  padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border); background: transparent; color: var(--text);
+}
+.erklaerungen button:hover { border-color: var(--akzent); }
+.erklaerungen li.aktiv button { background: color-mix(in srgb, var(--akzent) 14%, transparent); border-color: var(--akzent); }
+.nummer {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; flex: none; margin-top: 1px;
+  background: var(--akzent); color: var(--akzent-text); font-size: 0.8rem; font-weight: 700;
+}
+.zeilen { display: block; font-size: 0.75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* Ausgabe */
+.ausgabe {
+  margin-top: 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--code-bg);
+  padding: 12px 14px; font-family: var(--mono); font-size: 0.9rem; min-height: 54px;
+}
+.ausgabe.leer { color: var(--muted); font-family: inherit; font-size: 0.9rem; }
+.ausgabe.laedt { display: flex; align-items: center; gap: 10px; color: var(--muted); font-family: inherit; }
+.ausgabe pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); }
+.ausgabe .leer { margin: 0; color: var(--muted); font-family: inherit; }
+.aus-warn { color: var(--warn); margin-top: 6px !important; }
+.fehler { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--bad-bg); color: var(--bad); font-family: system-ui, sans-serif; }
+.fehler .erklaerung { margin: 6px 0; color: var(--text); }
+.fehler-text { font-size: 0.82rem; max-height: 220px; overflow: auto; color: var(--bad); }
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--primary); animation: dreh 0.8s linear infinite; }
+@keyframes dreh { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+.vorschau { width: 100%; height: 240px; border: 1px solid var(--border); border-radius: 12px; background: #fff; display: block; }
+
+/* Ziele */
+.ziele { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }
+.ziel { display: flex; gap: 10px; align-items: flex-start; font-size: 0.95rem; }
+.ziel-marke {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; flex: none; margin-top: 1px;
+  background: var(--code-bg); color: var(--muted); font-size: 0.8rem; font-weight: 700;
+}
+.ziel.ok .ziel-marke { background: var(--ok-bg); color: var(--ok); }
+.ziel.fehl .ziel-marke { background: var(--bad-bg); color: var(--bad); }
+.hinweis { margin: 2px 0 0; font-size: 0.88rem; color: var(--bad); }
+
+.tipps { margin: 12px 0; padding: 10px 14px 10px 34px; border-radius: 12px; background: var(--warn-bg); color: var(--text); }
+.tipps li + li { margin-top: 4px; }
+
+.rueckmeldung:empty { display: none; }
+.rueckmeldung { margin-top: 14px; padding: 12px 14px; border-radius: 12px; }
+.rueckmeldung p { margin: 0 0 8px; }
+.rueckmeldung p:last-child { margin: 0; }
+.rueckmeldung.ok { background: var(--ok-bg); color: var(--ok); }
+.rueckmeldung.ok p { color: var(--text); }
+.rueckmeldung.fail, .rueckmeldung.error { background: var(--warn-bg); }
+
+.loesung { margin-top: 16px; border: 1px dashed var(--border); border-radius: 12px; padding: 8px 14px; }
+.loesung summary { cursor: pointer; color: var(--muted); font-weight: 600; padding: 4px 0; }
+.loesung[open] summary { margin-bottom: 8px; }
+
+.lektions-nav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
