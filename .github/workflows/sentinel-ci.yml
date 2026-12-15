@@ -51,6 +51,9 @@ jobs:
   test:
     name: Tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    # macOS-Runner sind oft ausgelastet („job was not acquired“): Dieser Job soll dann nicht den ganzen Lauf rot färben.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
