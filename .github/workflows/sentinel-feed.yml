@@ -1,0 +1,160 @@
+name: Sentinel Signatur-Feed
+
+# Baut und signiert täglich das Update-Paket für Sentinel und veröffentlicht es im Zweig `signatures`
+# (Clients laden es von https://raw.githubusercontent.com/<Besitzer>/<Repo>/signatures).
+#
+# Voraussetzung (einmalig, siehe sentinel/feed/README.md):
+#   * Secret SENTINEL_SIGNING_KEY  – geheimer Signierschlüssel (Ausgabe von `sentinel-cli pack keygen`)
+#   * optional Secret ABUSECH_AUTH_KEY – kostenloser API-Schlüssel von abuse.ch für die MalwareBazaar-Liste
+# Ohne SENTINEL_SIGNING_KEY tut der Workflow nichts. Geplante Läufe starten nur vom Standardzweig aus.
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Nur bauen und prüfen, nichts veröffentlichen'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sentinel-feed
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Paket bauen, signieren, veröffentlichen
+    runs-on: ubuntu-latest
+    steps:
+      - name: Signierschlüssel vorhanden?
+        id: key
+        env:
+          KEY: ${{ secrets.SENTINEL_SIGNING_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Nichts veröffentlicht::Das Secret SENTINEL_SIGNING_KEY ist nicht gesetzt (Anleitung: sentinel/feed/README.md)."
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.present == 'true'
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.key.outputs.present == 'true'
+      - uses: Swatinem/rust-cache@v2
+        if: steps.key.outputs.present == 'true'
+        with:
+          workspaces: sentinel
+
+      - name: sentinel-cli bauen
+        if: steps.key.outputs.present == 'true'
+        working-directory: sentinel
+        run: cargo build --release -p sentinel-cli
+
+      - name: Bisher veröffentlichten Stand holen
+        if: steps.key.outputs.present == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          if git fetch --depth=1 origin signatures; then
+            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/out"
+            echo "Vorhandenen Stand übernommen:"; ls -la "$RUNNER_TEMP/out"
+          else
+            echo "Der Zweig „signatures“ existiert noch nicht – es wird ein neuer angelegt."
+          fi
+
+      - name: Eingabe zusammenstellen (Regeln, Tageslisten)
+        if: steps.key.outputs.present == 'true'
+        env:
+          ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
+          SENTINEL_DATA_DIR: ${{ runner.temp }}/feed-data
+        run: |
+          cli="$PWD/sentinel/target/release/sentinel-cli"
+          in="$RUNNER_TEMP/pack-in"
+          out="$RUNNER_TEMP/out"
+          mkdir -p "$in" "$out/chunks"
+
+          # 1) Kuratierte Regeln aus dem Repository
+          cp sentinel/feed/rules/*.json "$in"/ 2>/dev/null || echo "Keine eigenen Regeln in sentinel/feed/rules."
+
+          # 2) Frühere Tageslisten (roh, liegen im Zweig unter chunks/)
+          cp "$out"/chunks/*.hashes "$in"/ 2>/dev/null || true
+
+          # 3) Heutige MalwareBazaar-Liste – dieselbe Engine-Logik wie beim Anwender (TLS, ZIP/gzip, Größenlimits)
+          "$cli" feed add --preset malwarebazaar
+          if [ -n "$ABUSECH_AUTH_KEY" ]; then
+            printf '%s\n' "$ABUSECH_AUTH_KEY" | "$cli" feed key malwarebazaar
+          fi
+          if "$cli" feed fetch --force; then
+            sed '1s/.*/# name: MalwareBazaar/' "$SENTINEL_DATA_DIR/feed/external/malwarebazaar.hashes" > "$in/hashes-$(date -u +%Y%m%d).hashes"
+          else
+            echo "::warning title=MalwareBazaar::Die Liste konnte nicht geladen werden (API-Schlüssel nötig?). Es werden nur vorhandene Listen und Regeln veröffentlicht."
+          fi
+
+          # 4) Nur die neuesten 14 Tageslisten behalten
+          ls -1 "$in"/hashes-*.hashes 2>/dev/null | sort | head -n -14 | xargs -r rm -v
+          rm -f "$out"/chunks/*
+          cp "$in"/hashes-*.hashes "$out"/chunks/ 2>/dev/null || true
+
+          if ! ls "$in"/*.json "$in"/*.hashes >/dev/null 2>&1; then
+            echo "::error title=Nichts zu veröffentlichen::Weder Regeln noch Listen vorhanden."
+            exit 1
+          fi
+          ls -la "$in"
+
+      - name: Paket bauen und signieren
+        if: steps.key.outputs.present == 'true'
+        env:
+          SENTINEL_SIGNING_KEY: ${{ secrets.SENTINEL_SIGNING_KEY }}
+        run: |
+          cli="$PWD/sentinel/target/release/sentinel-cli"
+          "$cli" pack build --input "$RUNNER_TEMP/pack-in" --out "$RUNNER_TEMP/out" --min-engine 0.1.0 --valid-days 14 \
+            --notes "Automatisch gebaut am $(date -u +'%Y-%m-%d %H:%M') UTC"
+
+      - name: Paket wie ein Client prüfen
+        if: steps.key.outputs.present == 'true'
+        env:
+          SENTINEL_SIGNING_KEY: ${{ secrets.SENTINEL_SIGNING_KEY }}
+        run: |
+          cli="$PWD/sentinel/target/release/sentinel-cli"
+          pub="$("$cli" pack pubkey 2>"$RUNNER_TEMP/keyid.txt")"
+          "$cli" pack verify "$RUNNER_TEMP/out" --key "$pub"
+          {
+            echo "### Sentinel-Signaturpaket"
+            echo
+            echo "* Öffentlicher Schlüssel (Clients vertrauen mit \`sentinel-cli update trust\`): \`$pub\`"
+            echo "* $(cat "$RUNNER_TEMP/keyid.txt")"
+            echo "* Quelle für Clients: \`https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/signatures\`"
+            echo
+            echo '```text'
+            ls -la "$RUNNER_TEMP/out"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Veröffentlichen (Zweig „signatures“)
+        if: steps.key.outputs.present == 'true' && inputs.dry_run != true
+        run: |
+          pub="$RUNNER_TEMP/publish"
+          rm -rf "$pub" && mkdir -p "$pub"
+          cp -r "$RUNNER_TEMP/out"/. "$pub"/
+          cat > "$pub/README.md" <<'EOF'
+          # Sentinel-Signaturen
+
+          Dieser Zweig wird automatisch vom Workflow „Sentinel Signatur-Feed“ erzeugt und enthält nur Daten
+          (signiertes Update-Paket, `manifest.json` + `manifest.sig`). Nicht von Hand ändern.
+          EOF
+          sed -i 's/^          //' "$pub/README.md"
+          cd "$pub"
+          git init -q -b signatures
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Signaturen $(date -u +%F)"
+          cd "$GITHUB_WORKSPACE"
+          # Der Zweig besteht absichtlich nur aus dem jeweils neuesten Stand (keine wachsende Historie).
+          git fetch "$pub" +signatures:refs/heads/signatures-neu
+          git push --force origin refs/heads/signatures-neu:refs/heads/signatures

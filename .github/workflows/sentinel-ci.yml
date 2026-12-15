@@ -113,6 +113,30 @@ jobs:
           .\target\release\sentinel-cli.exe --data-dir (Join-Path $env:RUNNER_TEMP "sentinel-data") scan $dir -v
           if ($LASTEXITCODE -ne 1) { throw "Erwartet: ein Fund (Exit-Code 1), erhalten: $LASTEXITCODE" }
           $summary += "", "Selbsttest: Testdatei wurde erkannt (Exit-Code 1) ✔"
+          # Update-Kette der echten Windows-Programme: Schlüssel → Paket → Vertrauen → Installation → Fund
+          $cli = ".\target\release\sentinel-cli.exe"
+          function Invoke-Cli([string[]]$CliArgs) {
+            & $cli @CliArgs
+            if ($LASTEXITCODE -ne 0) { throw "sentinel-cli $($CliArgs -join ' ') schlug fehl ($LASTEXITCODE)" }
+          }
+          $work = Join-Path $env:RUNNER_TEMP "sentinel-update-test"
+          Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force (Join-Path $work "in") | Out-Null
+          $probe = Join-Path $work "probe.bin"
+          Set-Content -Path $probe -Value "Sentinel-Testprobe, harmlos" -Encoding ascii
+          $probeHash = ((& $cli hash $probe) -split "\s+")[0]
+          Set-Content -Path (Join-Path $work "in\hashes-test.hashes") -Value @("# name: Test.Update.Probe", $probeHash) -Encoding ascii
+          $key = Join-Path $work "signing.key"
+          Invoke-Cli @("pack", "keygen", "--out", $key)
+          $pub = ((& $cli pack pubkey $key 2>$null) | Select-Object -First 1).Trim()
+          Invoke-Cli @("pack", "build", "--key", $key, "--input", (Join-Path $work "in"), "--out", (Join-Path $work "out"))
+          Invoke-Cli @("pack", "verify", (Join-Path $work "out"), "--key", $pub)
+          $data = Join-Path $work "data"
+          Invoke-Cli @("--data-dir", $data, "update", "trust", $pub, "--label", "CI")
+          Invoke-Cli @("--data-dir", $data, "update", "--url", (Join-Path $work "out"))
+          & $cli --data-dir $data scan $probe
+          if ($LASTEXITCODE -ne 1) { throw "Erwartet: Fund aus dem signierten Paket (Exit-Code 1), erhalten: $LASTEXITCODE" }
+          $summary += "Update-Kette: Schlüssel → signiertes Paket → Installation → Fund ✔"
           $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           # Der Scan oben endet absichtlich mit Exit-Code 1 (Fund). Ohne Zurücksetzen würde pwsh ihn als Ergebnis des Schritts melden.
           $global:LASTEXITCODE = 0
