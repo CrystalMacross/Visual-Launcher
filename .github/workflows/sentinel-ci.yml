@@ -20,6 +20,11 @@ on:
       - '!sentinel/docs/**'
       - '.github/workflows/sentinel-ci.yml'
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Zusätzlich ein GitHub-Release mit den Programmen veröffentlichen'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -178,7 +183,7 @@ jobs:
   release:
     name: GitHub-Release
     needs: [test, windows-build]
-    if: startsWith(github.ref, 'refs/tags/sentinel-v')
+    if: startsWith(github.ref, 'refs/tags/sentinel-v') || inputs.release == true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -187,5 +192,8 @@ jobs:
           path: artifacts
       - uses: softprops/action-gh-release@v2
         with:
-          name: Sentinel ${{ github.ref_name }}
+          # Per Tag: Tag-Name; per „Run workflow“: der Tag wird für den aktuellen Commit neu angelegt.
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('sentinel-v0.1.0-build{0}', github.run_number) }}
+          target_commitish: ${{ github.sha }}
+          name: Sentinel ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('0.1.0 (Build {0})', github.run_number) }}
           files: artifacts/*.exe
