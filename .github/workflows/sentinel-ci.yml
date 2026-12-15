@@ -1,0 +1,168 @@
+name: Sentinel CI
+
+on:
+  # Hinweis: Wird bei `push` nur `tags` angegeben, läuft der Workflow nicht für Branch-Pushes.
+  # Deshalb stehen `branches` und `tags` hier beide.
+  push:
+    branches:
+      - '**'
+    paths:
+      - 'sentinel/**'
+      - '!sentinel/**/*.md'
+      - '!sentinel/docs/**'
+      - '.github/workflows/sentinel-ci.yml'
+    tags:
+      - 'sentinel-v*'
+  pull_request:
+    paths:
+      - 'sentinel/**'
+      - '!sentinel/**/*.md'
+      - '!sentinel/docs/**'
+      - '.github/workflows/sentinel-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: sentinel
+
+jobs:
+  lint:
+    name: Format und Clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Fest gepinnt: Neue Clippy-Lints späterer Rust-Versionen sollen den Lauf nicht unerwartet rot färben.
+      # Zum Aktualisieren die Version erhöhen und eventuelle neue Lint-Meldungen beheben.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.97.0
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sentinel
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sentinel
+      - name: Tests
+        run: cargo test --workspace
+
+  windows-build:
+    name: Windows-Build (GUI + CLI)
+    # Läuft nur auf Anforderung („Run workflow“) oder bei einem Tag `sentinel-v…` – unabhängig vom Testlauf,
+    # damit die Programme schnell zur Verfügung stehen. Die Veröffentlichung wartet im Job `release` auf die Tests.
+    if: startsWith(github.ref, 'refs/tags/sentinel-v') || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sentinel
+      - name: Release-Build
+        run: cargo build --release -p sentinel-gui -p sentinel-cli
+      - name: Programme prüfen (Header, Abhängigkeiten, Selbsttest)
+        shell: pwsh
+        run: |
+          $summary = @("### Windows-Programme", "", "| Datei | Größe | SHA-256 |", "|---|---|---|")
+          foreach ($exe in "sentinel-gui", "sentinel-cli") {
+            $path = "target\release\$exe.exe"
+            $hash = (Get-FileHash $path -Algorithm SHA256).Hash.ToLower()
+            $size = [math]::Round((Get-Item $path).Length / 1MB, 1)
+            $summary += "| ``$exe.exe`` | $size MB | ``$hash`` |"
+          }
+          # Header und Abhängigkeiten mit dumpbin (liegt bei Visual Studio, ist aber nicht im PATH)
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+          $dumpbin = & $vswhere -latest -find "**\Hostx64\x64\dumpbin.exe" | Select-Object -First 1
+          if ($dumpbin) {
+            foreach ($exe in "sentinel-gui", "sentinel-cli") {
+              Write-Host "::group::$exe.exe – Header und importierte DLLs"
+              $out = & $dumpbin /headers /dependents "target\release\$exe.exe"
+              $out | Select-String -Pattern "subsystem|DLL characteristics|Dynamic base|NX compatible|High Entropy|\.dll$" | ForEach-Object { $_.Line.Trim() }
+              Write-Host "::endgroup::"
+              $dlls = ($out | Select-String -Pattern "^\s+\S+\.dll\s*$" | ForEach-Object { $_.Line.Trim() }) -join ", "
+              $summary += "", "**$exe.exe** importiert: $dlls"
+              if ($dlls -match "(?i)vcruntime|msvcp") { Write-Warning "$exe.exe braucht die VC++-Laufzeit" }
+            }
+          } else {
+            Write-Warning "dumpbin nicht gefunden – Header-Prüfung übersprungen"
+          }
+          # Selbsttest der echten Windows-Programme: Testdatei erzeugen und prüfen – erwartet wird ein Fund (Exit-Code 1)
+          .\target\release\sentinel-cli.exe --version
+          if ($LASTEXITCODE -ne 0) { throw "sentinel-cli --version schlug fehl ($LASTEXITCODE)" }
+          $dir = Join-Path $env:RUNNER_TEMP "sentinel-selftest"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          .\target\release\sentinel-cli.exe testfile (Join-Path $dir "test.txt") --sentinel
+          .\target\release\sentinel-cli.exe --data-dir (Join-Path $env:RUNNER_TEMP "sentinel-data") scan $dir -v
+          if ($LASTEXITCODE -ne 1) { throw "Erwartet: ein Fund (Exit-Code 1), erhalten: $LASTEXITCODE" }
+          $summary += "", "Selbsttest: Testdatei wurde erkannt (Exit-Code 1) ✔"
+          # Update-Kette der echten Windows-Programme: Schlüssel → Paket → Vertrauen → Installation → Fund
+          $cli = ".\target\release\sentinel-cli.exe"
+          function Invoke-Cli([string[]]$CliArgs) {
+            & $cli @CliArgs
+            if ($LASTEXITCODE -ne 0) { throw "sentinel-cli $($CliArgs -join ' ') schlug fehl ($LASTEXITCODE)" }
+          }
+          $work = Join-Path $env:RUNNER_TEMP "sentinel-update-test"
+          Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force (Join-Path $work "in") | Out-Null
+          $probe = Join-Path $work "probe.bin"
+          Set-Content -Path $probe -Value "Sentinel-Testprobe, harmlos" -Encoding ascii
+          $probeHash = ((& $cli hash $probe) -split "\s+")[0]
+          Set-Content -Path (Join-Path $work "in\hashes-test.hashes") -Value @("# name: Test.Update.Probe", $probeHash) -Encoding ascii
+          $key = Join-Path $work "signing.key"
+          Invoke-Cli @("pack", "keygen", "--out", $key)
+          $pub = ((& $cli pack pubkey $key 2>$null) | Select-Object -First 1).Trim()
+          Invoke-Cli @("pack", "build", "--key", $key, "--input", (Join-Path $work "in"), "--out", (Join-Path $work "out"))
+          Invoke-Cli @("pack", "verify", (Join-Path $work "out"), "--key", $pub)
+          $data = Join-Path $work "data"
+          Invoke-Cli @("--data-dir", $data, "update", "trust", $pub, "--label", "CI")
+          Invoke-Cli @("--data-dir", $data, "update", "--url", (Join-Path $work "out"))
+          & $cli --data-dir $data scan $probe
+          if ($LASTEXITCODE -ne 1) { throw "Erwartet: Fund aus dem signierten Paket (Exit-Code 1), erhalten: $LASTEXITCODE" }
+          $summary += "Update-Kette: Schlüssel → signiertes Paket → Installation → Fund ✔"
+          $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          # Der Scan oben endet absichtlich mit Exit-Code 1 (Fund). Ohne Zurücksetzen würde pwsh ihn als Ergebnis des Schritts melden.
+          $global:LASTEXITCODE = 0
+      - name: Artefakte sammeln
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/release/sentinel-gui.exe dist/Sentinel.exe
+          Copy-Item target/release/sentinel-cli.exe dist/sentinel-cli.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-windows
+          path: sentinel/dist/*.exe
+          if-no-files-found: error
+
+  release:
+    name: GitHub-Release
+    needs: [test, windows-build]
+    if: startsWith(github.ref, 'refs/tags/sentinel-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sentinel-windows
+          path: artifacts
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Sentinel ${{ github.ref_name }}
+          files: artifacts/*.exe

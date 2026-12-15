@@ -1,0 +1,7 @@
+# Windows (MSVC): C-Laufzeit statisch einbinden, damit sentinel-gui.exe / sentinel-cli.exe auch auf einem frisch
+# installierten Windows ohne „Visual C++ Redistributable“ (VCRUNTIME140.dll) starten.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

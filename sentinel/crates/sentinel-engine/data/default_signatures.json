@@ -1,0 +1,212 @@
+{
+  "name": "Sentinel Basis-Regeln",
+  "version": "2026.12.15",
+  "hashes": [
+    {
+      "sha256": "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f",
+      "name": "EICAR-Test-File",
+      "category": "test",
+      "verdict": "malicious"
+    }
+  ],
+  "rules": [
+    {
+      "name": "EICAR-Test-File",
+      "description": "Standard-Antivirus-Testdatei (harmlos). Muss laut Spezifikation 68–128 Bytes lang sein und am Dateianfang stehen.",
+      "category": "test",
+      "verdict": "malicious",
+      "max_size": 128,
+      "strings": [
+        {
+          "kind": "hex",
+          "at_start": true,
+          "pattern": "58 35 4F 21 50 25 40 41 50 5B 34 5C 50 5A 58 35 34 28 50 5E 29 37 43 43 29 37 7D 24 45 49 43 41 52 2D 53 54 41 4E 44 41 52 44 2D 41 4E 54 49 56 49 52 55 53 2D 54 45 53 54 2D 46 49 4C 45 21 24 48 2B 48 2A"
+        }
+      ]
+    },
+    {
+      "name": "Sentinel.Test.Datei",
+      "description": "Eigene harmlose Testdatei von Sentinel (z. B. über „Testdatei erzeugen“ in der App).",
+      "category": "test",
+      "verdict": "malicious",
+      "max_size": 4096,
+      "strings": [
+        {
+          "kind": "ascii",
+          "pattern": "SENTINEL-ANTIVIRUS-TEST-FILE-HARMLESS-DEMO"
+        }
+      ]
+    },
+    {
+      "name": "Generic.RansomNote",
+      "description": "Typische Lösegeldforderung (Textdatei/HTML) mit mehreren charakteristischen Formulierungen.",
+      "category": "ransomware",
+      "verdict": "suspicious",
+      "condition": "at_least_3",
+      "max_size": 65536,
+      "file_types": [
+        "text",
+        "html",
+        "binary"
+      ],
+      "strings": [
+        {
+          "kind": "nocase",
+          "pattern_b64": "eW91ciBmaWxlcyBoYXZlIGJlZW4gZW5jcnlwdGVk"
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "eW91ciBmaWxlcyBhcmUgZW5jcnlwdGVk"
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "ZGVjcnlwdCB5b3VyIGZpbGVz"
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "ZGVjcnlwdGlvbiBrZXk="
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "cGF5IHRoZSByYW5zb20="
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "Lm9uaW9u"
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "Yml0Y29pbiBhZGRyZXNz"
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "ZG8gbm90IHRyeSB0byByZWNvdmVy"
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "YWxsZSBpaHJlIGRhdGVpZW4gd3VyZGVuIHZlcnNjaGzDvHNzZWx0"
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "bMO2c2VnZWxk"
+        }
+      ]
+    },
+    {
+      "name": "Generic.Webshell.PHP",
+      "description": "PHP-Einzeiler, die Eingaben direkt ausführen (eval/system auf $_POST/$_REQUEST).",
+      "category": "webshell",
+      "verdict": "malicious",
+      "file_types": [
+        "script",
+        "text"
+      ],
+      "max_size": 2097152,
+      "strings": [
+        {
+          "kind": "nocase",
+          "pattern_b64": "ZXZhbCgkX3Bvc3Rb"
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "ZXZhbCgkX3JlcXVlc3Rb"
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "ZXZhbCgkX2dldFs="
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "ZXZhbChiYXNlNjRfZGVjb2RlKCRf"
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "YXNzZXJ0KCRfcG9zdFs="
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "YXNzZXJ0KCRfcmVxdWVzdFs="
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "c3lzdGVtKCRfcmVxdWVzdFs="
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "c3lzdGVtKCRfcG9zdFs="
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "cGFzc3RocnUoJF9nZXRb"
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "c2hlbGxfZXhlYygkX3Bvc3Rb"
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "ZXZhbChnemluZmxhdGUoYmFzZTY0X2RlY29kZSg="
+        }
+      ]
+    },
+    {
+      "name": "Generic.Coinminer.Config",
+      "description": "Konfiguration eines Kryptominers (Stratum-Pool + Algorithmus).",
+      "category": "miner",
+      "verdict": "suspicious",
+      "condition": "all",
+      "max_size": 262144,
+      "file_types": [
+        "text",
+        "binary"
+      ],
+      "strings": [
+        {
+          "kind": "nocase",
+          "pattern_b64": "c3RyYXR1bSs="
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "ImFsZ28i"
+        }
+      ]
+    },
+    {
+      "name": "HackTool.CredentialDumper",
+      "description": "Befehle bekannter Werkzeuge zum Auslesen von Anmeldedaten (z. B. aus LSASS).",
+      "category": "hack_tool",
+      "verdict": "suspicious",
+      "condition": "at_least_2",
+      "file_types": [
+        "pe",
+        "script"
+      ],
+      "strings": [
+        {
+          "kind": "nocase",
+          "pattern_b64": "c2VrdXJsc2E6OmxvZ29ucGFzc3dvcmRz"
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "bHNhZHVtcDo6c2Ft"
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "cHJpdmlsZWdlOjpkZWJ1Zw=="
+        },
+        {
+          "kind": "nocase",
+          "pattern_b64": "a2VyYmVyb3M6OmdvbGRlbg=="
+        },
+        {
+          "kind": "wide",
+          "pattern_b64": "c2VrdXJsc2E6OmxvZ29ucGFzc3dvcmRz"
+        },
+        {
+          "kind": "wide",
+          "pattern_b64": "cHJpdmlsZWdlOjpkZWJ1Zw=="
+        }
+      ]
+    }
+  ]
+}
