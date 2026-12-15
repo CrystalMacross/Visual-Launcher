@@ -41,6 +41,9 @@ npm run preview    # den Build lokal ansehen
 npm run test:inhalt   # prüft alle Lektionen statisch (Zeilenbereiche, Regex, Startcode ≠ Lösung …)
 ```
 
+Auf GitHub führt `.github/workflows/learncode-ci.yml` bei jedem Pull Request und jedem Push auf `main` automatisch `test:inhalt` und den Build
+(inkl. Typprüfung) aus und stellt sicher, dass die Worker- und Python-Dateien im Build liegen. Der Browser-Test unten läuft nur lokal.
+
 ```bash
 npm i -D playwright && npx playwright install chromium   # einmalig
 npm run build && npm run test:e2e

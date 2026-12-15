@@ -1,0 +1,61 @@
+name: LearnCode CI
+
+# Läuft bei Pull Requests und bei Pushes auf main, sobald sich etwas an LearnCode ändert:
+# prüft die Lektionen, die Typen und den Build.
+# Der Browser-Test (npm run test:e2e) läuft bewusst nur lokal – er braucht Chromium und einen Rust-Compiler.
+on:
+  pull_request:
+    paths:
+      - 'learncode/**'
+      - '.github/workflows/learncode-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'learncode/**'
+      - '.github/workflows/learncode-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: learncode-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Content check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: learncode
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: learncode/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check lesson content
+        run: npm run test:inhalt
+
+      - name: Type-check and build
+        run: npm run build
+
+      # Ohne diese Dateien läuft der Build „grün“ durch, aber Python bzw. JavaScript funktionieren in der App nicht.
+      - name: Check build output
+        run: |
+          for f in js-worker.js python-worker.js pyodide/pyodide.mjs pyodide/pyodide.asm.wasm pyodide/python_stdlib.zip pyodide/pyodide-lock.json; do
+            if [ ! -s "dist/$f" ]; then
+              echo "::error::dist/$f is missing or empty - the built app would not work"
+              exit 1
+            fi
+          done
