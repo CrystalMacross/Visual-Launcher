@@ -1,0 +1,76 @@
+name: Sentinel CI
+
+on:
+  push:
+    paths:
+      - 'sentinel/**'
+      - '.github/workflows/sentinel-ci.yml'
+    tags:
+      - 'sentinel-v*'
+  pull_request:
+    paths:
+      - 'sentinel/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: sentinel
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sentinel
+      - name: Format
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --workspace
+
+  windows-build:
+    name: Windows-Build (GUI + CLI)
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/sentinel-v') || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sentinel
+      - name: Release-Build
+        run: cargo build --release -p sentinel-gui -p sentinel-cli
+      - name: Artefakte sammeln
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/release/sentinel-gui.exe dist/Sentinel.exe
+          Copy-Item target/release/sentinel-cli.exe dist/sentinel-cli.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-windows
+          path: sentinel/dist/*.exe
+          if-no-files-found: error
+      - name: GitHub-Release
+        if: startsWith(github.ref, 'refs/tags/sentinel-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Sentinel ${{ github.ref_name }}
+          files: sentinel/dist/*.exe

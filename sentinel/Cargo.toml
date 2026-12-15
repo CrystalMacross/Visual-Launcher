@@ -1,0 +1,21 @@
+[workspace]
+resolver = "3"
+members = ["crates/sentinel-engine", "crates/sentinel-cli", "crates/sentinel-gui"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+
+# Dev builds: leicht optimiert, damit Scans und die GUI auch ohne --release flüssig bleiben.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2

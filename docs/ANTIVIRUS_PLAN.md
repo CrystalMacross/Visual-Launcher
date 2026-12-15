@@ -1,7 +1,7 @@
 # Projektplan: Antivirus / Anti-Malware auf Niveau „Malwarebytes Premium“
 
 Arbeitstitel: **Sentinel** (Platzhalter, frei änderbar)
-Status: Planung – noch kein Code
+Status: Planung – ein erster Prototyp (Engine, CLI, GUI) steht unter [`sentinel/`](../sentinel/README.md)
 Stand: 15.12.2026
 
 ---
