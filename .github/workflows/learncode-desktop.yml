@@ -1,6 +1,6 @@
 name: LearnCode Desktop (Windows EXE)
 
-# Baut LearnCode als Windows-Programm (portable EXE, kein Installer nötig).
+# Baut LearnCode als Windows-Programm: Setup-Installer (LearnCode-Setup-x.y.z.exe) und portable EXE (ohne Installation).
 # Starten: Actions → "LearnCode Desktop (Windows EXE)" → Run workflow, oder ein Tag "learncode-desktop-v1.0.0" pushen (erstellt zusätzlich ein Release).
 # Die EXE liegt danach unter dem Lauf bei "Artifacts".
 on:
@@ -59,7 +59,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: learncode-windows-exe
-          path: learncode/desktop/release/LearnCode-*-portable.exe
+          path: |
+            learncode/desktop/release/LearnCode-Setup-*.exe
+            learncode/desktop/release/LearnCode-*-portable.exe
           if-no-files-found: error
 
   release:
@@ -77,4 +79,4 @@ jobs:
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" LearnCode-*-portable.exe --repo "$GITHUB_REPOSITORY" --title "LearnCode Desktop ${GITHUB_REF_NAME#learncode-desktop-v}" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" LearnCode-Setup-*.exe LearnCode-*-portable.exe --repo "$GITHUB_REPOSITORY" --title "LearnCode Desktop ${GITHUB_REF_NAME#learncode-desktop-v}" --generate-notes

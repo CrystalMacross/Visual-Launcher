@@ -7,7 +7,7 @@
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable --x64 --publish never"
+    "dist": "electron-builder --win --x64 --publish never"
   },
   "build": {
     "appId": "app.learncode.desktop",
@@ -23,12 +23,29 @@
     "win": {
       "target": [
         {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
           "target": "portable",
           "arch": [
             "x64"
           ]
         }
-      ],
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "LearnCode",
+      "artifactName": "LearnCode-Setup-${version}.exe"
+    },
+    "portable": {
       "artifactName": "LearnCode-${version}-portable.exe"
     }
   },
