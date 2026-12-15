@@ -4,7 +4,7 @@ const de = {
   'nav.home': 'Start', 'nav.instances': 'Instanzen', 'nav.library': 'Bibliothek', 'nav.settings': 'Einstellungen', 'nav.privacy': 'Datenschutz',
   'account.signin': 'Anmelden', 'account.none': 'Nicht angemeldet', 'account.microsoft': 'Microsoft-Konto', 'account.expired': 'Anmeldung abgelaufen',
   'account.add': 'Weiteres Konto hinzufügen', 'account.logout': 'Abmelden', 'account.switch': 'Konto wechseln', 'account.title': 'Konten',
-  'running.one': '{name} läuft',
+  'running.one': '{name} läuft', 'running.short': 'Läuft',
 
   'home.eyebrow': 'Bereit zum Spielen', 'home.welcome': 'Willkommen zurück, {name}', 'home.welcomeAnon': 'Willkommen beim CPVP Launcher',
   'home.instances': 'Deine Instanzen', 'home.all': 'Alle anzeigen', 'home.new': 'Neue Instanz',
@@ -141,7 +141,7 @@ const de = {
 const en = {
   'nav.home': 'Home', 'nav.instances': 'Instances', 'nav.library': 'Library', 'nav.settings': 'Settings', 'nav.privacy': 'Privacy',
   'account.signin': 'Sign in', 'account.none': 'Not signed in', 'account.microsoft': 'Microsoft account', 'account.expired': 'Sign-in expired',
-  'account.add': 'Add another account', 'account.logout': 'Sign out', 'account.switch': 'Switch account', 'account.title': 'Accounts', 'running.one': '{name} is running',
+  'account.add': 'Add another account', 'account.logout': 'Sign out', 'account.switch': 'Switch account', 'account.title': 'Accounts', 'running.one': '{name} is running', 'running.short': 'Running',
   'home.eyebrow': 'Ready to play', 'home.welcome': 'Welcome back, {name}', 'home.welcomeAnon': 'Welcome to the CPVP Launcher', 'home.instances': 'Your instances', 'home.all': 'Show all', 'home.new': 'New instance',
   'home.essentials': 'CPVP Essentials is built in', 'home.essentialsText': 'Every 1.21.11 instance gets the mod automatically, always up to date.', 'home.essentialsKey': 'Open in game with', 'home.rightShift': 'Right ⇧',
   'home.privacyTitle': 'Private by design', 'home.privacyText': 'No telemetry, no ads. Sign-in data stays in your system keychain.', 'home.privacyMore': 'Learn more',

@@ -57,7 +57,7 @@ export function render(root) {
         h('div.section-head', h('h2', t('home.instances')), h('button.btn.ghost.sm', { onclick: () => { location.hash = '#/instances'; } }, t('home.all'), ic('chevronRight'))),
         cards),
       h('div',
-        h('div.section-head', h('h2', ' ')),
+        h('div.section-head.blank', h('h2', ' ')),
         h('div.stack',
           store.info.bundledVersion ? h('div.card',
             h('div.card-title', ic('sparkles'), h('h3', t('home.essentials'))),

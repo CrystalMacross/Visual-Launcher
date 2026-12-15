@@ -63,14 +63,15 @@ function drawNav() {
   const active = name === 'instance' ? 'instances' : name;
   for (const item of NAV) {
     const running = item.id === 'instances' && store.running.size > 0;
-    nav.append(h(`button.nav-item${active === item.id ? '.active' : ''}`, { onclick: () => { location.hash = `#/${item.id}`; } },
+    nav.append(h(`button.nav-item${active === item.id ? '.active' : ''}`, { title: t(item.label), onclick: () => { location.hash = `#/${item.id}`; } },
       ic(item.icon), h('span', t(item.label)), running ? h('span.nav-badge') : null));
   }
   const chip = document.getElementById('running-chip');
   const runningNames = [...store.running].map((id) => store.instance(id)?.name).filter(Boolean);
   chip.hidden = !runningNames.length;
   clear(chip);
-  if (runningNames.length) chip.append(h('span.dot'), t('running.one', { name: runningNames.join(', ') }));
+  chip.title = runningNames.length ? t('running.one', { name: runningNames.join(', ') }) : '';
+  if (runningNames.length) chip.append(h('span.dot'), h('span', t('running.short')));
 }
 
 async function drawAccount() {
@@ -83,6 +84,8 @@ async function drawAccount() {
       h('span.account-sub', account ? (account.signedIn ? t('account.microsoft') : t('account.expired')) : t('account.none'))),
     ic('chevronUp'));
   card.lastElementChild.classList.add('chev');
+  card.title = account ? `${account.name} – ${account.signedIn ? t('account.microsoft') : t('account.expired')}` : t('account.signin');
+  if (account) card.append(h(`span.account-state${account.signedIn ? '' : '.expired'}`));
   if (account) {
     const url = await store.avatar(account.uuid);
     if (url) clear(avatar).append(h('img', { src: url, alt: '' }));
