@@ -259,6 +259,9 @@ mod tests {
     fn processes_include_ourselves() {
         let me = std::env::current_exe().unwrap();
         let imgs = running_process_images();
-        assert!(imgs.iter().any(|p| p == &me), "eigenes Abbild fehlt in {} Einträgen", imgs.len());
+        // Unter Windows liefert sysinfo Pfade ggf. in anderer Schreibweise (Groß-/Kleinschreibung, Präfix) – der
+        // Dateiname des Testprogramms ist eindeutig und genügt.
+        let name = me.file_name().map(|n| n.to_ascii_lowercase());
+        assert!(imgs.iter().any(|p| p.file_name().map(|n| n.to_ascii_lowercase()) == name), "eigenes Abbild fehlt in {} Einträgen", imgs.len());
     }
 }

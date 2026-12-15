@@ -382,7 +382,7 @@ mod tests {
             std::fs::write(dir.path().join(format!("clean{i}.txt")), format!("harmlos {i}")).unwrap();
         }
         std::fs::create_dir(dir.path().join("sub")).unwrap();
-        testfiles::write_eicar(&dir.path().join("sub/virus.com")).unwrap();
+        testfiles::write_sentinel_test(&dir.path().join("sub/virus.txt")).unwrap();
         testfiles::write_sentinel_test(&dir.path().join("sub/test.txt")).unwrap();
 
         let h = start(
@@ -401,8 +401,8 @@ mod tests {
     #[test]
     fn extra_files_are_scanned_once_and_first() {
         let dir = tempfile::tempdir().unwrap();
-        let f = dir.path().join("a.com");
-        testfiles::write_eicar(&f).unwrap();
+        let f = dir.path().join("a.txt");
+        testfiles::write_sentinel_test(&f).unwrap();
         let h = start(
             engine(Settings::default()),
             ScanRequest { kind: ScanKind::Quick, roots: vec![dir.path().to_path_buf()], extra_files: vec![f.clone()] },

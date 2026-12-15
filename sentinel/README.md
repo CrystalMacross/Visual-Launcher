@@ -67,9 +67,23 @@ cargo run --release -p sentinel-gui        # grafische Oberfläche
 cargo run --release -p sentinel-cli -- --help
 ```
 
-Windows: `cargo build --release -p sentinel-gui` erzeugt `target\release\sentinel-gui.exe` (ohne Konsolenfenster).
-Das GitHub-Workflow [`sentinel-ci.yml`](../.github/workflows/sentinel-ci.yml) baut die Windows-Dateien auf Wunsch
-(`workflow_dispatch` oder Tag `sentinel-v…`).
+### Windows
+
+```powershell
+cargo build --release -p sentinel-gui -p sentinel-cli
+# → target\release\sentinel-gui.exe (ohne Konsolenfenster) und sentinel-cli.exe
+```
+
+Ohne eigenen Build: Im GitHub-Workflow [`sentinel-ci.yml`](../.github/workflows/sentinel-ci.yml) liefert **„Run workflow“**
+(oder ein Tag `sentinel-v…`) die Dateien als Artefakt `sentinel-windows` (`Sentinel.exe`, `sentinel-cli.exe`).
+
+* **Eigenständig:** Die Programme sind 64-Bit, brauchen keine zusätzliche Laufzeit und importieren nur Windows-Systembibliotheken.
+* **Daten:** `%LOCALAPPDATA%\Sentinel` (Einstellungen, Quarantäne, Protokoll, `crash.log`).
+* **OpenGL 3.3** wird benötigt (jede GPU der letzten Jahre). In virtuellen Maschinen oder Remote-Sitzungen kann das fehlen –
+  dann zeigt Sentinel einen Fehlerdialog statt stumm zu schließen und schreibt `crash.log`.
+* **Nicht signiert:** Beim ersten Start warnt SmartScreen; andere Virenscanner können eine unbekannte, unsignierte Datei
+  vorsichtig einstufen. Code-Signierung steht auf der Roadmap. Die ausgelieferten Programme enthalten bewusst weder
+  Klartext-Erkennungsmuster noch die EICAR-Zeichenfolge noch Demo-Schadtexte (siehe „Windows geprüft“).
 
 Linux: Zur Laufzeit werden `libxkbcommon-x11` (X11) bzw. Wayland-Bibliotheken und OpenGL benötigt, z. B. unter Ubuntu
 `sudo apt install libxkbcommon-x11-0 libgl1`.
@@ -85,8 +99,14 @@ sentinel-cli scan /tmp -v --quarantine
 sentinel-cli quarantine list
 ```
 
-Für Screenshots und Vorführungen gibt es `sentinel-gui --data-dir <ordner> --demo` (legt Beispieldateien an und scannt sie
-mit der echten Engine).
+Für Screenshots und Vorführungen gibt es einen Demo-Modus, der nur mit dem Cargo-Feature `demo` gebaut wird (er enthält
+Beispiel-Schadtexte, die in ausgelieferten Programmen nichts verloren haben):
+
+```bash
+cargo run --release -p sentinel-gui --features demo -- --data-dir /tmp/sentinel-demo --demo
+```
+
+Er legt Beispieldateien an und scannt sie mit der echten Engine. Weitere Entwickler-Optionen: `--page <Seite>`, `--start-scan <Pfad>`, `--size 1240x800`.
 
 ---
 
@@ -182,6 +202,25 @@ cargo clippy --workspace --all-targets
 * Durchsatz auf 4 Kernen: etwa **3 GB / 65.000 Dateien in 17 s** (inklusive Hashing, Regeln und Heuristik).
 * Die Windows- und macOS-Varianten wurden mit `cargo check --target x86_64-pc-windows-gnu` bzw. `aarch64-apple-darwin`
   typgeprüft; ausgeführt und getestet wurde bisher nur unter Linux.
+
+---
+
+## Windows geprüft
+
+Entwickelt wurde unter Linux; die Windows-Variante wurde so abgesichert:
+
+| Prüfung | Ergebnis |
+|---|---|
+| Cross-Build `x86_64-pc-windows-gnu` (Release) | `sentinel-gui.exe` 11,9 MB (Subsystem *Windows GUI*, kein Konsolenfenster), `sentinel-cli.exe` 3,0 MB (*Console*); ASLR, DEP und High-Entropy-ASLR aktiv; nur Systembibliotheken (`kernel32`, `user32`, `opengl32`, `gdi32`, …) |
+| **Alle 73 Engine-Tests als Windows-Binary unter Wine** | bestanden – inkl. Quarantäne, Dateiwächter (`ReadDirectoryChangesW`), Prozessliste, Windows-Pfade und Ausnahmen |
+| `sentinel-cli.exe` unter Wine | Testdatei → Scan → Fund → Quarantäne → Wiederherstellen; Schnellscan (Prozesse, Registry-Autostart, `%APPDATA%`, `%TEMP%`, …) und Vollscan über die Laufwerke |
+| `sentinel-gui.exe` unter Wine | startet, rendert die Oberfläche per OpenGL, überwacht die Windows-Ordner, Scan → Fund → „Isolieren“ funktioniert |
+| Fehlalarme auf **761 echten Windows-PE-Dateien** (637 MB, Wine-Systembibliotheken) | **0 Funde** auf „Normal“ und „Hoch“. Auf „Hoch“ fielen zuerst vier System-DLLs (`kernel32`, `kernelbase`, `wow64`, `msi`) knapp auf – API-Kombinationen zählen in DLLs seither nur noch etwa 40 % |
+| Selbstscan der Windows-Programme (Stufe „Hoch“) | 0 Funde. Dabei fiel auf, dass der Demo-Modus Beispiel-Schadtexte im Klartext in die `.exe` legte und der EICAR-Text zusammenhängend im Binary stand – beides ist behoben (Demo nur per Feature, Texte verschleiert) |
+| GitHub Actions (`windows-latest`, MSVC) | siehe Workflow `Sentinel CI` |
+
+**Nicht geprüft:** ein echter Windows-Rechner mit Defender/SmartScreen, echte Autostart-Einträge in der Registry, DPI-/Mehrmonitor-Verhalten und
+Verhalten unter Software-OpenGL. Wine ist ein guter, aber kein vollständiger Ersatz für Windows.
 
 ---
 

@@ -254,8 +254,8 @@ mod tests {
         wait_for(&guard.events, 20, |e| matches!(e, RealtimeEvent::Scanned { .. })).expect("sauberer Scan");
 
         // Schädling
-        let bad = watch.join("download.com");
-        testfiles::write_eicar(&bad).unwrap();
+        let bad = watch.join("download.txt");
+        testfiles::write_sentinel_test(&bad).unwrap();
         let ev = wait_for(&guard.events, 20, |e| matches!(e, RealtimeEvent::Detected { .. })).expect("Fund");
         let RealtimeEvent::Detected { quarantined, error, .. } = ev else { unreachable!() };
         assert!(error.is_none(), "{error:?}");

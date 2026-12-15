@@ -191,6 +191,11 @@ pub fn analyze(ctx: &Context, data: &[u8], hits: &Hits, out: &mut Vec<Finding>) 
         }
     }
 
+    // Bibliotheken (DLLs) importieren Prozess-/Netzwerk-APIs oft legitim – kernel32/kernelbase/wow64/msi setzen sie
+    // sogar selbst um. Solche API-Kombinationen zählen in einer DLL deshalb nur etwa 40 %.
+    let api_score = |score: i32| if is_dll { (score * 2 + 2) / 5 } else { score };
+    let api_note = if is_dll { " – in einer DLL nur schwach gewertet" } else { "" };
+
     let alloc = any_prefix(&names, &["virtualallocex", "ntallocatevirtualmemory", "zwallocatevirtualmemory"]);
     let write = any_prefix(&names, &["writeprocessmemory", "ntwritevirtualmemory", "zwwritevirtualmemory"]);
     let remote_exec = any_prefix(
@@ -202,15 +207,15 @@ pub fn analyze(ctx: &Context, data: &[u8], hits: &Hits, out: &mut Vec<Finding>) 
         if hollowing {
             out.push(Finding::new(
                 "pe.hollowing",
-                45,
-                "Kann fremde Prozesse aushöhlen (Process Hollowing: NtUnmapViewOfSection + WriteProcessMemory + SetThreadContext)",
+                api_score(45),
+                format!("Kann fremde Prozesse aushöhlen (Process Hollowing: NtUnmapViewOfSection + WriteProcessMemory + SetThreadContext){api_note}"),
                 Some(Category::Trojan),
             ));
         } else {
             out.push(Finding::new(
                 "pe.injection",
-                35,
-                "Kann Code in fremde Prozesse einschleusen (VirtualAllocEx + WriteProcessMemory + CreateRemoteThread)",
+                api_score(35),
+                format!("Kann Code in fremde Prozesse einschleusen (VirtualAllocEx + WriteProcessMemory + CreateRemoteThread){api_note}"),
                 Some(Category::Trojan),
             ));
         }
@@ -223,12 +228,15 @@ pub fn analyze(ctx: &Context, data: &[u8], hits: &Hits, out: &mut Vec<Finding>) 
             || has_exact(&names, "send");
         out.push(Finding::new(
             "pe.keylogger",
-            if net { 40 } else { 20 },
-            if net {
-                "Überwacht Tastatureingaben und besitzt Netzwerkfunktionen (Keylogger-Muster)"
-            } else {
-                "Überwacht Tastatureingaben über Hooks (Keylogger-Muster)"
-            },
+            api_score(if net { 40 } else { 20 }),
+            format!(
+                "{}{api_note}",
+                if net {
+                    "Überwacht Tastatureingaben und besitzt Netzwerkfunktionen (Keylogger-Muster)"
+                } else {
+                    "Überwacht Tastatureingaben über Hooks (Keylogger-Muster)"
+                }
+            ),
             Some(Category::Trojan),
         ));
     }
@@ -239,8 +247,8 @@ pub fn analyze(ctx: &Context, data: &[u8], hits: &Hits, out: &mut Vec<Finding>) 
     if downloads && launches {
         out.push(Finding::new(
             "pe.downloader",
-            25,
-            "Lädt Dateien aus dem Internet und startet sie (URLDownloadToFile + ShellExecute/CreateProcess)",
+            api_score(25),
+            format!("Lädt Dateien aus dem Internet und startet sie (URLDownloadToFile + ShellExecute/CreateProcess){api_note}"),
             Some(Category::Downloader),
         ));
     }
@@ -317,11 +325,13 @@ pub(crate) mod testutil {
         pub subsystem: u16,
         pub signed: bool,
         pub overlay: Vec<u8>,
+        /// als DLL (IMAGE_FILE_DLL) statt als Programm kennzeichnen
+        pub dll: bool,
     }
 
     impl Default for Spec {
         fn default() -> Self {
-            Spec { sections: vec![], imports: vec![], entry: (0, 0), subsystem: 3, signed: false, overlay: vec![] }
+            Spec { sections: vec![], imports: vec![], entry: (0, 0), subsystem: 3, signed: false, overlay: vec![], dll: false }
         }
     }
 
@@ -447,7 +457,7 @@ pub(crate) mod testutil {
         put32(&mut b, 0);
         put32(&mut b, 0);
         put16(&mut b, 240);
-        put16(&mut b, 0x0022);
+        put16(&mut b, if spec.dll { 0x2022 } else { 0x0022 });
         // Optional Header (PE32+)
         put16(&mut b, 0x20B);
         b.extend_from_slice(&[14, 0]);
@@ -564,6 +574,7 @@ pub(crate) mod testutil {
             subsystem: 3,
             signed: false,
             overlay: vec![],
+            dll: false,
         }
     }
 }
@@ -628,6 +639,19 @@ mod tests {
         let mut hollow = benign();
         hollow.imports.extend(["VirtualAllocEx", "WriteProcessMemory", "SetThreadContext", "NtUnmapViewOfSection", "ResumeThread"]);
         assert!(ids(&findings("h.exe", &hollow)).contains(&"pe.hollowing"));
+    }
+
+    #[test]
+    fn api_combinations_count_less_in_dlls() {
+        let mut exe = benign();
+        exe.imports.extend(["VirtualAllocEx", "WriteProcessMemory", "CreateRemoteThread", "OpenProcess"]);
+        let mut dll = benign();
+        dll.dll = true;
+        dll.imports = exe.imports.clone();
+        let score_of = |f: &[(&'static str, i32)]| f.iter().find(|(id, _)| *id == "pe.injection").map(|(_, s)| *s);
+        assert_eq!(score_of(&findings("tool.exe", &exe)), Some(35));
+        // 35 * 0,4 = 14 – selbst auf der Stufe „Hoch“ (35) bleibt eine solche DLL unauffällig
+        assert_eq!(score_of(&findings("helper.dll", &dll)), Some(14));
     }
 
     #[test]

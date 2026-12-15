@@ -1,7 +1,11 @@
 name: Sentinel CI
 
 on:
+  # Hinweis: Wird bei `push` nur `tags` angegeben, läuft der Workflow nicht für Branch-Pushes.
+  # Deshalb stehen `branches` und `tags` hier beide.
   push:
+    branches:
+      - '**'
     paths:
       - 'sentinel/**'
       - '.github/workflows/sentinel-ci.yml'
@@ -10,6 +14,7 @@ on:
   pull_request:
     paths:
       - 'sentinel/**'
+      - '.github/workflows/sentinel-ci.yml'
   workflow_dispatch:
 
 permissions:

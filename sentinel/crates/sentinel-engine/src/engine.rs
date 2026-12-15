@@ -373,7 +373,7 @@ mod tests {
     fn file_scan_reads_from_disk_and_skips_non_files() {
         let dir = tempfile::tempdir().unwrap();
         let f = dir.path().join("t.txt");
-        testfiles::write_eicar(&f).unwrap();
+        testfiles::write_sentinel_test(&f).unwrap();
         let e = engine();
         let out = e.scan_file(&f);
         assert_eq!(out.status, FileStatus::Scanned);
@@ -386,7 +386,7 @@ mod tests {
     fn exclusions_are_respected() {
         let dir = tempfile::tempdir().unwrap();
         let f = dir.path().join("t.txt");
-        testfiles::write_eicar(&f).unwrap();
+        testfiles::write_sentinel_test(&f).unwrap();
         let settings = Settings { exclusions: vec![dir.path().display().to_string()], ..Settings::default() };
         let e = Engine::new(Arc::new(SignatureDb::builtin()), settings);
         assert_eq!(e.scan_file(&f).status, FileStatus::Excluded);

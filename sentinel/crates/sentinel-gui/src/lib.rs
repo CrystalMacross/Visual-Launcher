@@ -2,6 +2,7 @@
 
 pub mod app;
 pub mod background;
+#[cfg(feature = "demo")]
 pub mod demo;
 pub mod glass;
 pub mod icon;

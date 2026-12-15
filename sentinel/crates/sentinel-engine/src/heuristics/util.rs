@@ -83,6 +83,12 @@ pub const fn enc<const N: usize>(s: &str) -> [u8; N] {
     out
 }
 
+/// Entschlüsselt zur Laufzeit. `black_box` verhindert, dass der Optimierer die Entschlüsselung zur
+/// Compile-Zeit auswertet und den Klartext wieder im Binary ablegt.
+pub fn deobf(encoded: &[u8]) -> Vec<u8> {
+    std::hint::black_box(encoded).iter().map(|b| b ^ OBF_KEY).collect()
+}
+
 pub type ObfEntry = (&'static [u8], &'static str);
 
 /// Definiert eine statische Mustertabelle `(Muster, Schlüssel)`, deren Muster nicht im Klartext
@@ -107,7 +113,7 @@ impl Table {
         let mut pats: Vec<Vec<u8>> = Vec::new();
         let mut keys = Vec::new();
         for (enc_pattern, k) in entries {
-            let plain: Vec<u8> = enc_pattern.iter().map(|b| b ^ OBF_KEY).collect();
+            let plain: Vec<u8> = deobf(enc_pattern);
             if also_wide {
                 let text = String::from_utf8_lossy(&plain).into_owned();
                 pats.push(plain);
