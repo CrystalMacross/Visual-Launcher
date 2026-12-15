@@ -23,7 +23,7 @@ eigenen Mods fest eingebaut: **CPVP Essentials** (PvP-Features) und **CPVP Boost
   Fenster ziehen. Der Launcher schaut in die Datei und erkennt, ob es eine Fabric-Mod, ein Ressourcenpaket oder
   ein Shader ist (Forge-Mods, Datenpakete und Modpacks werden mit einer verständlichen Meldung abgelehnt).
 - **CPVP Essentials eingebaut** – jede Fabric-Instanz für 1.21.11 oder 26.4 bekommt die Mod automatisch, immer in der
-  Version, die zum Launcher gehört (plus Fabric API von Modrinth). Alle Module (Damage Tint, Totem Tweaks, …)
+  Version, die zum Launcher gehört (plus Fabric API von Modrinth). Alle Module (Damage Tint, Low Shield, Totem Tweaks, …)
   lassen sich direkt im Launcher einstellen, im Tab **CPVP Essentials** der Instanz – Änderungen übernimmt die
   Mod innerhalb einer Sekunde, auch während das Spiel läuft. Für Minecraft 26.4 lädt der Launcher automatisch
   Java 25 (Mojangs Laufzeit) und setzt die 26.4-Versionen der eingebauten Mods ein.

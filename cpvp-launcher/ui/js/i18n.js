@@ -32,7 +32,7 @@ const de = {
   'drop.icon': 'Bild hier ablegen, um es als Instanzbild zu verwenden', 'drop.noInstance': 'Öffne zuerst eine Instanz, um Dateien hinzuzufügen.',
 
   'set.version': 'Version', 'set.versionDesc': 'Minecraft-Version und Mod-Loader dieser Instanz.', 'set.loader': 'Loader',
-  'set.essentials': 'CPVP Essentials (eingebaut)', 'set.essentialsDesc': 'Crystal & Anchor Optimizer, keine Explosionsgeräusche/-partikel, wenig/kein Feuer, Motion Blur, Damage Tint, Totem Tweaks.',
+  'set.essentials': 'CPVP Essentials (eingebaut)', 'set.essentialsDesc': 'Crystal & Anchor Optimizer, keine Explosionsgeräusche/-partikel, wenig/kein Feuer, Low Shield, Motion Blur, Damage Tint, Totem Tweaks.',
   'set.essentialsNa': 'Nur für Minecraft {version} mit Fabric verfügbar.',
   'set.memory': 'Arbeitsspeicher', 'set.memoryDesc': 'Für die meisten PvP-Modpacks reichen 3–4 GB. Zu viel kann Ruckler verursachen.', 'set.memoryDefault': 'Standard ({mb})',
   'set.gc': 'Garbage Collector', 'set.gcDesc': 'G1 ist ausgewogen; ZGC hält Ruckler am kürzesten, braucht aber etwas mehr Speicher.',
@@ -160,7 +160,7 @@ const en = {
   'kind.mod': 'mod', 'kind.resourcePack': 'resource pack', 'kind.shaderPack': 'shader',
   'drop.title': 'Drop files here', 'drop.sub': 'Mods, resource packs and shaders are detected and go into the right folder of “{name}”.', 'drop.icon': 'Drop a picture to use it for the instance', 'drop.noInstance': 'Open an instance first to add files.',
   'set.version': 'Version', 'set.versionDesc': 'Minecraft version and mod loader of this instance.', 'set.loader': 'Loader', 'set.essentials': 'CPVP Essentials (built in)',
-  'set.essentialsDesc': 'Crystal & Anchor Optimizer, no explosion sounds/particles, low/no fire, motion blur, damage tint, totem tweaks.', 'set.essentialsNa': 'Only available for Minecraft {version} with Fabric.',
+  'set.essentialsDesc': 'Crystal & Anchor Optimizer, no explosion sounds/particles, low/no fire, low shield, motion blur, damage tint, totem tweaks.', 'set.essentialsNa': 'Only available for Minecraft {version} with Fabric.',
   'set.memory': 'Memory', 'set.memoryDesc': '3–4 GB is enough for most PvP setups. Too much can cause stutters.', 'set.memoryDefault': 'Default ({mb})',
   'set.gc': 'Garbage collector', 'set.gcDesc': 'G1 is balanced; ZGC keeps stutters shortest but needs a little more memory.', 'set.jvm': 'Java arguments', 'set.jvmDesc': 'Advanced. Added after the global arguments.',
   'set.resolution': 'Window size at start', 'set.resolutionDesc': 'Leave empty for the default size.', 'set.server': 'Join a server directly', 'set.serverDesc': 'Join right after starting (e.g. play.example.net).',

@@ -16,6 +16,7 @@ Im [CPVP Launcher](../cpvp-launcher) ist die Mod bereits eingebaut.
 | **Anchor Optimizer** | Ein geladener Seelenanker verschwindet beim Zünden sofort, der nächste Anker lässt sich direkt setzen – Anchoren fühlt sich an wie 0 Ping. | – |
 | **No Explosion Sounds** | Schaltet den Explosionssound von End-Kristallen, Seelenankern und TNT stumm. Alle anderen Sounds bleiben. | Lautstärke 0–100 % (0 = stumm, sonst leise) |
 | **Low Fire** | Schiebt das Feuer auf dem Bildschirm nach unten und macht es durchsichtig. | Absenkung 0–100 %, Deckkraft 10–100 % |
+| **Low Shield** | Hält dein Schild in der Ego-Perspektive tiefer, damit es nicht die Bildschirmmitte verdeckt – du siehst dein Ziel auch beim Blocken. | Absenkung 0–100 % |
 | **No Explosion Particles** | Entfernt die Explosionswolken (Kristalle, Anker, TNT). Windkugeln und andere Partikel bleiben. | Rauch & Trümmer zusätzlich ausblenden |
 | **No Fire** | Blendet das Feuer auf deinem Bildschirm komplett aus. | Optional auch Flammen auf Spielern & Mobs ausblenden |
 | **Motion Blur** | Bewegungsunschärfe für die 3D-Welt, unabhängig von der Bildrate. HUD und Menüs bleiben scharf. | Stärke 5–100 % |

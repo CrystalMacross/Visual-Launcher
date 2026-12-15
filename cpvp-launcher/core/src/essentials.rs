@@ -26,6 +26,8 @@ const KEYS: &[(&str, Type)] = &[
     ("lowFire", Type::Bool),
     ("fireLowering", Type::Int(0, 100)),
     ("fireOpacity", Type::Int(10, 100)),
+    ("lowShield", Type::Bool),
+    ("shieldLowering", Type::Int(0, 100)),
     ("noFire", Type::Bool),
     ("hideEntityFire", Type::Bool),
     ("motionBlur", Type::Bool),

@@ -56,6 +56,11 @@ public final class CpvpConfig {
 	/** Opacity of the fire overlay in percent of the vanilla opacity. */
 	public int fireOpacity = 75;
 
+	// ---- Low Shield -------------------------------------------------------------------------------
+	public boolean lowShield = true;
+	/** How far the shield in your hand is moved down, in percent. 0 = vanilla height. */
+	public int shieldLowering = 50;
+
 	// ---- No Fire ----------------------------------------------------------------------------------
 	public boolean noFire = false;
 	/** Also hide the flames drawn on burning players and mobs. */
@@ -196,6 +201,7 @@ public final class CpvpConfig {
 		explosionVolume = clamp(explosionVolume, 0, 100);
 		fireLowering = clamp(fireLowering, 0, 100);
 		fireOpacity = clamp(fireOpacity, 10, 100);
+		shieldLowering = clamp(shieldLowering, 0, 100);
 		motionBlurStrength = clamp(motionBlurStrength, 5, 100);
 		hitColor &= 0xFFFFFF;
 		hitStrength = clamp(hitStrength, 0, 100);

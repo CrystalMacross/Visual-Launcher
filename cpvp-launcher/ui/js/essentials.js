@@ -27,6 +27,9 @@ const MODULES = [
     settings: [
       { key: 'fireLowering', type: 'int', min: 0, max: 100, def: 60, label: L('Feuer absenken um', 'Lower fire by') },
       { key: 'fireOpacity', type: 'int', min: 10, max: 100, def: 75, label: L('Deckkraft des Feuers', 'Fire opacity') }] },
+  { key: 'lowShield', icon: 'shield', def: true, name: 'Low Shield',
+    desc: L('Hält dein Schild in der Ego-Perspektive tiefer, damit es nicht die Bildschirmmitte verdeckt und du dein Ziel beim Blocken siehst.', 'Holds your shield lower in first person, so it no longer covers the middle of the screen while you block.'),
+    settings: [{ key: 'shieldLowering', type: 'int', min: 0, max: 100, def: 50, label: L('Schild absenken um', 'Lower shield by') }] },
   { key: 'noExplosionParticles', icon: 'crystal', def: true, name: 'No Explosion Particles',
     desc: L('Entfernt die großen Explosionswolken von Kristallen und Ankern. Freie Sicht und mehr FPS.', 'Removes the big explosion clouds of crystals and anchors. Clear view and more FPS.'),
     settings: [{ key: 'hideExplosionDebris', type: 'bool', def: true, label: L('Explosionsrauch & Trümmer ausblenden', 'Hide explosion smoke & debris') }] },

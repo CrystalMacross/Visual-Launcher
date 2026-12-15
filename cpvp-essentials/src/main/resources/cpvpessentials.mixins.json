@@ -9,6 +9,7 @@
     "EntityInvoker",
     "EntityRendererMixin",
     "GameRendererMixin",
+    "ItemInHandRendererMixin",
     "MinecraftMixin",
     "MultiPlayerGameModeMixin",
     "OverlayTextureMixin",

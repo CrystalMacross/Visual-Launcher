@@ -51,7 +51,7 @@ export function render(root) {
     for (const i of store.instances.slice(0, 5)) cards.append(instanceCard(i, inst && i.id === inst.id));
     cards.append(h('button.inst-card.add', { onclick: () => openCreateInstance((created) => { location.hash = `#/instance/${created.id}`; }) }, h('div.plus', ic('plus')), t('home.new')));
 
-    const modules = ['Crystal Optimizer', 'Anchor Optimizer', 'No Explosion Sounds', 'No Explosion Particles', 'Low Fire', 'No Fire', 'Motion Blur', 'Damage Tint', 'Totem Tweaks'];
+    const modules = ['Crystal Optimizer', 'Anchor Optimizer', 'No Explosion Sounds', 'No Explosion Particles', 'Low Fire', 'No Fire', 'Low Shield', 'Motion Blur', 'Damage Tint', 'Totem Tweaks'];
     root.append(h('div.grid-2', { style: { marginTop: '8px' } },
       h('div',
         h('div.section-head', h('h2', t('home.instances')), h('button.btn.ghost.sm', { onclick: () => { location.hash = '#/instances'; } }, t('home.all'), ic('chevronRight'))),

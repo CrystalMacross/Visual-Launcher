@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cpvpessentials.config.CpvpConfig;
+import net.cpvpessentials.feature.ShieldTweaks;
 import net.cpvpessentials.feature.TotemTweaks;
 import net.cpvpessentials.gui.CpvpScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -100,7 +101,7 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 		context.setScreen(() -> new CpvpScreen(null));
 		settle(context, 700);
 		context.takeScreenshot("page-crystal_optimizer");
-		String[] pages = { "anchor_optimizer", "no_explosion_sounds", "low_fire", "no_explosion_particles", "no_fire",
+		String[] pages = { "anchor_optimizer", "no_explosion_sounds", "low_fire", "low_shield", "no_explosion_particles", "no_fire",
 				"motion_blur", "damage_tint", "totem_tweaks" };
 		for (String page : pages) {
 			input.pressKey(GLFW.GLFW_KEY_DOWN);
@@ -262,6 +263,7 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 			openWithKeyAndCommand(context);
 			explosions(context, server);
 			fire(context, server);
+			lowShield(context, server);
 			damageTint(context, server);
 			hitColor(context, server);
 			totems(context, server);
@@ -388,6 +390,41 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 		server.runCommand("effect clear @a");
 		context.waitTicks(10);
 		LOG.info("[CPVP-TEST] fire overlay screenshots taken");
+	}
+
+	/** Low Shield: a shield in the off hand is drawn lower; with the slider at 0 the picture is the vanilla one. */
+	private void lowShield(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode creative @a");
+		server.runCommand("item replace entity @p weapon.offhand with minecraft:shield");
+		context.waitTicks(10);
+		context.runOnClient(mc -> {
+			CpvpConfig c = CpvpConfig.get();
+			c.lowShield = false;
+			c.shieldLowering = 50;
+		});
+		settle(context, 400);
+		context.takeScreenshot("shield-vanilla");
+		context.runOnClient(mc -> ShieldTweaks.loweredFrames = 0);
+		context.waitTicks(3);
+		check(context.computeOnClient(mc -> ShieldTweaks.loweredFrames) == 0, "Low Shield off: the shield stays where vanilla holds it");
+
+		context.runOnClient(mc -> CpvpConfig.get().lowShield = true);
+		settle(context, 400);
+		context.takeScreenshot("shield-low");
+		context.runOnClient(mc -> ShieldTweaks.loweredFrames = 0);
+		context.waitTicks(3);
+		check(context.computeOnClient(mc -> ShieldTweaks.loweredFrames) > 0, "Low Shield lowers the shield in the off hand");
+
+		context.runOnClient(mc -> {
+			CpvpConfig.get().shieldLowering = 0;
+			ShieldTweaks.loweredFrames = 0;
+		});
+		context.waitTicks(3);
+		check(context.computeOnClient(mc -> ShieldTweaks.loweredFrames) == 0, "Low Shield at 0% leaves the shield at the vanilla height");
+		context.runOnClient(mc -> CpvpConfig.get().shieldLowering = 50);
+		server.runCommand("item replace entity @p weapon.offhand with minecraft:air");
+		server.runCommand("gamemode survival @a");
+		context.waitTicks(5);
 	}
 
 	/**
@@ -915,10 +952,21 @@ public class CpvpClientGameTest implements FabricClientGameTest {
 			CpvpScreen screen = (CpvpScreen) mc.screen;
 			int wh = field(screen, "wh");
 			int pageH = field(screen, "pageContentH");
-			int need = 52 + 30 + 9 + Math.max(8 + 9 * 22, pageH + 33);
+			int modules = moduleCount(screen);
+			int need = 52 + 30 + 9 + Math.max(8 + modules * 22, pageH + 33);
 			return field(screen, "maxScroll") + " " + field(screen, "sideScrollPx") + " " + (wh - need);
 		});
 		check(result.equals("0 0 0"), page + " fits the window exactly (scroll, list scroll, spare height: " + result + ")");
+	}
+
+	private static int moduleCount(CpvpScreen screen) {
+		try {
+			Field f = CpvpScreen.class.getDeclaredField("modules");
+			f.setAccessible(true);
+			return ((List<?>) f.get(screen)).size();
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	private static int field(CpvpScreen screen, String name) {

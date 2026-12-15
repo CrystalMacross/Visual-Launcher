@@ -63,6 +63,13 @@ final class Modules {
 				.slider("fire_lowering", 0, 100, () -> c.fireLowering, v -> c.fireLowering = v, Modules::percent)
 				.slider("fire_opacity", 10, 100, () -> c.fireOpacity, v -> c.fireOpacity = v, Modules::percent);
 
+		Module lowShield = new Module("low_shield", () -> new ItemStack(Items.SHIELD),
+				() -> c.lowShield, v -> c.lowShield = v, (cfg, def) -> {
+					cfg.lowShield = def.lowShield;
+					cfg.shieldLowering = def.shieldLowering;
+				})
+				.slider("shield_lowering", 0, 100, () -> c.shieldLowering, v -> c.shieldLowering = v, Modules::percent);
+
 		Module noFire = new Module("no_fire", () -> new ItemStack(Items.WATER_BUCKET),
 				() -> c.noFire, v -> c.noFire = v, (cfg, def) -> {
 					cfg.noFire = def.noFire;
@@ -112,7 +119,7 @@ final class Modules {
 				});
 
 		// The two optimizers (gameplay) first, then the visual tweaks in the order of the mod's feature list.
-		return List.of(crystalOptimizer, anchorOptimizer, explosionSounds, lowFire, explosionParticles, noFire, motionBlur,
+		return List.of(crystalOptimizer, anchorOptimizer, explosionSounds, lowFire, lowShield, explosionParticles, noFire, motionBlur,
 				damageTint, totemTweaks);
 	}
 }
