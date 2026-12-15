@@ -66,7 +66,8 @@ jobs:
 
   windows-build:
     name: Windows-Build (GUI + CLI)
-    needs: test
+    # Läuft nur auf Anforderung („Run workflow“) oder bei einem Tag `sentinel-v…` – unabhängig vom Testlauf,
+    # damit die Programme schnell zur Verfügung stehen. Die Veröffentlichung wartet im Job `release` auf die Tests.
     if: startsWith(github.ref, 'refs/tags/sentinel-v') || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     steps:
@@ -77,6 +78,42 @@ jobs:
           workspaces: sentinel
       - name: Release-Build
         run: cargo build --release -p sentinel-gui -p sentinel-cli
+      - name: Programme prüfen (Header, Abhängigkeiten, Selbsttest)
+        shell: pwsh
+        run: |
+          $summary = @("### Windows-Programme", "", "| Datei | Größe | SHA-256 |", "|---|---|---|")
+          foreach ($exe in "sentinel-gui", "sentinel-cli") {
+            $path = "target\release\$exe.exe"
+            $hash = (Get-FileHash $path -Algorithm SHA256).Hash.ToLower()
+            $size = [math]::Round((Get-Item $path).Length / 1MB, 1)
+            $summary += "| ``$exe.exe`` | $size MB | ``$hash`` |"
+          }
+          # Header und Abhängigkeiten mit dumpbin (liegt bei Visual Studio, ist aber nicht im PATH)
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+          $dumpbin = & $vswhere -latest -find "**\Hostx64\x64\dumpbin.exe" | Select-Object -First 1
+          if ($dumpbin) {
+            foreach ($exe in "sentinel-gui", "sentinel-cli") {
+              Write-Host "::group::$exe.exe – Header und importierte DLLs"
+              $out = & $dumpbin /headers /dependents "target\release\$exe.exe"
+              $out | Select-String -Pattern "subsystem|DLL characteristics|Dynamic base|NX compatible|High Entropy|\.dll$" | ForEach-Object { $_.Line.Trim() }
+              Write-Host "::endgroup::"
+              $dlls = ($out | Select-String -Pattern "^\s+\S+\.dll\s*$" | ForEach-Object { $_.Line.Trim() }) -join ", "
+              $summary += "", "**$exe.exe** importiert: $dlls"
+              if ($dlls -match "(?i)vcruntime|msvcp") { Write-Warning "$exe.exe braucht die VC++-Laufzeit" }
+            }
+          } else {
+            Write-Warning "dumpbin nicht gefunden – Header-Prüfung übersprungen"
+          }
+          # Selbsttest der echten Windows-Programme: Testdatei erzeugen und prüfen – erwartet wird ein Fund (Exit-Code 1)
+          .\target\release\sentinel-cli.exe --version
+          if ($LASTEXITCODE -ne 0) { throw "sentinel-cli --version schlug fehl ($LASTEXITCODE)" }
+          $dir = Join-Path $env:RUNNER_TEMP "sentinel-selftest"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          .\target\release\sentinel-cli.exe testfile (Join-Path $dir "test.txt") --sentinel
+          .\target\release\sentinel-cli.exe --data-dir (Join-Path $env:RUNNER_TEMP "sentinel-data") scan $dir -v
+          if ($LASTEXITCODE -ne 1) { throw "Erwartet: ein Fund (Exit-Code 1), erhalten: $LASTEXITCODE" }
+          $summary += "", "Selbsttest: Testdatei wurde erkannt (Exit-Code 1) ✔"
+          $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
       - name: Artefakte sammeln
         shell: pwsh
         run: |
@@ -88,9 +125,18 @@ jobs:
           name: sentinel-windows
           path: sentinel/dist/*.exe
           if-no-files-found: error
-      - name: GitHub-Release
-        if: startsWith(github.ref, 'refs/tags/sentinel-v')
-        uses: softprops/action-gh-release@v2
+
+  release:
+    name: GitHub-Release
+    needs: [test, windows-build]
+    if: startsWith(github.ref, 'refs/tags/sentinel-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sentinel-windows
+          path: artifacts
+      - uses: softprops/action-gh-release@v2
         with:
           name: Sentinel ${{ github.ref_name }}
-          files: sentinel/dist/*.exe
+          files: artifacts/*.exe
