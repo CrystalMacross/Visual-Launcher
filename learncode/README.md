@@ -19,7 +19,7 @@ Der Fortschritt und der Code, an dem man gerade arbeitet, werden im Browser gesp
 
 ## Starten
 
-Voraussetzung: Node.js ≥ 20.
+Voraussetzung: Node.js 20.19+ oder 22.12+ (Anforderung von Vite 8).
 
 ```bash
 cd learncode
