@@ -140,6 +140,7 @@ mod tests {
 
     use super::*;
     use crate::config::Settings;
+    use crate::heuristics::util::obf_str;
     use crate::signatures::SignatureDb;
     use crate::testfiles;
 
@@ -185,7 +186,7 @@ mod tests {
 
     #[test]
     fn docx_with_macro_is_flagged() {
-        let doc = office::testutil::ole_with_macro("Sub AutoOpen()\r\n Shell \"powershell -w hidden -enc AAAA\", vbHide\r\nEnd Sub\r\n");
+        let doc = office::testutil::ole_with_macro(&obf_str!("Sub AutoOpen()\r\n Shell \"powershell -w hidden -enc AAAA\", vbHide\r\nEnd Sub\r\n"));
         let docx = make_zip(&[("[Content_Types].xml", b"<Types/>"), ("word/vbaProject.bin", &doc)]);
         let dets = engine().scan_bytes("angebot.docx", &docx);
         assert_eq!(dets.len(), 1, "{dets:?}");

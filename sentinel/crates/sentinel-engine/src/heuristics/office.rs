@@ -245,6 +245,7 @@ pub(crate) mod testutil {
 mod tests {
     use super::testutil::*;
     use super::*;
+    use crate::heuristics::util::obf_str;
 
     #[test]
     fn ovba_roundtrip_literal() {
@@ -273,8 +274,9 @@ mod tests {
 
     #[test]
     fn macro_document_scoring() {
-        let doc =
-            ole_with_macro("Sub AutoOpen()\r\n  Dim s As String\r\n  s = \"powershell -w hidden -enc AAAA\"\r\n  Shell s, vbHide\r\nEnd Sub\r\n");
+        let doc = ole_with_macro(&obf_str!(
+            "Sub AutoOpen()\r\n  Dim s As String\r\n  s = \"powershell -w hidden -enc AAAA\"\r\n  Shell s, vbHide\r\nEnd Sub\r\n"
+        ));
         let mut out = Vec::new();
         analyze_ole(&doc, &mut out);
         let ids: Vec<_> = out.iter().map(|f| f.id).collect();

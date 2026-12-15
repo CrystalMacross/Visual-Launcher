@@ -189,7 +189,7 @@ Einzelne Merkmale reichen nie allein für „schädlich“; erst Kombinationen �
 ## Tests und Qualität
 
 ```bash
-cargo test --workspace      # 73 Tests
+cargo test --workspace      # 74 Tests
 cargo clippy --workspace --all-targets
 ```
 

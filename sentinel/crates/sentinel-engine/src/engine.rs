@@ -394,8 +394,8 @@ mod tests {
 
     #[test]
     fn pup_switch_filters_hacktools() {
-        let text = "mimikatz # privilege::debug\nmimikatz # sekurlsa::logonpasswords\n";
-        let mut script = text.to_string();
+        let text = crate::heuristics::util::obf_str!("mimikatz # privilege::debug\nmimikatz # sekurlsa::logonpasswords\n");
+        let mut script = text.clone();
         script.push_str(&"x".repeat(200));
         let on = engine();
         assert!(!on.scan_bytes("t.ps1", script.as_bytes()).is_empty());

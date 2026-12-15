@@ -28,8 +28,8 @@ pub fn entropy(data: &[u8]) -> f64 {
 pub fn text_view(data: &[u8], limit: usize) -> Cow<'_, str> {
     let data = &data[..data.len().min(limit)];
     let utf16 = |bytes: &[u8], le: bool| -> String {
-        let units: Vec<u16> =
-            bytes.chunks_exact(2).map(|c| if le { u16::from_le_bytes([c[0], c[1]]) } else { u16::from_be_bytes([c[0], c[1]]) }).collect();
+        let (pairs, _) = bytes.as_chunks::<2>();
+        let units: Vec<u16> = pairs.iter().map(|c| if le { u16::from_le_bytes(*c) } else { u16::from_be_bytes(*c) }).collect();
         String::from_utf16_lossy(&units)
     };
     if data.starts_with(&[0xFF, 0xFE]) {
@@ -90,6 +90,18 @@ pub fn deobf(encoded: &[u8]) -> Vec<u8> {
 }
 
 pub type ObfEntry = (&'static [u8], &'static str);
+
+/// Nur für Tests: Beispieltexte mit typischen Schadsoftware-Befehlen liegen im Test-Programm verschleiert. Sonst
+/// könnte ein Echtzeit-Virenscanner (z. B. Windows Defender) das Test-Binary als Schadsoftware einstufen und löschen.
+#[cfg(test)]
+macro_rules! obf_str {
+    ($text:literal) => {{
+        static ENCODED: [u8; $text.len()] = $crate::heuristics::util::enc::<{ $text.len() }>($text);
+        String::from_utf8($crate::heuristics::util::deobf(&ENCODED)).expect("Testtext ist UTF-8")
+    }};
+}
+#[cfg(test)]
+pub(crate) use obf_str;
 
 /// Definiert eine statische Mustertabelle `(Muster, Schlüssel)`, deren Muster nicht im Klartext
 /// im Binary landen.

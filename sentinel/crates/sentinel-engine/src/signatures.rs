@@ -667,6 +667,7 @@ impl SignatureDb {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::heuristics::util::obf_str;
     use crate::testfiles;
 
     #[test]
@@ -694,21 +695,25 @@ mod tests {
         assert!(base64_decode("kein base64!").is_none());
         let db = SignatureDb::builtin();
         // Lösegeld-Notiz: mindestens drei Formulierungen, nur in kleinen Text-/HTML-Dateien
-        let note = b"ATTENTION! Your files have been encrypted. To decrypt your files you need the decryption key.\nPay the ransom in Bitcoin address 1abc. Open the .onion page.";
-        let hits = db.scan(note, FileKind::Text, note.len() as u64);
+        let note = obf_str!(
+            "ATTENTION! Your files have been encrypted. To decrypt your files you need the decryption key.\nPay the ransom in Bitcoin address 1abc. Open the .onion page."
+        );
+        let hits = db.scan(note.as_bytes(), FileKind::Text, note.len() as u64);
         assert!(hits.iter().any(|h| &*h.name == "Generic.RansomNote"), "{hits:?}");
         let harmless = b"Notizen: Der Schluessel liegt im Tresor. Dateien verschluesseln wir mit dem Tool.";
         assert!(db.scan(harmless, FileKind::Text, harmless.len() as u64).is_empty());
         // Webshell
-        let shell = b"<?php @eval($_POST['x']); ?>";
-        assert!(db.scan(shell, FileKind::Script(crate::filetype::ScriptLang::Php), 28).iter().any(|h| &*h.name == "Generic.Webshell.PHP"));
+        let shell = obf_str!("<?php @eval($_POST['x']); ?>");
+        assert!(db.scan(shell.as_bytes(), FileKind::Script(crate::filetype::ScriptLang::Php), 28).iter().any(|h| &*h.name == "Generic.Webshell.PHP"));
         // Miner-Konfiguration
-        let cfg = br#"{"algo": "rx/0", "url": "stratum+tcp://pool.example:3333"}"#;
-        assert!(db.scan(cfg, FileKind::Text, cfg.len() as u64).iter().any(|h| &*h.name == "Generic.Coinminer.Config"));
+        let cfg = obf_str!(r#"{"algo": "rx/0", "url": "stratum+tcp://pool.example:3333"}"#);
+        assert!(db.scan(cfg.as_bytes(), FileKind::Text, cfg.len() as u64).iter().any(|h| &*h.name == "Generic.Coinminer.Config"));
         // Credential-Dumper-Befehle (nur in PE/Skript)
-        let cmds = b"privilege::debug\nsekurlsa::logonpasswords\n";
-        assert!(db.scan(cmds, FileKind::Script(crate::filetype::ScriptLang::PowerShell), 40).iter().any(|h| h.category == Category::HackTool));
-        assert!(db.scan(cmds, FileKind::Text, 40).is_empty());
+        let cmds = obf_str!("privilege::debug\nsekurlsa::logonpasswords\n");
+        assert!(
+            db.scan(cmds.as_bytes(), FileKind::Script(crate::filetype::ScriptLang::PowerShell), 40).iter().any(|h| h.category == Category::HackTool)
+        );
+        assert!(db.scan(cmds.as_bytes(), FileKind::Text, 40).is_empty());
     }
 
     #[test]

