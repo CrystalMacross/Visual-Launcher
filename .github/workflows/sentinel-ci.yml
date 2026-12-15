@@ -8,12 +8,16 @@ on:
       - '**'
     paths:
       - 'sentinel/**'
+      - '!sentinel/**/*.md'
+      - '!sentinel/docs/**'
       - '.github/workflows/sentinel-ci.yml'
     tags:
       - 'sentinel-v*'
   pull_request:
     paths:
       - 'sentinel/**'
+      - '!sentinel/**/*.md'
+      - '!sentinel/docs/**'
       - '.github/workflows/sentinel-ci.yml'
   workflow_dispatch:
 

@@ -303,7 +303,7 @@ impl SentinelApp {
                 // Der Text bekommt nur den Platz neben den Buttons und umbricht, statt sie zu überdecken.
                 let right_w = if pending > 1 { 360.0 } else { 190.0 };
                 let left_w = (ui.available_width() - right_w - 24.0).max(160.0);
-                ui.allocate_ui_with_layout(vec2(left_w, 0.0), Layout::top_down(Align::Min), |ui| {
+                ui.vertical(|ui| {
                     ui.set_width(left_w);
                     ui.spacing_mut().item_spacing.y = 2.0;
                     ui.add(egui::Label::new(egui::RichText::new(title).font(theme::display(22.0)).color(theme::TEXT)).wrap());
