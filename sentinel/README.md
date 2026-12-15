@@ -38,7 +38,7 @@ eine plattformunabhängige **Scan-Engine**, eine **Kommandozeile** und eine **gr
 | **Quarantäne** | XChaCha20-Poly1305, 1-MiB-Blöcke, manipulationssicher (Abschneiden/Verändern wird erkannt); Wiederherstellen überschreibt nie |
 | **Selbstschutz** | Das eigene Programm und der Datenordner werden nie gemeldet/isoliert; Erkennungsmuster liegen im Binary nur verschleiert, sonst würde sich Sentinel selbst melden |
 | **Robustheit** | Parser-Panics werden pro Datei abgefangen; defekte Regeln werden übersprungen (Warnung) statt den Start zu verhindern |
-| **GUI** | Übersicht, Scan, Echtzeitschutz, Quarantäne, Protokoll, Einstellungen; Ausnahmen, dauerhaftes Zulassen per Hash, Toasts, Bestätigungsdialoge |
+| **GUI** | Übersicht, Scan, Echtzeitschutz, Quarantäne, Protokoll, Einstellungen; **Whitelist** (Ordner, Dateien, Muster, Zulassen per Inhalt), Toasts, Bestätigungsdialoge |
 
 ### Das Liquid-Glass-Design
 

@@ -26,12 +26,13 @@ pub enum Page {
     Scan,
     Realtime,
     Quarantine,
+    Whitelist,
     Journal,
     Settings,
 }
 
 impl Page {
-    pub const ALL: [Page; 6] = [Page::Overview, Page::Scan, Page::Realtime, Page::Quarantine, Page::Journal, Page::Settings];
+    pub const ALL: [Page; 7] = [Page::Overview, Page::Scan, Page::Realtime, Page::Quarantine, Page::Whitelist, Page::Journal, Page::Settings];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -39,6 +40,7 @@ impl Page {
             Page::Scan => "Scan",
             Page::Realtime => "Echtzeitschutz",
             Page::Quarantine => "Quarantäne",
+            Page::Whitelist => "Whitelist",
             Page::Journal => "Protokoll",
             Page::Settings => "Einstellungen",
         }
@@ -50,6 +52,7 @@ impl Page {
             Page::Scan => theme::icons::MAGNIFYING_GLASS,
             Page::Realtime => theme::icons::LIGHTNING,
             Page::Quarantine => theme::icons::ARCHIVE_BOX,
+            Page::Whitelist => theme::icons::SHIELD_CHECK,
             Page::Journal => theme::icons::CLOCK_COUNTER_CLOCKWISE,
             Page::Settings => theme::icons::SLIDERS_HORIZONTAL,
         }
@@ -128,6 +131,10 @@ pub enum DialogKind {
     ScanFolder,
     ScanFile,
     Exclusion,
+    /// Einzelne Dateien auf die Whitelist (nach Pfad).
+    WhitelistFile,
+    /// Dateien nach Inhalt (SHA-256) zulassen.
+    WhitelistHash,
     ImportHashes,
     WatchFolder,
 }
@@ -519,8 +526,8 @@ impl SentinelApp {
         }
         let (tx, rx) = mpsc::channel();
         let c = ctx.clone();
-        let multi_file = matches!(kind, DialogKind::ScanFile);
-        let want_file = matches!(kind, DialogKind::ScanFile | DialogKind::ImportHashes);
+        let multi_file = matches!(kind, DialogKind::ScanFile | DialogKind::WhitelistFile | DialogKind::WhitelistHash);
+        let want_file = matches!(kind, DialogKind::ScanFile | DialogKind::ImportHashes | DialogKind::WhitelistFile | DialogKind::WhitelistHash);
         std::thread::spawn(move || {
             let dialog = rfd::FileDialog::new();
             let result = if want_file {
@@ -547,7 +554,27 @@ impl SentinelApp {
                     }
                 }
             }
-            DialogKind::Exclusion => {
+            DialogKind::WhitelistHash => {
+                let mut added = 0;
+                for p in paths {
+                    match sentinel_engine::hashing::sha256_file(&p) {
+                        Ok(h) => {
+                            let hex = sentinel_engine::hashing::to_hex(&h);
+                            if !self.settings.allowed_hashes.contains(&hex) {
+                                self.settings.allowed_hashes.push(hex);
+                                added += 1;
+                            }
+                        }
+                        Err(e) => self.toast(ToastKind::Error, format!("„{}“ nicht lesbar: {e}", file_name(&p)), now),
+                    }
+                }
+                if added > 0 {
+                    self.save_settings();
+                    self.log(JournalKind::Settings, "Whitelist: Dateien per Inhalt zugelassen", format!("{added} Datei(en)"));
+                    self.toast(ToastKind::Success, format!("{added} Datei(en) zugelassen."), now);
+                }
+            }
+            DialogKind::Exclusion | DialogKind::WhitelistFile => {
                 for p in paths {
                     let s = p.display().to_string();
                     if !self.settings.exclusions.contains(&s) {
@@ -847,6 +874,7 @@ impl SentinelApp {
                 Page::Scan => self.page_scan(ui),
                 Page::Realtime => self.page_realtime(ui),
                 Page::Quarantine => self.page_quarantine(ui),
+                Page::Whitelist => self.page_whitelist(ui),
                 Page::Journal => self.page_journal(ui),
                 Page::Settings => self.page_settings(ui),
             }

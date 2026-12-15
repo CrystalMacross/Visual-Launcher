@@ -1,4 +1,4 @@
-use egui::{Align, Layout, Ui};
+use egui::Ui;
 use sentinel_engine::Sensitivity;
 
 use crate::app::{DialogKind, SentinelApp, ToastKind};
@@ -87,60 +87,6 @@ impl SentinelApp {
                 &mut self.settings.reduce_motion,
             );
         });
-        ui.add_space(16.0);
-
-        // ---- Ausnahmen
-        let mut remove: Option<usize> = None;
-        let mut add = false;
-        let mut open = false;
-        widgets::card(ui, GlassStyle::card(), 26.0, |ui| {
-            widgets::card_title(ui, "Ausnahmen");
-            widgets::secondary(ui, "Diese Pfade, Dateinamen (z. B. node_modules) oder Endungen (*.log) werden nie gescannt.");
-            ui.add_space(8.0);
-            for (i, e) in self.settings.exclusions.iter().enumerate() {
-                ui.horizontal(|ui| {
-                    widgets::icon_badge(ui, 34.0, theme::icons::PROHIBIT, theme::ORANGE);
-                    ui.label(egui::RichText::new(util::shorten_middle(e, 70)).font(theme::mono(12.5)).color(theme::TEXT_SECONDARY));
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if widgets::icon_button(ui, theme::icons::X, Kind::Ghost, true).clicked() {
-                            remove = Some(i);
-                        }
-                    });
-                });
-            }
-            if !self.settings.allowed_hashes.is_empty() {
-                ui.add_space(4.0);
-                widgets::secondary(ui, format!("{} Datei(en) sind dauerhaft zugelassen.", self.settings.allowed_hashes.len()));
-            }
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                let w = (ui.available_width() - 330.0).clamp(160.0, 480.0);
-                let r = widgets::text_input(ui, "exclusion", &mut self.exclusion_input, "Pfad oder Muster …", w);
-                if (r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
-                    || widgets::button(ui, "Hinzufügen", Some(theme::icons::PLUS), Kind::Secondary).clicked()
-                {
-                    add = true;
-                }
-                if widgets::button(ui, "Ordner …", Some(theme::icons::FOLDER_OPEN), Kind::Secondary).clicked() {
-                    open = true;
-                }
-            });
-        });
-        if add {
-            let t = self.exclusion_input.trim().to_string();
-            if !t.is_empty() && !self.settings.exclusions.contains(&t) {
-                self.settings.exclusions.push(t);
-                changed = true;
-            }
-            self.exclusion_input.clear();
-        }
-        if let Some(i) = remove {
-            self.settings.exclusions.remove(i);
-            changed = true;
-        }
-        if open {
-            self.open_dialog(&ctx, DialogKind::Exclusion);
-        }
         ui.add_space(16.0);
 
         // ---- Updates und Feeds
