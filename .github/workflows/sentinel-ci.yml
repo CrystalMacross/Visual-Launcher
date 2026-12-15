@@ -114,6 +114,8 @@ jobs:
           if ($LASTEXITCODE -ne 1) { throw "Erwartet: ein Fund (Exit-Code 1), erhalten: $LASTEXITCODE" }
           $summary += "", "Selbsttest: Testdatei wurde erkannt (Exit-Code 1) ✔"
           $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          # Der Scan oben endet absichtlich mit Exit-Code 1 (Fund). Ohne Zurücksetzen würde pwsh ihn als Ergebnis des Schritts melden.
+          $global:LASTEXITCODE = 0
       - name: Artefakte sammeln
         shell: pwsh
         run: |
