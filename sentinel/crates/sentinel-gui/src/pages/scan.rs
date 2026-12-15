@@ -300,9 +300,13 @@ impl SentinelApp {
                     (theme::icons::WARNING, theme::RED, format!("{} Bedrohung(en) gefunden", pending))
                 };
                 widgets::icon_badge(ui, 52.0, icon, color);
-                ui.vertical(|ui| {
+                // Der Text bekommt nur den Platz neben den Buttons und umbricht, statt sie zu überdecken.
+                let right_w = if pending > 1 { 360.0 } else { 190.0 };
+                let left_w = (ui.available_width() - right_w - 24.0).max(160.0);
+                ui.allocate_ui_with_layout(vec2(left_w, 0.0), Layout::top_down(Align::Min), |ui| {
+                    ui.set_width(left_w);
                     ui.spacing_mut().item_spacing.y = 2.0;
-                    ui.label(egui::RichText::new(title).font(theme::display(22.0)).color(theme::TEXT));
+                    ui.add(egui::Label::new(egui::RichText::new(title).font(theme::display(22.0)).color(theme::TEXT)).wrap());
                     let status = if summary.status == ScanStatus::Cancelled { " · abgebrochen" } else { "" };
                     widgets::secondary(
                         ui,
@@ -479,12 +483,12 @@ fn result_row(ui: &mut Ui, idx: usize, row: &ResultRow) -> Option<RowAction> {
     ui.horizontal_top(|ui| {
         let (icon, color) = verdict_look(d.verdict);
         widgets::icon_badge(ui, 46.0, icon, if pending { color } else { theme::TEXT_TERTIARY });
-        let right_w = if pending { 250.0 } else { 130.0 };
+        let right_w = if pending { 320.0 } else { 130.0 };
         let mid_w = (ui.available_width() - right_w - 16.0).max(200.0);
         ui.allocate_ui_with_layout(vec2(mid_w, 10.0), Layout::top_down(Align::Min), |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 8.0;
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = egui::vec2(8.0, 4.0);
                 ui.label(egui::RichText::new(&d.name).font(theme::semibold(15.5)).color(theme::TEXT));
                 widgets::verdict_chip(ui, d.verdict);
                 widgets::chip(ui, d.category.label(), theme::CYAN);

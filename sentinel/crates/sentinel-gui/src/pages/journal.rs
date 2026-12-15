@@ -42,11 +42,17 @@ impl SentinelApp {
                 ui.horizontal(|ui| {
                     let (icon, color) = journal_icon(e.kind);
                     widgets::icon_badge(ui, 38.0, icon, color);
-                    ui.vertical(|ui| {
+                    // Zeitstempel rechts; der Text links bekommt den restlichen Platz
+                    let left_w = (ui.available_width() - 150.0).max(160.0);
+                    ui.allocate_ui_with_layout(egui::vec2(left_w, 0.0), Layout::top_down(Align::Min), |ui| {
+                        ui.set_width(left_w);
                         ui.spacing_mut().item_spacing.y = 1.0;
-                        ui.label(egui::RichText::new(&e.title).font(theme::semibold(14.5)).color(theme::TEXT));
+                        ui.add(egui::Label::new(egui::RichText::new(&e.title).font(theme::semibold(14.5)).color(theme::TEXT)).truncate());
                         if !e.detail.is_empty() {
-                            ui.label(egui::RichText::new(util::shorten_middle(&e.detail, 96)).font(theme::mono(12.0)).color(theme::TEXT_SECONDARY));
+                            let max_chars = ((left_w / 7.4) as usize).clamp(16, 120);
+                            ui.label(
+                                egui::RichText::new(util::shorten_middle(&e.detail, max_chars)).font(theme::mono(12.0)).color(theme::TEXT_SECONDARY),
+                            );
                         }
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

@@ -286,22 +286,7 @@ pub fn separator(ui: &mut Ui) {
 
 /// Zeile „Titel / Beschreibung … Schalter“.
 pub fn toggle_row(ui: &mut Ui, title: &str, description: &str, value: &mut bool) -> bool {
-    let mut changed = false;
-    ui.horizontal(|ui| {
-        ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = 2.0;
-            ui.label(egui::RichText::new(title).font(theme::semibold(15.0)).color(theme::TEXT));
-            if !description.is_empty() {
-                ui.add(egui::Label::new(egui::RichText::new(description).font(theme::regular(13.0)).color(theme::TEXT_SECONDARY)).wrap());
-            }
-        });
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if toggle(ui, value).changed() {
-                changed = true;
-            }
-        });
-    });
-    changed
+    setting_row(ui, title, description, 56.0, |ui| toggle(ui, value).changed())
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -517,13 +502,16 @@ pub fn stepper(ui: &mut Ui, value: &mut u32, min: u32, max: u32, step: u32, unit
     changed
 }
 
-/// Zeile mit Titel/Beschreibung links und beliebigem Steuerelement rechts.
-pub fn setting_row<R>(ui: &mut Ui, title: &str, description: &str, control: impl FnOnce(&mut Ui) -> R) -> R {
+/// Zeile mit Titel/Beschreibung links und beliebigem Steuerelement rechts. `control_w` ist die Breite des
+/// Steuerelements; der Text links bekommt nur den restlichen Platz und umbricht, statt das Steuerelement zu überdecken.
+pub fn setting_row<R>(ui: &mut Ui, title: &str, description: &str, control_w: f32, control: impl FnOnce(&mut Ui) -> R) -> R {
     let mut result = None;
     ui.horizontal(|ui| {
-        ui.vertical(|ui| {
+        let left_w = (ui.available_width() - control_w - 24.0).max(140.0);
+        ui.allocate_ui_with_layout(vec2(left_w, 0.0), Layout::top_down(Align::Min), |ui| {
+            ui.set_width(left_w);
             ui.spacing_mut().item_spacing.y = 2.0;
-            ui.label(egui::RichText::new(title).font(theme::semibold(15.0)).color(theme::TEXT));
+            ui.add(egui::Label::new(egui::RichText::new(title).font(theme::semibold(15.0)).color(theme::TEXT)).wrap());
             if !description.is_empty() {
                 ui.add(egui::Label::new(egui::RichText::new(description).font(theme::regular(13.0)).color(theme::TEXT_SECONDARY)).wrap());
             }

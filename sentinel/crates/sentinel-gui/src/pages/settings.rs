@@ -33,7 +33,7 @@ impl SentinelApp {
                 Sensitivity::High => 2,
             };
             let before = idx;
-            widgets::setting_row(ui, "Empfindlichkeit", "Höher findet mehr, meldet aber auch öfter harmlose Dateien (Fehlalarme).", |ui| {
+            widgets::setting_row(ui, "Empfindlichkeit", "Höher findet mehr, meldet aber auch öfter harmlose Dateien (Fehlalarme).", 300.0, |ui| {
                 widgets::segmented(ui, &mut idx, &["Niedrig", "Normal", "Hoch"]);
             });
             if idx != before {
@@ -63,7 +63,7 @@ impl SentinelApp {
             ui.add_space(8.0);
             let mut threads = self.settings.threads as u32;
             let auto = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2);
-            let resp = widgets::setting_row(ui, "Scan-Threads", &format!("0 = automatisch ({auto} auf diesem Gerät)."), |ui| {
+            let resp = widgets::setting_row(ui, "Scan-Threads", &format!("0 = automatisch ({auto} auf diesem Gerät)."), 190.0, |ui| {
                 widgets::stepper(ui, &mut threads, 0, 32, 1, "")
             });
             if resp {
@@ -72,7 +72,7 @@ impl SentinelApp {
             }
             widgets::separator(ui);
             let mut mb = self.settings.max_file_size_mb;
-            let resp = widgets::setting_row(ui, "Maximale Dateigröße", "Größere Dateien werden nur am Anfang und Ende geprüft.", |ui| {
+            let resp = widgets::setting_row(ui, "Maximale Dateigröße", "Größere Dateien werden nur am Anfang und Ende geprüft.", 190.0, |ui| {
                 widgets::stepper(ui, &mut mb, 16, 4096, 64, "MB")
             });
             if resp {

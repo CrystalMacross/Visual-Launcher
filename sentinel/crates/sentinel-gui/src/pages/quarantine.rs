@@ -57,11 +57,11 @@ impl SentinelApp {
                 ui.add_space(12.0);
                 ui.horizontal_top(|ui| {
                     widgets::icon_badge(ui, 46.0, theme::icons::FILE_LOCK, theme::ORANGE);
-                    let mid_w = (ui.available_width() - 250.0).max(200.0);
+                    let mid_w = (ui.available_width() - 290.0).max(200.0);
                     ui.allocate_ui_with_layout(egui::vec2(mid_w, 10.0), Layout::top_down(Align::Min), |ui| {
                         ui.spacing_mut().item_spacing.y = 3.0;
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 8.0;
+                        ui.horizontal_wrapped(|ui| {
+                            ui.spacing_mut().item_spacing = egui::vec2(8.0, 4.0);
                             ui.label(egui::RichText::new(file_name(&item.original_path)).font(theme::semibold(15.5)).color(theme::TEXT));
                             widgets::verdict_chip(ui, item.verdict);
                             widgets::chip(ui, item.category.label(), theme::CYAN);
